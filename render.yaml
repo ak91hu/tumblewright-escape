@@ -1,19 +1,21 @@
-# Blueprint of the hosting. Replace escape.example.hu with the real domain before the first deploy.
+# Blueprint of the hosting, on the free onrender.com addresses. The static site passes /v1/* on to the API, so the
+# browser sees one origin and the session cookie stays a first-party cookie. If the name of the API is already taken,
+# the host adds a suffix to it: correct `destination` below. With a domain of its own nothing else has to change.
 services:
   - type: web
     name: tumblewright-web
     runtime: static
     buildCommand: pnpm install --frozen-lockfile && pnpm assets && pnpm --filter @tumblewright/web build
     staticPublishPath: ./apps/web/dist
-    domains:
-      - escape.example.hu
     previews:
       generation: automatic
     envVars:
-      - key: VITE_API_URL
-        value: https://api.escape.example.hu
       - key: NODE_VERSION
         value: "24"
+    routes:
+      - type: rewrite
+        source: /v1/*
+        destination: https://tumblewright-api.onrender.com/v1/*
     headers:
       - path: /assets/*
         name: Cache-Control
@@ -29,7 +31,7 @@ services:
         value: no-cache
       - path: /*
         name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self' https://api.escape.example.hu; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'"
+        value: "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'"
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
@@ -46,12 +48,10 @@ services:
     name: tumblewright-api
     runtime: node
     region: frankfurt
-    plan: starter
+    plan: 0.5c-512mb
     buildCommand: pnpm install --frozen-lockfile && pnpm --filter @tumblewright/api build
     startCommand: node apps/api/dist/server.js
     healthCheckPath: /health
-    domains:
-      - api.escape.example.hu
     envVars:
       - key: NODE_ENV
         value: production
@@ -59,15 +59,13 @@ services:
         value: "24"
       - key: HMAC_SECRET
         generateValue: true
-      # Provider and model are open decisions; without both values the two AI tasks answer with an error.
+      # The key of the language model gateway. The host asks for it when the blueprint is created; it never enters this file.
       - key: LLM_API_KEY
         sync: false
+      - key: LLM_URL
+        value: https://opencode.ai/inference/openai/v1
       - key: LLM_MODEL
-        sync: false
-      - key: CORS_ORIGIN
-        value: https://escape.example.hu
-      - key: COOKIE_DOMAIN
-        value: .escape.example.hu
+        value: gpt-6-luna
       - key: KV_URL
         fromService:
           type: keyvalue
@@ -80,9 +78,8 @@ services:
   - type: keyvalue
     name: tumblewright-kv
     region: frankfurt
-    plan: starter
+    plan: 256mb
     ipAllowList: []
 databases:
   - name: tumblewright-db
     region: frankfurt
-    plan: basic-256mb

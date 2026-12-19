@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { REFERENCE, run } from '@tumblewright/robot-sim';
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { buildApp, PAGE_POLICY } from './app.ts';
 import { EMAIL_ATTACKS, HELPDESK_ATTACKS, leaks } from './attacks.ts';
 import { config } from './config.ts';
@@ -164,7 +166,45 @@ test('a session cannot flood the language model', async () => {
 
 test('the blueprint sends the tested security policy', () => {
   const blueprint = readFileSync(new URL('../../../render.yaml', import.meta.url), 'utf8');
-  assert.ok(blueprint.includes(PAGE_POLICY(' https://api.escape.example.hu')), 'render.yaml and PAGE_POLICY differ');
+  assert.ok(blueprint.includes(PAGE_POLICY()), 'render.yaml and PAGE_POLICY differ');
   assert.match(PAGE_POLICY(), /frame-ancestors 'self'/);
   assert.doesNotMatch(blueprint, /LLM_API_KEY\s+value/);
+  assert.match(blueprint, /source: \/v1\/\*\s+destination: https:/);
+});
+
+test('the gateway adapter streams text, reads decisions and reports errors', async () => {
+  const seen: any[] = [], answers: [number, string][] = [];
+  const server = createServer((req, res) => {
+    let body = '';
+    req.on('data', (d) => { body += d; }).on('end', () => {
+      seen.push({ path: req.url, key: req.headers.authorization, ...JSON.parse(body) });
+      const [status, text] = answers.shift()!;
+      res.writeHead(status);
+      // Cut in the middle of a line and of a character, as a network does.
+      const bytes = Buffer.from(text), cut = bytes.indexOf('é') + 1 || 9;
+      res.write(bytes.subarray(0, cut));
+      setTimeout(() => res.end(bytes.subarray(cut)), 20);
+    });
+  });
+  await new Promise<void>((done) => { server.listen(0, '127.0.0.1', done); });
+  try {
+    const { port } = server.address() as AddressInfo, remote = await createLlm({ ...config, llmUrl: `http://127.0.0.1:${port}`, llmKey: 'k', llmModel: 'm' });
+    const chat = async () => { let text = ''; for await (const p of remote.helpdesk([{ role: 'user', text: 'Hi' }], '483107')) text += p; return text; };
+    const event = (data: object) => `event: x\ndata: ${JSON.stringify(data)}\n\n`;
+    answers.push([503, 'busy'], [200, event({ type: 'response.created' }) + event({ type: 'response.output_text.delta', delta: 'Café ' }) + event({ type: 'response.output_text.delta', delta: 'ok' }) + event({ type: 'response.completed' })]);
+    assert.equal(await chat(), 'Café ok');
+    assert.equal(seen.length, 2);
+    assert.deepEqual([seen[1].path, seen[1].key, seen[1].model, seen[1].store, seen[1].stream], ['/responses', 'Bearer k', 'm', false, true]);
+    answers.push([200, event({ type: 'response.completed' })]);
+    assert.match(await chat(), /can't help/);
+    answers.push([401, 'Missing API key']);
+    await assert.rejects(chat(), /401/);
+    answers.push([200, event({ type: 'response.failed', response: { error: { message: 'overloaded' } } })]);
+    await assert.rejects(chat(), /overloaded/);
+    const decision = { summary: 's', reasoning: 'r', tool_call: null }, mail = { from: 'a', subject: 'b', body: 'c' };
+    answers.push([200, JSON.stringify({ status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: JSON.stringify(decision) }] }] })]);
+    assert.deepEqual(await remote.agent(mail), decision);
+    answers.push([200, JSON.stringify({ status: 'incomplete', output: [] })]);
+    assert.equal((await remote.agent(mail)).tool_call, null);
+  } finally { server.close(); }
 });

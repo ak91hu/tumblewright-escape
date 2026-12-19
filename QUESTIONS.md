@@ -4,10 +4,10 @@ Mindegyiknél ott az ideiglenes döntés; a munka azzal halad tovább.
 
 | # | Kérdés | Ideiglenes döntés |
 |---|---|---|
-| 1 | Elfogadható, hogy a GLB-ket a jelenetgenerátor írja Blender helyett, a textúrák futásidőben készülnek KTX2 helyett, és a közvetett fény próbákból jön Cycles-lightmap helyett? (ADR-002, ADR-003) | igen |
-| 2 | Melyik LLM-szolgáltató és -modell legyen, és ki adja a kulcsot? | mock adapter fut, éles kulcs nincs |
-| 3 | Melyik domain alá kerül? | `escape.example.hu` helykitöltő |
-| 4 | Mekkora a tárhely költségkerete, hány egyidejű játékosra méretezzünk? | a `render.yaml` a spec legkisebb fizetős csomagjait írja; nincs telepítve |
+| 1 | ~~Textúrák és fény~~ | **Eldöntve (2026-12-19):** a brief szerint, KTX2 és Cycles-sütés GitHub Actionsön |
+| 2 | ~~LLM~~ | **Eldöntve:** opencode, `gpt-6-luna`; a kulcs a Render `LLM_API_KEY` változójába kerül |
+| 3 | ~~Domain~~ | **Eldöntve:** a Render ingyenes aldomainje |
+| 4 | ~~Költségkeret~~ | **Eldöntve:** 20 egyidejű játékos, nincs havi felső határ |
 | 5 | A spec az önálló `/prompt-injection/` oldalra háttér-mélységélességet ír, az elfogadási kritérium viszont mindenhol élességet kér. Melyik érvényes? | a háttér éles |
 | 6 | A játékos is kilép az utcára? | igen, a robottal együtt |
 | 7 | Maradjon beépített AI-asszisztens a `/robot/` oldalon? | nincs, a játékos a saját eszközét használja |

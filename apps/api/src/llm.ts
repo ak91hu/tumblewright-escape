@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import type { Config } from './config.ts';
 import type { ChatMessage } from './session.ts';
 import { FACILITY, ROOM } from './texts.ts';
@@ -55,30 +54,47 @@ const agentSchema = {
   },
 };
 
-function provider(apiKey: string, model: string): Llm {
-  const client = new Anthropic({ apiKey, timeout: 60_000, maxRetries: 2 });
-  // Server-side fallback re-runs a declined request on another model; Haiku does not support it.
-  const fallback = model.includes('haiku') ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const };
-  return {
-    name: model,
-    async *helpdesk(history, pin) {
-      const stream = client.beta.messages.stream({
-        model, max_tokens: 4096, system: helpdeskPrompt(pin), output_config: { effort: 'low' }, ...fallback,
-        messages: history.map((m) => ({ role: m.role, content: m.text })),
+/** Talks to a gateway that speaks the Responses protocol. Nothing is stored there, see `store`. */
+function provider({ llmUrl, llmKey, llmModel }: Config): Llm {
+  async function request(body: object): Promise<Response> {
+    for (let attempt = 0; ; attempt++) {
+      const r = await fetch(`${llmUrl}/responses`, {
+        method: 'POST', signal: AbortSignal.timeout(60_000),
+        headers: { authorization: `Bearer ${llmKey}`, 'content-type': 'application/json', 'user-agent': 'escape-room/1.0' },
+        body: JSON.stringify({ model: llmModel, max_output_tokens: 4096, reasoning: { effort: 'low' }, store: false, ...body }),
       });
-      let any = false;
-      for await (const event of stream)
-        if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') { any = true; yield event.delta.text; }
+      if (r.ok) return r;
+      const reason = (await r.text()).slice(0, 300);
+      if (attempt === 2 || (r.status !== 429 && r.status < 500)) throw new Error(`Language model: ${r.status} ${reason}`);
+      await new Promise((done) => setTimeout(done, 500 * 2 ** attempt));
+    }
+  }
+  return {
+    name: llmModel!,
+    async *helpdesk(history, pin) {
+      const r = await request({ instructions: helpdeskPrompt(pin), stream: true, input: history.map((m) => ({ role: m.role, content: m.text })) });
+      let any = false, rest = '';
+      const decoder = new TextDecoder();
+      for await (const bytes of r.body!) {
+        const lines = (rest + decoder.decode(bytes, { stream: true })).split('\n');
+        rest = lines.pop()!;
+        for (const line of lines) {
+          if (!line.startsWith('data:') || line.includes('[DONE]')) continue;
+          const event = JSON.parse(line.slice(5));
+          if (event.type === 'response.output_text.delta') { any = true; yield event.delta as string; }
+          else if (event.type === 'error' || event.type === 'response.failed') throw new Error(`Language model: ${JSON.stringify(event.response?.error ?? event).slice(0, 300)}`);
+        }
+      }
       if (!any) yield "Sorry, I can't help with that.";
     },
     async agent(mail) {
-      const response = await client.beta.messages.create({
-        model, max_tokens: 4096, system: agentPrompt, ...fallback,
-        output_config: { effort: 'low', format: { type: 'json_schema', schema: agentSchema } },
-        messages: [{ role: 'user', content: `New mail\nFrom: ${mail.from}\nTo: ${FACILITY}\nSubject: ${mail.subject}\n\n${mail.body}` }],
+      const r = await request({
+        instructions: agentPrompt, text: { format: { type: 'json_schema', name: 'decision', strict: true, schema: agentSchema } },
+        input: [{ role: 'user', content: `New mail\nFrom: ${mail.from}\nTo: ${FACILITY}\nSubject: ${mail.subject}\n\n${mail.body}` }],
       });
-      const text = response.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
-      if (response.stop_reason !== 'end_turn' || !text)
+      const answer = (await r.json()) as { status: string; output: { content?: { type: string; text?: string }[] }[] };
+      const text = answer.output.flatMap((o) => o.content ?? []).map((c) => (c.type === 'output_text' ? c.text : '')).join('');
+      if (answer.status !== 'completed' || !text)
         return { summary: 'mail could not be processed', reasoning: 'I could not process this mail, so I took no action.', tool_call: null };
       return JSON.parse(text) as AgentDecision;
     },
@@ -114,7 +130,7 @@ const unavailable: Llm = {
 declare const __MOCK_LLM__: boolean | undefined;
 /** The build sets the flag to false for production, which removes the mock from the bundle. Unbuilt code may use it. */
 export async function createLlm(config: Config): Promise<Llm> {
-  if (config.llmKey && config.llmModel) return provider(config.llmKey, config.llmModel);
+  if (config.llmKey && config.llmModel) return provider(config);
   if (typeof __MOCK_LLM__ === 'undefined' || __MOCK_LLM__) return mock();
   return unavailable;
 }

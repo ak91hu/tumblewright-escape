@@ -16,6 +16,8 @@ pnpm dev           # http://localhost:5173, API on port 8787
 
 Without `LLM_API_KEY` and `LLM_MODEL` the development server plays a built-in, rule-based opponent. Production builds do not contain it. All settings are listed in `.env.example`.
 
+The opponent of the two AI tasks is any model behind a gateway that speaks the Responses protocol; `render.yaml` names address and model. The key lives only in the `LLM_API_KEY` variable of the API service. `pnpm --filter @tumblewright/api calibrate` plays the attack prompts against the configured model and compares the outcome with the intended difficulty.
+
 ```
 pnpm typecheck && pnpm lint && pnpm namelint && pnpm test
 pnpm build && pnpm size

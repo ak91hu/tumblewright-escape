@@ -11,7 +11,6 @@
     "calibrate": "node src/calibrate.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.20.0",
     "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
     "@fastify/static": "^11.0.0",

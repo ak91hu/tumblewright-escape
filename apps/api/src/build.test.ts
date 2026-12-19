@@ -8,7 +8,7 @@ import { build } from 'esbuild';
 /** Same settings as build.mjs, into a separate folder. */
 async function bundle(mock: boolean) {
   const outdir = fileURLToPath(new URL(`../dist/check-${mock}`, import.meta.url));
-  await build({ entryPoints: [fileURLToPath(new URL('./server.ts', import.meta.url))], outdir, bundle: true, platform: 'node', format: 'esm', minifySyntax: true, define: { __MOCK_LLM__: String(mock) }, external: ['fastify', '@fastify/*', '@anthropic-ai/sdk', 'ioredis', 'pg'] });
+  await build({ entryPoints: [fileURLToPath(new URL('./server.ts', import.meta.url))], outdir, bundle: true, platform: 'node', format: 'esm', minifySyntax: true, define: { __MOCK_LLM__: String(mock) }, external: ['fastify', '@fastify/*', 'ioredis', 'pg'] });
   const text = readFileSync(`${outdir}/server.js`, 'utf8');
   rmSync(outdir, { recursive: true });
   return text;

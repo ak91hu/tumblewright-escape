@@ -52,6 +52,10 @@ Mérve ezen a gépen, 1080p-n, az utcán (a legdrágább nézet): WebGPU 24 → 
 - **Élsimítás:** az irodában WebGPU-n az MSAA (45–62 a 28-cal szemben), WebGL2-n az SMAA (35 a 27-tel szemben) volt gyorsabb.
 - **Eltérés a brieftől:** a Lite felbontásskálája 0,60-ig mehet le (a kiinduló táblában 0,67), az árnyéktérkép 2048-as (ott 1024).
 
+## ADR-014 – Ellenfél és tárhely
+- **Ellenfél:** a felhasználó döntése szerint a `gpt-6-luna` modell az opencode átjárón át, a Responses protokollal, külön SDK nélkül. `store: false`, 3 próbálkozás, 60 mp-es határ. A nehézség ezzel a modellel **még nincs kalibrálva**: kulcs kell hozzá (`pnpm --filter @tumblewright/api calibrate`).
+- **Aldomain:** a két `onrender.com` cím a böngészőnek két idegen oldal, a munkamenet sütije nem működne köztük. Ezért a statikus oldal átírási szabálya továbbítja a `/v1/*` kéréseket, és a böngésző egyetlen eredetet lát. Az első telepítéskor ellenőrizni kell, hogy a válaszok ezen az úton is folyamatosan érkeznek-e.
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|

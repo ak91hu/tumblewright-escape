@@ -10,6 +10,7 @@ export const config = {
   hmacSecret: env.HMAC_SECRET ?? randomBytes(32).toString('hex'),
   corsOrigin: env.CORS_ORIGIN?.split(',') ?? [],
   cookieDomain: env.COOKIE_DOMAIN,
+  llmUrl: env.LLM_URL ?? 'https://opencode.ai/inference/openai/v1',
   llmKey: env.LLM_API_KEY,
   llmModel: env.LLM_MODEL,
   kvUrl: env.KV_URL,
