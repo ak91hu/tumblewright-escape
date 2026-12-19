@@ -48,7 +48,8 @@ services:
     name: tumblewright-api
     runtime: node
     region: frankfurt
-    plan: 0.5c-512mb
+    # Sized for 20 players who submit their robot programs at the same moment, see tools/qa/load.mjs.
+    plan: 1c-2g
     buildCommand: pnpm install --frozen-lockfile && pnpm --filter @tumblewright/api build
     startCommand: node apps/api/dist/server.js
     healthCheckPath: /health

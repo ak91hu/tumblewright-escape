@@ -99,22 +99,22 @@ for quarter in range(4):
     for arm in range(9):
         # Twigs start beside each other, not in one point, and bend.
         heading, turn = arm / 9 * math.tau + r.uniform(-0.5, 0.5), r.uniform(-0.3, 0.3)
-        at, step = middle + Vector((r.uniform(-0.16, 0.16), r.uniform(-0.16, 0.16), r.uniform(-0.05, 0.05))), 0.05
-        for k in range(7):
+        at, step = middle + Vector((r.uniform(-0.16, 0.16), r.uniform(-0.16, 0.16), r.uniform(-0.05, 0.05))), 0.036
+        for k in range(10):
             heading += turn + r.uniform(-0.2, 0.2)
             to = at + Vector((-math.sin(heading) * step, math.cos(heading) * step, r.uniform(-0.01, 0.028)))
-            branch(at, to, 0.0055 * (1 - k / 11))
+            branch(at, to, 0.0045 * (1 - k / 13))
             at = to
             if (at - middle).length > REACH - 0.03:
                 break
             if k:
                 for side in (-1, 1):
-                    add_leaf(at, heading + side * r.uniform(0.6, 1.25), r.uniform(0.085, 0.135), r.uniform(-0.15, 0.55), r.uniform(-0.6, 0.6))
-        add_leaf(at, heading, r.uniform(0.09, 0.12), r.uniform(0, 0.4), r.uniform(-0.4, 0.4))
+                    add_leaf(at, heading + side * r.uniform(0.6, 1.25), r.uniform(0.055, 0.09), r.uniform(-0.15, 0.55), r.uniform(-0.6, 0.6))
+        add_leaf(at, heading, r.uniform(0.06, 0.085), r.uniform(0, 0.4), r.uniform(-0.4, 0.4))
     # Leaves of the twigs behind close most of the gaps.
-    for _ in range(46):
+    for _ in range(105):
         a, d = r.uniform(0, math.tau), REACH * math.sqrt(r.random())
-        add_leaf(middle + Vector((math.cos(a) * d, math.sin(a) * d, r.uniform(-0.25, -0.08))), r.uniform(0, math.tau), r.uniform(0.085, 0.13), r.uniform(-0.3, 0.5), r.uniform(-0.7, 0.7))
+        add_leaf(middle + Vector((math.cos(a) * d, math.sin(a) * d, r.uniform(-0.25, -0.08))), r.uniform(0, math.tau), r.uniform(0.055, 0.085), r.uniform(-0.3, 0.5), r.uniform(-0.7, 0.7))
 leaves = mesh("leaves", co, faces, leaf)
 leaves.data.attributes.new("tone", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.array(tone, np.float32).ravel())
 cam = bpy.data.cameras.new("top"); cam.type, cam.ortho_scale = "ORTHO", 2

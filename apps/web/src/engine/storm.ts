@@ -99,7 +99,7 @@ function bolt(seed: number) {
 /** Rain, fire, smoke, the beacon and the lightning of the last scene. */
 export class Storm {
   group = new THREE.Group();
-  fire = new THREE.PointLight(0xff7a2a, 0, 34, 1.7);
+  fire = new THREE.PointLight(0xffa35c, 0, 34, 1.7);
   beacon = new THREE.PointLight(0xff8a1a, 0, 13, 1.9);
   #bolts: THREE.Mesh[];
   #sky: THREE.DirectionalLight;

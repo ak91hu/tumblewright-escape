@@ -1,6 +1,6 @@
 // Writes the static geometry of every stage as a binary glTF: cut into cells, with three levels of detail, compressed
 // with Meshopt. Colliders, labels and anchors travel along as extras.
-// `desk` is the office as seen from one chair, for the page that never leaves it.
+// `desk` is the office as seen from one chair, `robot` the same around Meeting 2, for the pages that never leave it.
 // Usage: node tools/assets/models.mjs [name...]   -> assets-cache/<name>.glb
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Accessor, Document, NodeIO } from '@gltf-transform/core';
@@ -24,7 +24,7 @@ const QUANTIZED = new Set(['leaves', 'weeds', 'bark', 'blades']);
 /** Rounded numbers compress far better. The grid is the same everywhere, so faces that touch still do. */
 const GRID = 8192, snap = (v) => Math.round(v * GRID) / GRID;
 /** Models for one fixed place: the stage, the anchor of the eye, and the metres up to which each level is kept. */
-const VIEWS = { desk: { stage: 'office', eye: 'seat', upTo: [2.5, 9] } };
+const VIEWS = { desk: { stage: 'office', eye: 'seat', upTo: [2, 6.5] }, robot: { stage: 'office', eye: 'tv', upTo: [7, 12], lightmap: true } };
 const centreOf = (g) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); return c.set(snap(c.x), snap(c.y), snap(c.z)); };
 const trianglesOf = (g) => (g.index?.count ?? g.attributes.position.count) / 3;
 
@@ -114,8 +114,8 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
     for (const [m, list] of o.parts) b.parts.set(m, [...(b.parts.get(m) ?? []), ...list]);
     return b;
   });
-  // The page with one fixed view is lit by the probes alone.
-  if (!view) addLightmap(stage, levels.map((l) => l.parts));
+  // The desk is lit by the probes alone.
+  if (!view || view.lightmap) addLightmap(stage, levels.map((l) => l.parts));
   const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene(stage), [b] = levels, count = [0, 0, 0];
   doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });

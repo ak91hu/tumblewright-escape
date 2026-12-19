@@ -49,7 +49,7 @@ export class World {
   pushBar?: THREE.Group;
   time = 0;
   quality: Quality;
-  /** The page that shows the world. The workstation page stays at one desk and loads a lighter office, see tools/assets/models.mjs. */
+  /** The page that shows the world. The pages of the two puzzles stay at one place and load a lighter office, see tools/assets/models.mjs. */
   page: 'game' | 'desk' | 'robot' = 'game';
   #loading = new Map<StageName, Promise<LoadedStage>>();
   #password: string;
@@ -84,7 +84,7 @@ export class World {
   }
 
   async #build(name: StageName): Promise<LoadedStage> {
-    const place = PLACES[name], room = rooms[name], file = name === 'office' && this.page === 'desk' ? 'desk' : name;
+    const place = PLACES[name], room = rooms[name], file = name === 'office' && this.page !== 'game' ? this.page : name;
     if (this.page !== 'game') useSmallPictures();
     const light = Promise.all([loadProbes(name), loadPanorama(name, file === 'desk'), file === 'desk' ? undefined : loadLightmap(name), loadSurfaces(name, this.#anisotropy), fontsReady()]);
     const model = await loadModel(name, place, this.quality === 'lite' ? 1 : 0, file, light.then(([probes, panorama, lightmap]) => {

@@ -18,11 +18,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      # The size of the hosted API: half a processor and 512 MB.
+      # The size of the hosted API: one processor and 2 GB.
       - if: matrix.part == 'load'
         run: |
           pnpm --filter @tumblewright/api build --test
-          node tools/qa/load.mjs --players=20 --wrap="sudo -E systemd-run --quiet --scope -p CPUQuota=50% -p MemoryMax=512M -p MemorySwapMax=0"
+          node tools/qa/load.mjs --players=20 --wrap="sudo -E systemd-run --quiet --scope -p CPUQuota=100% -p MemoryMax=2G -p MemorySwapMax=0"
       - if: matrix.part != 'load'
         run: pnpm assets && pnpm build:e2e && pnpm exec playwright-core install --with-deps chromium
       - if: matrix.part == 'pages'

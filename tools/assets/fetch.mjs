@@ -34,7 +34,7 @@ for (const stage of STAGES) {
   place(name, cache + name, sha(readFileSync(cache + name)));
 }
 // The models are written in seconds and follow every change of the generator, so a local copy is never reused.
-const missing = [...STAGES, 'desk'].filter((stage) => !names[`${stage}.glb`]);
+const missing = [...STAGES, 'desk', 'robot'].filter((stage) => !names[`${stage}.glb`]);
 if (missing.length) execFileSync(process.execPath, [at('tools/assets/models.mjs'), ...missing], { stdio: 'inherit' });
 for (const stage of missing) place(`${stage}.glb`, `${cache}${stage}.glb`, sha(readFileSync(`${cache}${stage}.glb`)));
 // Baked light and encoded textures need Blender and the encoder, so they only come from the workflow: from a release, or
