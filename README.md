@@ -27,13 +27,13 @@ pnpm shots                                         # pictures of the photo point
 
 ## Put it online
 
-The game runs on the free plan of one static host: the pages as files, the API as a function next to them, the sessions in the host's SQLite database. The workflow `deploy` does everything after a push to `main`, or when it is started by hand. It needs three secrets in the GitHub environment `production` (Settings › Environments):
+The game runs on the free plan of one static host: the pages as files, the API as a function next to them, the sessions in the host's SQLite database. The workflow `deploy` does everything after a push to `main`, or when it is started by hand. It needs two secrets, best in the GitHub environment `production` (Settings › Environments), which only `main` can read:
 
 | Secret | Value |
 |---|---|
 | `LLM_API_KEY` | the key of the model gateway |
-| `CLOUDFLARE_API_TOKEN` | a token with the account permissions "Cloudflare Pages: Edit" and "D1: Edit" |
-| `CLOUDFLARE_ACCOUNT_ID` | the id of the account |
+| `CLOUDFLARE_API_TOKEN` | a token with the account permissions "Cloudflare Pages: Edit", "D1: Edit" and "Account Settings: Read" |
+| `CLOUDFLARE_ACCOUNT_ID` | optional: the id of the account, if the token reaches several |
 
 Without them the workflow deploys nothing. Afterwards it plays the attack prompts against the real model and reports how many outcomes differ from the intended difficulty.
 

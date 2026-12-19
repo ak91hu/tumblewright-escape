@@ -1,6 +1,6 @@
 name: deploy
-# Puts the game online for free. Needs three secrets in the environment "production": CLOUDFLARE_API_TOKEN (permissions
-# "Cloudflare Pages: Edit" and "D1: Edit"), CLOUDFLARE_ACCOUNT_ID and LLM_API_KEY. Without them it does nothing.
+# Puts the game online for free. Needs two secrets: CLOUDFLARE_API_TOKEN (permissions "Cloudflare Pages: Edit", "D1: Edit"
+# and "Account Settings: Read") and LLM_API_KEY. Without them it does nothing.
 on:
   push: { branches: [main], paths-ignore: ["**/*.md"] }
   workflow_dispatch:
@@ -14,9 +14,9 @@ jobs:
     outputs: { url: "${{ steps.deploy.outputs.url }}" }
     steps:
       - id: ready
-        env: { TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", ACCOUNT: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}", KEY: "${{ secrets.LLM_API_KEY }}" }
+        env: { TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", KEY: "${{ secrets.LLM_API_KEY }}" }
         run: |
-          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ] && [ -n "$KEY" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Nothing was deployed: a secret is missing in the environment production."; fi
+          if [ -n "$TOKEN" ] && [ -n "$KEY" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; else echo "::notice::Nothing was deployed: a secret is missing."; fi
       - if: steps.ready.outputs.yes
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
