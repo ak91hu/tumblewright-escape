@@ -43,7 +43,7 @@ i5-8250U, UHD 620, 6 GB RAM, Chrome, 1920×1080, vsync nélkül, dinamikus felbo
 Mérés: 2026-12-19, sütött fénnyel és KTX2-textúrákkal. A High az új fénnyel nincs újramérve; előtte 4–8 fps volt.
 
 - **A Lite célja (≥ 30 fps) átlagban minden nézetben és mindkét backenden teljesül.** Az 1%-os mélypont több nézetben 30 alatt marad.
-- A mérések szórnak; az iroda WebGPU-sora három futás, a többi egyetlen. Az iroda a sütött fény előtt 72 / 32 volt 78%-os felbontáson, tehát Lite-on **lassabb lett**. A 30 fps-es cél átlagban így is teljesül; az okát még nem kerestük meg.
+- A mérések szórnak; az iroda WebGPU-sora három futás, a többi egyetlen. Az iroda a sütött fény előtt 72 / 32 volt 78%-os felbontáson, tehát Lite-on **lassabb lett**. A 30 fps-es cél átlagban így is teljesül; az oka nem ismert. Egyenként kikapcsolva sem a lightmap, sem az AO-térkép, sem a lomb normáltérképe nem hoz mérhető különbséget (8 futás, 43–53 fps), és a régi változatot nem mértük újra, így a gép állapota is okozhatja.
 - Standardon ez a gép 8–11 fps-t ad. A Standard és a High sebességcélja csak a spec célhardverén ellenőrizhető.
 - Draw call: a korlát 300 jelenetenként. A fotópontok 156–243 között vannak; az áttörés pillanata Standardon 312.
 
