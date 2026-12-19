@@ -1,11 +1,11 @@
 // Writes a stage for the light baker in Blender: geometry, materials and sky, from the same generator as the models.
-// Usage: node tools/assets/bake-input.mjs <stage> <folder>
+// `key` instead of a stage writes the building key for its picture in the case file.
+// Usage: node tools/assets/bake-input.mjs <stage|key> <folder>
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { Builder, skyRadiance, STAGES, surface } from '../../packages/scene/src/index.ts';
+import { Builder, buildingKey, PROBES, skyRadiance, STAGES, surface } from '../../packages/scene/src/index.ts';
 import { LIGHTMAPS, addLightmap } from './lightmap.mjs';
-import { PROBES } from '../../packages/scene/src/probes.ts';
 
-const [stage, folder] = process.argv.slice(2), { build, outside, sun } = STAGES[stage], out = `${folder}/`;
+const [stage, folder] = process.argv.slice(2), { build, outside, sun } = stage === 'key' ? { build: buildingKey } : STAGES[stage], out = `${folder}/`;
 mkdirSync(out, { recursive: true });
 const b = new Builder(), o = new Builder();
 // Larger emitters instead of tiny lamps; the other parts and their order stay the same.
@@ -13,7 +13,7 @@ b.baking = true;
 build(b);
 outside?.(o);
 for (const [name, list] of o.parts) b.parts.set(name, [...(b.parts.get(name) ?? []), ...list]);
-addLightmap(stage, [b.parts]);
+if (LIGHTMAPS[stage]) addLightmap(stage, [b.parts]);
 
 const meshes = [];
 for (const [name, g] of b.merged()) {
@@ -40,5 +40,5 @@ if (sun) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   sky.set([...c, 1], (y * W + x) * 4);
 }
 writeFileSync(`${out}sky`, sky);
-writeFileSync(`${out}scene.json`, JSON.stringify({ stage, size: LIGHTMAPS[stage].size, sun: sun ?? null, sky: [W, H], probe: PROBES[stage], meshes }, null, 1));
+writeFileSync(`${out}scene.json`, JSON.stringify({ stage, size: LIGHTMAPS[stage]?.size, sun: sun ?? null, sky: [W, H], probe: PROBES[stage], meshes }, null, 1));
 console.log(`${stage}: ${meshes.length} materials, ${meshes.reduce((n, m) => n + m.triangles, 0)} triangles`);

@@ -32,33 +32,3 @@ export function noiseTexture() {
   }
   return texture(data, 4);
 }
-
-/** Atlas of four twigs with leaves; the colour comes from the vertices. */
-export function leafTexture(anisotropy: number) {
-  const S = 1024, canvas = document.createElement('canvas');
-  canvas.width = canvas.height = S;
-  const c = canvas.getContext('2d')!;
-  let seed = 5;
-  const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let q = 0; q < 4; q++) for (let k = 0; k < 90; k++) {
-    const a = r() * 6.28, d = Math.sqrt(r()) * S * 0.185;
-    c.save();
-    c.translate((q % 2) * S / 2 + S / 4 + Math.cos(a) * d, Math.floor(q / 2) * S / 2 + S / 4 + Math.sin(a) * d);
-    c.rotate(r() * 6.28);
-    c.scale(0.65 + r() * 0.6, 1);
-    const l = S * (0.021 + r() * 0.013), w = l * 0.36, v = 175 + r() * 80;
-    const g = c.createLinearGradient(-w, 0, w, 0);
-    g.addColorStop(0, `rgb(${v * 0.82},${v * 0.82},${v * 0.82})`); g.addColorStop(0.5, `rgb(${v},${v},${v})`); g.addColorStop(1, `rgb(${v * 0.9},${v * 0.9},${v * 0.9})`);
-    c.fillStyle = g;
-    c.beginPath();
-    c.moveTo(0, -l); c.bezierCurveTo(w * 1.5, -l * 0.35, w, l * 0.6, 0, l); c.bezierCurveTo(-w, l * 0.6, -w * 1.5, -l * 0.35, 0, -l);
-    c.fill();
-    c.strokeStyle = 'rgba(120,120,120,.5)'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(0, -l * 0.9); c.lineTo(0, l); c.stroke();
-    c.restore();
-  }
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = anisotropy;
-  return t;
-}

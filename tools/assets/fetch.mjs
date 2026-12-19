@@ -37,7 +37,7 @@ if (missing.length) execFileSync(process.execPath, [at('tools/assets/models.mjs'
 for (const stage of missing) place(`${stage}.glb`, `${cache}${stage}.glb`, sha(readFileSync(`${cache}${stage}.glb`)));
 // Baked light and encoded textures need Blender and the encoder, so they only come from the workflow: from a release, or
 // from a trial run whose files were put into assets-cache/ by hand (gh run download <id> -p 'baked-*').
-for (const name of [...STAGES.flatMap((s) => [`${s}.light.ktx2`, `${s}.pano.ktx2`]), ...Object.values(PATTERNED).flat().flatMap((s) => [`${s}.color.ktx2`, `${s}.normal.ktx2`, `${s}.orm.ktx2`])]) {
+for (const name of ['key.avif', 'leaves.leafcolor.ktx2', 'leaves.leafnormal.ktx2', ...STAGES.flatMap((s) => [`${s}.light.ktx2`, `${s}.pano.ktx2`]), ...Object.values(PATTERNED).flat().flatMap((s) => [`${s}.color.ktx2`, `${s}.normal.ktx2`, `${s}.orm.ktx2`])]) {
   if (names[name]) continue;
   if (!existsSync(cache + name)) throw new Error(`${name} is neither in assets.lock.json nor in assets-cache/. The workflow "assets" makes it.`);
   place(name, cache + name, sha(readFileSync(cache + name)));

@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadLightmap, loadPanorama, loadSurfaces, prepareTextures } from './ktx';
-import { loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, setAnisotropy, skies, skyTexture, type Place } from './materials';
+import { loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
 import { loadModel, SMALL, type Detail } from './models';
 import { part, signs } from './parts';
 import { GRADES, PRESETS, type Grade, type Post } from './post';
@@ -62,7 +62,7 @@ export class World {
     this.#password = password;
     prepareTextures(renderer);
     prepareRooms(renderer);
-    setAnisotropy(this.#anisotropy = quality === 'lite' ? 4 : 8);
+    this.#anisotropy = quality === 'lite' ? 4 : 8;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     this.sun.castShadow = true;

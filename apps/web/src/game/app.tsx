@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { snapshot } from '../engine/snapshot';
+import { bakedUrl } from '../engine/baked';
 import { View3D } from '../engine/view';
 import { t } from '../i18n';
 import { qa } from '../qa';
@@ -139,7 +139,7 @@ function Game() {
             overlay.attach(d);
             const { pictures } = world.stages.get('office')!, note = pictures.get('note')!.canvas.toDataURL();
             setNotes({ note, standup: pictures.get('standup')!.canvas.toDataURL() });
-            useLoading.setState({ art: { note, pass: d.passCanvas.toDataURL() } });
+            useLoading.setState({ art: { note, pass: d.passCanvas.toDataURL(), key: bakedUrl('key.avif') } });
             d.frame({ world, post, camera, width: innerWidth, height: innerHeight, dt: 0 });
             await post.compile();
             qa.mark('shaders');
@@ -147,7 +147,6 @@ function Game() {
             if (import.meta.env.DEV || __TEST_BUILD__) Object.assign(window, { director: d, game: { get: game, set } });
             set({ ready: true });
             void d.background(() => useLoading.setState({ share: 1, label: 'load.done', text: 'load.doneText' }));
-            void snapshot(world.renderer).then((key) => useLoading.setState((s) => ({ art: { ...s.art, key } })), () => {});
             if (sessionStorage.getItem('tw-autostart')) { sessionStorage.removeItem('tw-autostart'); play('prologue'); }
           }}
           onFrame={(f) => { director?.frame(f); overlay.update(); }} />

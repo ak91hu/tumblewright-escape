@@ -111,9 +111,13 @@ def build(name, parts):
 
 
 def dress(ob, parts, bake, image=None):
-    ob.data.materials.clear()
-    for d in parts:
-        ob.data.materials.append(material(d, bake, image))
+    # Slots are replaced one by one: clearing them would also reset the material index of every triangle.
+    for i, d in enumerate(parts):
+        m = material(d, bake, image)
+        if i < len(ob.data.materials):
+            ob.data.materials[i] = m
+        else:
+            ob.data.materials.append(m)
 
 
 solid = [d for d in S["meshes"] if not d["glass"]]
@@ -155,6 +159,8 @@ def save(pixels, w, h, name):
     img.filepath_raw, img.file_format = os.path.join(OUT, name + ".exr"), "OPEN_EXR"
     img.save()
     print(f"{name}: mean {pixels[:, :3].mean():.4f}, max {pixels[:, :3].max():.2f}, not finite {int((~np.isfinite(pixels)).sum())}", flush=True)
+    if not 1e-3 < pixels[:, :3].mean() < 100:
+        raise SystemExit(f"{name} is empty or far too bright")
     return img
 
 

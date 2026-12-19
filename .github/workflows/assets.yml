@@ -104,8 +104,35 @@ jobs:
           for kind in color normal orm; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/*."$kind".png; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: baked-textures, path: "out/*", retention-days: 7 }
+  pictures:
+    needs: encoder
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: tools/blender/requirements.txt }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libavif-bin libegl1 libgl1 libsm6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1
+      - run: pip install --extra-index-url https://download.blender.org/pypi/ bpy==5.0.1 "numpy<3"
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: encoder, path: bin }
+      - run: |
+          chmod +x bin/basisu
+          node tools/assets/bake-input.mjs key key
+          python tools/blender/export/pictures.py -- out=pictures key=key spp=128
+          for kind in leafcolor leafnormal; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/leaves."$kind".png; done
+          avifenc -q 70 -s 3 pictures/key.png out/key.avif
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: baked-pictures, path: "out/*", retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: raw-pictures, path: "pictures/*", retention-days: 7 }
   publish:
-    needs: [probes, light, textures]
+    needs: [probes, light, textures, pictures]
     if: ${{ github.event_name == 'push' || inputs.release }}
     runs-on: ubuntu-24.04
     permissions: { contents: write }

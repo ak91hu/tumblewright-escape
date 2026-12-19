@@ -10,6 +10,9 @@ for f in "$@"; do
     color)  options=(-etc1s -srgb -mipmap -comp_level 3 -q 190) ;;
     orm)    options=(-etc1s -linear -mipmap -comp_level 3 -q 160) ;;
     normal) options=(-uastc -uastc_level 2 -uastc_rdo_l 1.0 -linear -mipmap -renorm -ktx2_zstandard_level 18) ;;
+    # Cut-out leaves: compressed finely, because the edge of the picture decides about the shape.
+    leafcolor)  options=(-uastc -uastc_level 2 -uastc_rdo_l 1.5 -srgb -mipmap -y_flip -ktx2_zstandard_level 18) ;;
+    leafnormal) options=(-uastc -uastc_level 2 -uastc_rdo_l 1.5 -linear -mipmap -renorm -y_flip -ktx2_zstandard_level 18) ;;
     light)  options=(-hdr_4x4 -uastc_level 3 -y_flip -ktx2_zstandard_level 18) ;;
     *) echo "Unknown kind: $kind"; exit 1 ;;
   esac

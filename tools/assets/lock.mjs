@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PATTERNED } from '../../packages/scene/src/index.ts';
 const [tag] = process.argv.slice(2), path = new URL('../../assets.lock.json', import.meta.url), { repository } = JSON.parse(readFileSync(path, 'utf8'));
-const CHAPTERS = { stairs: 'prologue', office: 'room1', desk: 'room1', street: 'exit' };
+const CHAPTERS = { stairs: 'prologue', office: 'room1', desk: 'room1', leaves: 'room1', key: 'room2', street: 'exit' };
 const chapterOf = (name) => { const key = name.split('.')[0]; return CHAPTERS[key] ?? CHAPTERS[Object.keys(PATTERNED).find((s) => PATTERNED[s].includes(key))]; };
 const { assets } = JSON.parse(execFileSync('gh', ['release', 'view', tag, '--repo', repository, '--json', 'assets'], { encoding: 'utf8' })), files = [];
 for (const a of assets) {

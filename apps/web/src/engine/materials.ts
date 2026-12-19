@@ -5,8 +5,8 @@ import {
 } from 'three/tsl';
 import { SOAKED, STAGES, skyRadiance, surface, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
 import { bakedUrl } from './baked';
-import { surfaceTextures } from './ktx';
-import { leafTexture, noiseTexture, slopeTexture } from './textures';
+import { leafTextures, surfaceTextures } from './ktx';
+import { noiseTexture, slopeTexture } from './textures';
 
 // The node graph is dynamic; its public typings do not describe swizzles and operators completely.
 type N = any;
@@ -194,8 +194,6 @@ function wear(s: Surface, color: N, rough: N): { color: N; rough: N } {
   return { color: mix(color.mul(tone), color.mul(0.6).add(vec3(0.15, 0.14, 0.125)), dust), rough: rough.add(smudge).add(dust).clamp(0.02, 1) };
 }
 
-let anisotropy = 8;
-export const setAnisotropy = (n: number) => { anisotropy = n; };
 const cache = new Map<string, THREE.NodeMaterial>();
 
 /** Where a material is used: its room, and the sky that lights things outside. */
@@ -289,7 +287,7 @@ function cracked(): { color: N; rough: N; solid: N } {
 }
 
 function foliage(sky: Room): THREE.NodeMaterial {
-  const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTexture(anisotropy), alphaTest: 0.42, side: THREE.DoubleSide });
+  const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTextures[0], normalMap: leafTextures[1], alphaTest: 0.42, side: THREE.DoubleSide });
   m.name = 'leaves';
   m.colorNode = vec4((materialColor as N).rgb.mul((vertexColor() as N).rgb).mul(vec3(0.62, 0.74, 0.6)), (materialColor as N).a);
   return lit(m, sky, undefined, 1, true);
