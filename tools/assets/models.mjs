@@ -9,6 +9,7 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Builder, STAGES } from '../../packages/scene/src/index.ts';
+import { addLightmap } from './lightmap.mjs';
 
 const OUT = new URL('../../assets-cache/', import.meta.url);
 /** Edge of a cell in metres. Only materials with many triangles are cut; the others stay one draw call. */
@@ -113,6 +114,8 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
     for (const [m, list] of o.parts) b.parts.set(m, [...(b.parts.get(m) ?? []), ...list]);
     return b;
   });
+  // The page with one fixed view is lit by the probes alone.
+  if (!view) addLightmap(stage, levels.map((l) => l.parts));
   const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene(stage), [b] = levels, count = [0, 0, 0];
   doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
@@ -135,6 +138,7 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
       primitive.setAttribute('NORMAL', accessor(Int8Array.from(a.normal, (v) => Math.round(v * 127)), Accessor.Type.VEC3, true)).setAttribute('TEXCOORD_0', PLANTS[name] ? accessor(Int16Array.from(a.uv, (v) => Math.round(v * 32767)), Accessor.Type.VEC2, true) : accessor(a.uv.map(snap), Accessor.Type.VEC2));
       // 16 bits: the colours are linear and dark.
       if (a.color) primitive.setAttribute('COLOR_0', accessor(Uint16Array.from(a.color, (v) => Math.round(Math.min(1, v) * 65535)), Accessor.Type.VEC3, true));
+      if (a.uv1) primitive.setAttribute('TEXCOORD_1', accessor(Uint16Array.from(a.uv1, (v) => Math.round(v * 65535)), Accessor.Type.VEC2, true));
       primitive.setIndices(accessor(index, Accessor.Type.SCALAR));
       node.addChild(part.setMesh(doc.createMesh().addPrimitive(primitive)));
       count[level] += index.length / 3;

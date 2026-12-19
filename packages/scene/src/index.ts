@@ -9,3 +9,5 @@ export * from './stairs.ts';
 export * from './ruin.ts';
 export * from './street.ts';
 export * from './stages.ts';
+export * from './probes.ts';
+export * from './pixels.ts';

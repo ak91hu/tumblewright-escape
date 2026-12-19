@@ -1,0 +1,10 @@
+import type { V3 } from './builder.ts';
+import type { StageName } from './stages.ts';
+import { WELL } from './stairs.ts';
+
+/** Capture point and walls of the reflection of each stage, Blender axes. */
+export const PROBES: Record<StageName, { at: V3; lo: V3; hi: V3 }> = {
+  office: { at: [0.2, -5.2, 1.35], lo: [-8.2, -12, 0], hi: [7.2, 9, 3] },
+  stairs: { at: [WELL.x0 + 1.3, WELL.y1 - 1.6, 1.5], lo: [WELL.x0, WELL.y0, -9.9], hi: [WELL.x1, WELL.y1, 3] },
+  street: { at: [9, -14, 1.9], lo: [-0.3, -90, 0], hi: [60, 80, 60] },
+};

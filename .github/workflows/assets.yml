@@ -1,14 +1,37 @@
 name: assets
-# Bakes the indirect light of this project's own rooms, writes their models and publishes both as a release.
+# Bakes the light of this project's own rooms, writes their models and textures and publishes everything as a release.
 on:
   workflow_dispatch:
     inputs:
       rays: { description: "Rays per probe and pass", default: "1024" }
+      spp: { description: "Samples per texel of the baked light", default: "512" }
+      release: { description: "Publish the result as a release", type: boolean, default: true }
+  push:
+    branches: [main]
+    paths: ["tools/blender/export/**", "tools/assets/**", "tools/bake.mjs", "packages/scene/src/**"]
 permissions: { contents: read }
-concurrency: { group: assets, cancel-in-progress: true }
+concurrency: { group: "assets-${{ github.ref }}", cancel-in-progress: true }
+env:
+  RAYS: ${{ inputs.rays || '1024' }}
+  SPP: ${{ inputs.spp || '512' }}
+  ENCODER: 9bebe16726b3a61c8c213eeee3b7cffb462ef34e # v2_50
 jobs:
-  bake:
-    runs-on: ubuntu-latest
+  encoder:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: encoder/bin/basisu, key: "encoder-24.04-${{ env.ENCODER }}" }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          rm -rf encoder && git init -q encoder && cd encoder
+          git fetch -q --depth 1 https://github.com/BinomialLLC/basis_universal.git "$ENCODER" && git checkout -q FETCH_HEAD
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DBASISU_EXAMPLES=OFF && cmake --build build --target basisu -j "$(nproc)"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: encoder, path: encoder/bin/basisu, retention-days: 1 }
+  probes:
+    runs-on: ubuntu-24.04
     timeout-minutes: 330
     strategy:
       fail-fast: false
@@ -22,7 +45,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Objects must not cut into each other; the bake stops here when they do.
       - run: pnpm --filter @tumblewright/scene test
-      - env: { STAGE: "${{ matrix.stage }}", RAYS: "${{ inputs.rays }}" }
+      - env: { STAGE: "${{ matrix.stage }}" }
         run: |
           [[ "$RAYS" =~ ^[0-9]{2,5}$ ]]
           node -v; nproc
@@ -30,10 +53,61 @@ jobs:
           node tools/assets/models.mjs "$STAGE"
           if [ "$STAGE" = office ]; then node tools/assets/models.mjs desk; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "baked-${{ matrix.stage }}", path: "assets-cache/*", retention-days: 7 }
+        with: { name: "baked-probes-${{ matrix.stage }}", path: "assets-cache/*", retention-days: 7 }
+  light:
+    needs: encoder
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: { stage: [office, stairs, street] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: tools/blender/requirements.txt }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libegl1 libgl1 libsm6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1
+      - run: pip install --extra-index-url https://download.blender.org/pypi/ bpy==5.0.1 "numpy<3"
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: encoder, path: bin }
+      - env: { STAGE: "${{ matrix.stage }}" }
+        run: |
+          [[ "$SPP" =~ ^[0-9]{1,5}$ ]]
+          python -c "import bpy; print('bpy', bpy.app.version_string)"; grep PRETTY /etc/os-release; nproc; chmod +x bin/basisu
+          node tools/assets/bake-input.mjs "$STAGE" input
+          python tools/blender/export/bake_light.py -- in=input out=light spp="$SPP" pano=$((SPP / 2 + 1))
+          BASISU=bin/basisu bash tools/assets/encode.sh light out light/"$STAGE".light.exr light/"$STAGE".pano.exr
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "baked-light-${{ matrix.stage }}", path: "out/*", retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "raw-light-${{ matrix.stage }}", path: "light/*", retention-days: 7 }
+  textures:
+    needs: encoder
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: encoder, path: bin }
+      - run: |
+          chmod +x bin/basisu
+          node tools/assets/textures.mjs pictures
+          for kind in color normal orm; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/*."$kind".png; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: baked-textures, path: "out/*", retention-days: 7 }
   publish:
-    needs: bake
-    runs-on: ubuntu-latest
+    needs: [probes, light, textures]
+    if: ${{ github.event_name == 'push' || inputs.release }}
+    runs-on: ubuntu-24.04
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -42,5 +116,5 @@ jobs:
         run: |
           TAG="assets-$(date -u +%Y%m%d)-$GITHUB_RUN_NUMBER"
           (cd out && sha256sum * | tee SHA256SUMS)
-          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes "Baked light and models, run $GITHUB_RUN_ID"
-          echo "Next: node tools/assets/lock.mjs $TAG prologue=stairs 'room1=office|desk' exit=street" >> "$GITHUB_STEP_SUMMARY"
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes "Baked light, models and textures, run $GITHUB_RUN_ID"
+          echo "Next: node tools/assets/lock.mjs $TAG" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,18 @@
+#!/bin/bash
+# Compresses generated pictures for the graphics card: encode.sh <kind> <output folder> <files...>
+# Colour maps and occlusion/roughness maps become ETC1S, normal maps UASTC, light UASTC HDR; all in KTX2 files.
+set -euo pipefail
+kind=$1 out=$2; shift 2
+mkdir -p "$out"
+for f in "$@"; do
+  name=$(basename "${f%.*}")
+  case "$kind" in
+    color)  options=(-etc1s -srgb -mipmap -comp_level 3 -q 190) ;;
+    orm)    options=(-etc1s -linear -mipmap -comp_level 3 -q 160) ;;
+    normal) options=(-uastc -uastc_level 2 -uastc_rdo_l 1.0 -linear -mipmap -renorm -ktx2_zstandard_level 18) ;;
+    light)  options=(-hdr_4x4 -uastc_level 3 -y_flip -ktx2_zstandard_level 18) ;;
+    *) echo "Unknown kind: $kind"; exit 1 ;;
+  esac
+  "${BASISU:-basisu}" -quiet -ktx2 "${options[@]}" -file "$f" -output_file "$out/$name.ktx2"
+  ls -l "$out/$name.ktx2" | awk '{ print $5, $9 }'
+done
