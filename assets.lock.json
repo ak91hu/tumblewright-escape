@@ -6,602 +6,609 @@
       "chapter": "exit",
       "size": 75009,
       "sha256": "dfcd3fdd89461857ec1218139b505ca6d8815006ea205c3d1ebcf578e473defe",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "benchWood.normal.ktx2",
       "chapter": "exit",
       "size": 181795,
       "sha256": "67bada09f5b66701b1f1a42f14c672d33f7dc178a905b31fe1aaf160e5b0534e",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "benchWood.orm.ktx2",
       "chapter": "exit",
       "size": 66391,
       "sha256": "f34789af40b569dfe8a5f6eaab5d4225154f276b2ba9cb6646a3dbbd79608b4f",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "brushed.color.ktx2",
       "chapter": "prologue",
       "size": 27327,
       "sha256": "8d6db1915ea6c57295ec0acacca49d2cef27073817cda54c8d4ce2c3cff677f4",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "brushed.normal.ktx2",
       "chapter": "prologue",
       "size": 24400,
       "sha256": "b71bfa30c63af0970e7d4e78f73ea608b9383095552e66960d91344f3b274cbf",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "brushed.orm.ktx2",
       "chapter": "prologue",
       "size": 50938,
       "sha256": "f1ac421a43915df27f5db6701fb18fdb6d5c18fdd9bf740fd7ede164054f72b2",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "burst.vat.ktx2",
       "chapter": "prologue",
       "size": 662560,
       "sha256": "0f42a60967a8ff1732e784cf12cde9dcafd8a443fc5103341dcf55c04f7ce6b4",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "carpet.color.ktx2",
       "chapter": "room1",
       "size": 91865,
       "sha256": "38a5eebfc371ae83eeb01c6b75ce46668da6ec33989b6964eac930b1bbca11c1",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "carpet.normal.ktx2",
       "chapter": "room1",
       "size": 274126,
       "sha256": "12d2f23d208888202dc27561750e0fe33be33a7e26382f8a2447a1ad7597dd26",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "carpet.orm.ktx2",
       "chapter": "room1",
       "size": 51021,
       "sha256": "26f2c12ad57fdd0ea3df538bd168f40ceee16900040b9562deb88e7664411899",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "ceiling.color.ktx2",
       "chapter": "room1",
       "size": 69889,
       "sha256": "4ebf27685db65c01e53312ae06437817fe9868dc0a4980f839d75c73c83c77bf",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "ceiling.normal.ktx2",
       "chapter": "room1",
       "size": 112985,
       "sha256": "b6011ee12439b2e35a2822ef23423e13d39a548961f8b85f9134de5e1d63f750",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "ceiling.orm.ktx2",
       "chapter": "room1",
       "size": 48296,
       "sha256": "11a5c218b8d57ef16d587d123916ce45d9692f029667e3b3a76f5cf4e083b361",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.carpet.color.ktx2",
       "chapter": "room1",
       "size": 26912,
       "sha256": "426a1ce9e9cda858513c138434b77c4da65daa80dc09ee8566e44ef9ef424608",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.carpet.normal.ktx2",
       "chapter": "room1",
       "size": 60969,
       "sha256": "a54a0f4802a8c6dfa62f919f52daf89c5f58d22e0183b32630d924332342fe12",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.carpet.orm.ktx2",
       "chapter": "room1",
       "size": 15011,
       "sha256": "83f94ae7ed7b7a1068439377128f161be3579864e0ccb73bc049a72c1a9025b1",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.ceiling.color.ktx2",
       "chapter": "room1",
       "size": 21865,
       "sha256": "bba54d48432886366a191c575323aefa8950b574df2dc2e857aced7bd057395a",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.ceiling.normal.ktx2",
       "chapter": "room1",
       "size": 28558,
       "sha256": "ee18c884533265d0e3f5060e8c229550fb1d1d01247f098e6381fee4d3767fa3",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.ceiling.orm.ktx2",
       "chapter": "room1",
       "size": 15269,
       "sha256": "25ac5d8c6bda6e77499799aabf94c7bfe0826f77fbd27a4625d75a776751cd7a",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.fabric.color.ktx2",
       "chapter": "room1",
       "size": 18999,
       "sha256": "4dd48bd6f44eb5d4e773085ec4eb13f74094c2866a573079a42b2296ce2618ed",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.fabric.normal.ktx2",
       "chapter": "room1",
       "size": 1298,
       "sha256": "a998414d32512ecb1859e585814f781e0b881e7d767cfbc2350bcce93931af19",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.fabric.orm.ktx2",
       "chapter": "room1",
       "size": 14756,
       "sha256": "dc60e2388db75bcb0b5135969cc2fe91c73267e100e9160f841f8fbe125d5927",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.fabricBlue.color.ktx2",
       "chapter": "room1",
       "size": 18999,
       "sha256": "4dd48bd6f44eb5d4e773085ec4eb13f74094c2866a573079a42b2296ce2618ed",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.fabricBlue.normal.ktx2",
       "chapter": "room1",
       "size": 1298,
       "sha256": "a998414d32512ecb1859e585814f781e0b881e7d767cfbc2350bcce93931af19",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.fabricBlue.orm.ktx2",
       "chapter": "room1",
       "size": 14756,
       "sha256": "dc60e2388db75bcb0b5135969cc2fe91c73267e100e9160f841f8fbe125d5927",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.glb",
       "chapter": "room1",
-      "size": 1208396,
-      "sha256": "6754a251d110953d1cbc0093c3b1a5f5a44626ec239aadfdd861b900c0b54880",
-      "tag": "assets-20261219-9"
+      "size": 1171152,
+      "sha256": "42254d965d28eaa549bbc68ee6836b15277b88f23c92df143c340b13f71a2bb3",
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.keys.color.ktx2",
       "chapter": "room1",
       "size": 13502,
       "sha256": "96e45230c4bba5d04b47275cbc79df48333e22edc7ad1ba3afd48d9fdac553f1",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.keys.normal.ktx2",
       "chapter": "room1",
       "size": 14696,
       "sha256": "e14f4c13ecd0d470bc0e51a8b7d123daa0527571a0ba612be514a1f170926f85",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.keys.orm.ktx2",
       "chapter": "room1",
       "size": 12374,
       "sha256": "a60cb54c9c4566490aa062347241e492732498ff67e796093b1599769b4e50d3",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.leaves.leafcolor.ktx2",
       "chapter": "room1",
-      "size": 114418,
-      "sha256": "22706db4fd74e767e8954900d0e64fb9801a9df0410213a1ba932c89245503cf",
-      "tag": "assets-20261219-9"
+      "size": 33731,
+      "sha256": "d079e7f4c30b3e4f66a18a9c049153c5229c4add9ca756d03a8d07737c247e67",
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.leaves.leafnormal.ktx2",
       "chapter": "room1",
-      "size": 127081,
-      "sha256": "5109e0c5f64299b2389c7b9f6c4ed7c318712eb3de2570d543d7943185ae49d1",
-      "tag": "assets-20261219-9"
+      "size": 36876,
+      "sha256": "ef1c2903d8ca7e1a938fecf5c09dc24490161194313eb599574be4ccc828e3bc",
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.oak.color.ktx2",
       "chapter": "room1",
       "size": 22455,
       "sha256": "5ff47ae5cd2a92edd31a5266161aa3c861d348ceb035bebc72e55385172c38ec",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.oak.normal.ktx2",
       "chapter": "room1",
       "size": 31046,
       "sha256": "d215d1ba91ae970fe0f91a94312fefb7bc6c519086b06e682adedfd4bca2d57a",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.oak.orm.ktx2",
       "chapter": "room1",
       "size": 19282,
       "sha256": "2bdeefa3695962f1ccfbb4136c88cca8bebe6b2d73aceedf7295678de6c675b2",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.office.pano.ktx2",
       "chapter": "room1",
       "size": 99352,
       "sha256": "b9dd338f96bfe38eba008c650bf87963fe7165b9a500b075a1cba1c2bc8a2aae",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.tileDark.color.ktx2",
       "chapter": "room1",
       "size": 23939,
       "sha256": "939ee34ba2f2c3f994a400356c27485306a26f60b353c12371295b5ce3fafc4a",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.tileDark.normal.ktx2",
       "chapter": "room1",
       "size": 30065,
       "sha256": "bccd5024bf876582cb279cdfb4548b2d00eba09c2a80b1e5a3606fa38adf5176",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "desk.tileDark.orm.ktx2",
       "chapter": "room1",
       "size": 13507,
       "sha256": "3828d93ebfd0398007bda4ae301a9c9a9a0e03645af4deff79c9ad9b3d08c259",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "fabric.color.ktx2",
       "chapter": "room1",
       "size": 57506,
       "sha256": "a2ba3f8f64afe7f468a5720ce43b89e94f6e8718830e7831d50b51db56a28f9b",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "fabric.normal.ktx2",
       "chapter": "room1",
       "size": 3263,
       "sha256": "cc5a6cef15dd6413829010e4036948dfcfecfb3fb2e6f05d8d033feef61ccbcb",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "fabric.orm.ktx2",
       "chapter": "room1",
       "size": 48193,
       "sha256": "5d77d55c9c5a859fd4ba359ee6fc26f8eb58347f7aa1a00b8fb7634d2f5c4ab1",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "fabricBlue.color.ktx2",
       "chapter": "room1",
       "size": 57506,
       "sha256": "a2ba3f8f64afe7f468a5720ce43b89e94f6e8718830e7831d50b51db56a28f9b",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "fabricBlue.normal.ktx2",
       "chapter": "room1",
       "size": 3263,
       "sha256": "cc5a6cef15dd6413829010e4036948dfcfecfb3fb2e6f05d8d033feef61ccbcb",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "fabricBlue.orm.ktx2",
       "chapter": "room1",
       "size": 48193,
       "sha256": "5d77d55c9c5a859fd4ba359ee6fc26f8eb58347f7aa1a00b8fb7634d2f5c4ab1",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "key.avif",
       "chapter": "room2",
       "size": 9265,
       "sha256": "5ada1acbbeec4374734d92106bc9171ee7847b78c4a314b5ec425ec3950263ac",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "keys.color.ktx2",
       "chapter": "room1",
       "size": 37790,
       "sha256": "d38b6f8e18d18651f0054a9bcc33ee79b463f9d52488638a0c0e0d519702a6e0",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "keys.normal.ktx2",
       "chapter": "room1",
       "size": 53426,
       "sha256": "12d22a2f879067427837a0a57f72dc9e7aeb45ce2c27e2fe675cd00490a0e848",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "keys.orm.ktx2",
       "chapter": "room1",
       "size": 38571,
       "sha256": "52e3f63112c27393b24074d4603c04713579539209d7c3966b1a907accbe0efb",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "leaves.leafcolor.ktx2",
       "chapter": "room1",
-      "size": 351200,
-      "sha256": "74658733b2f5fbd30afbd8d39174b27a5fc98a519e221630ea8e1bee533b0cbe",
-      "tag": "assets-20261219-9"
+      "size": 332835,
+      "sha256": "f0f4ba67dc7e94505d5aaad1ec0b01e30d70b4dc83defc58750a5251a52cd015",
+      "tag": "assets-20261219-10"
     },
     {
       "name": "leaves.leafnormal.ktx2",
       "chapter": "room1",
-      "size": 400627,
-      "sha256": "4eac9adf2663beacabd392d94f516cec4635c3c082a0df4d7bb7a80fe11d039d",
-      "tag": "assets-20261219-9"
+      "size": 381434,
+      "sha256": "7152560e816e184d2cba8d6a365e9af6711b5a3f5fc6f99e4254a3e1a91e5746",
+      "tag": "assets-20261219-10"
     },
     {
       "name": "lobbyFloor.color.ktx2",
       "chapter": "exit",
       "size": 68101,
       "sha256": "ada8362d61d8098851ec3fca02dbcc09e93b3dc1087e0c12ed58b065449377d1",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "lobbyFloor.normal.ktx2",
       "chapter": "exit",
       "size": 44825,
       "sha256": "f4c72f23cb665d1f712bbdf33b3f54eaf11730b71c84f73a473377f1db1a5c21",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "lobbyFloor.orm.ktx2",
       "chapter": "exit",
       "size": 32470,
       "sha256": "2e069ce04e2c20aa8de5b916c59016bd7dc62de42d8d44d0ecaf8fe96b9a2c33",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "oak.color.ktx2",
       "chapter": "room1",
       "size": 75009,
       "sha256": "dfcd3fdd89461857ec1218139b505ca6d8815006ea205c3d1ebcf578e473defe",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "oak.normal.ktx2",
       "chapter": "room1",
       "size": 120367,
       "sha256": "1d9a7e2da76923b3fa14c878b4e8a22d4aeecb3072ed19d384f83e9ab311973a",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "oak.orm.ktx2",
       "chapter": "room1",
       "size": 66391,
       "sha256": "f34789af40b569dfe8a5f6eaab5d4225154f276b2ba9cb6646a3dbbd79608b4f",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "office.glb",
       "chapter": "room1",
       "size": 3927564,
       "sha256": "7e2855e85cf677014b4cd3e414dbd388d5c2df230806f3ab649274eaf6370a43",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "office.light.ktx2",
       "chapter": "room1",
       "size": 884919,
       "sha256": "5993b72341fcc168f0199f8f30b6ac258ca5c57ab407eadfd9f27aa657095b9f",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "office.pano.ktx2",
       "chapter": "room1",
       "size": 374552,
       "sha256": "27851d9ff85178c4eda9792571db56668e4e0d8fe3c3eeea048e63255e450a1a",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "office.probes.pack",
       "chapter": "room1",
       "size": 935699,
       "sha256": "9264087ec65aa3750066d0146ef864b4ffd7580e35c44eca1ff85c6d30d9c0f2",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "paving.color.ktx2",
       "chapter": "exit",
       "size": 73821,
       "sha256": "4aa786472eac16d300a73ef7bc945fc9f27facc2f636797fae2306843793edd2",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "paving.normal.ktx2",
       "chapter": "exit",
       "size": 211161,
       "sha256": "528a8b3baa7efec392033838aca1d137e402ff4f1511a1e8e982fb23c674372f",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "paving.orm.ktx2",
       "chapter": "exit",
       "size": 46810,
       "sha256": "3fd3cd0da3298dbe66d676cf285f808ca96362e298ff6c295bbfc85aac14a94b",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "plywood.color.ktx2",
       "chapter": "exit",
       "size": 75009,
       "sha256": "dfcd3fdd89461857ec1218139b505ca6d8815006ea205c3d1ebcf578e473defe",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "plywood.normal.ktx2",
       "chapter": "exit",
       "size": 130105,
       "sha256": "b299542812300cd6cc6a675e72d881fe6364fee6e803d1aa9d841692e32fb5cd",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "plywood.orm.ktx2",
       "chapter": "exit",
       "size": 66391,
       "sha256": "f34789af40b569dfe8a5f6eaab5d4225154f276b2ba9cb6646a3dbbd79608b4f",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
+    },
+    {
+      "name": "robot.glb",
+      "chapter": "room2",
+      "size": 1187696,
+      "sha256": "55265371c6f25d8816393b2724170a45a19edc6ce418bbeff330e1305d4311cd",
+      "tag": "assets-20261219-10"
     },
     {
       "name": "sandbag.color.ktx2",
       "chapter": "exit",
       "size": 62849,
       "sha256": "b14a5f2987b4e6b089c8e79a5893ddeab1e7030d779df7b718eaca1263abaf50",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "sandbag.normal.ktx2",
       "chapter": "exit",
       "size": 6903,
       "sha256": "196df957fef24e6c104180701d1eae707954d5633287880666753ef2e3762224",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "sandbag.orm.ktx2",
       "chapter": "exit",
       "size": 54875,
       "sha256": "efbd70d89c2179ba46505cf34d40bcdf35f33fb98874f18bce1845bea06efb28",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "sidewalk.color.ktx2",
       "chapter": "exit",
       "size": 68895,
       "sha256": "35202a66ab369e6650ef1909112d23f530c8f4251c8fca68e2fa432751036321",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "sidewalk.normal.ktx2",
       "chapter": "exit",
       "size": 213290,
       "sha256": "caf6cac700d8c970f194057e803ca05190bcb2a6bc2ec813f7501af730dacdd4",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "sidewalk.orm.ktx2",
       "chapter": "exit",
       "size": 48537,
       "sha256": "dd3f37477a088fb6c0049c709835908d3074b49e87045f5304a9c457bbb60aef",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "stairs.glb",
       "chapter": "prologue",
       "size": 298600,
       "sha256": "1e7a885b6dcc5409c286d21f9f56b26fcdaefe0667e6057e5a57c386400da217",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "stairs.light.ktx2",
       "chapter": "prologue",
       "size": 231107,
       "sha256": "3b80cfb4e606e46e057d65b1cf80119eeaa1b0c50b1683a8c4b551977127bf07",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "stairs.pano.ktx2",
       "chapter": "prologue",
       "size": 377279,
       "sha256": "8a1756c3322076057e2d2aca568129e7dc6e0e750cba05122240c3a45eccfd3c",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "stairs.probes.pack",
       "chapter": "prologue",
       "size": 102431,
       "sha256": "37107008a36a73026c02ddf99aa34098b62f2d7d3b98ec9d10d1faf51ca61b7c",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "street.glb",
       "chapter": "exit",
       "size": 8542964,
       "sha256": "ffeabf22310fcaaea3783abdec5ec4f7549da46352b7d813fc70dd5e7d2368c1",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "street.light.ktx2",
       "chapter": "exit",
       "size": 589542,
       "sha256": "804e4e14a64d7cf21d729b25da874a97bb766e5298ee22c48c2fbaf5fa587603",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "street.pano.ktx2",
       "chapter": "exit",
       "size": 417908,
       "sha256": "ffefda32feddcac41f15c903397cbfd34b6eae9db1f467891728d8308ba1734a",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "street.probes.pack",
       "chapter": "exit",
       "size": 699712,
       "sha256": "2e7bf7a660c0adbb4ef5d41443ca99bbb7dbeba59033f3b5c8e66bf5f9c3d3d8",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "tarp.color.ktx2",
       "chapter": "exit",
       "size": 62849,
       "sha256": "b14a5f2987b4e6b089c8e79a5893ddeab1e7030d779df7b718eaca1263abaf50",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "tarp.normal.ktx2",
       "chapter": "exit",
       "size": 6903,
       "sha256": "196df957fef24e6c104180701d1eae707954d5633287880666753ef2e3762224",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "tarp.orm.ktx2",
       "chapter": "exit",
       "size": 54875,
       "sha256": "efbd70d89c2179ba46505cf34d40bcdf35f33fb98874f18bce1845bea06efb28",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "tileDark.color.ktx2",
       "chapter": "room1",
       "size": 75611,
       "sha256": "c99b2df8699d6b80b54b7f056a8c7459cb514d25c76b16661e7bbfcf9a0fd415",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "tileDark.normal.ktx2",
       "chapter": "room1",
       "size": 114434,
       "sha256": "d127332a66f0b3ef1a3153fcf5c47462c3cddc509e452ddc354ba5b3d52650f0",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     },
     {
       "name": "tileDark.orm.ktx2",
       "chapter": "room1",
       "size": 37162,
       "sha256": "4deeaf958e3365a653b049c882043141a873101ad825e05c008b1ee50e621659",
-      "tag": "assets-20261219-9"
+      "tag": "assets-20261219-10"
     }
   ]
 }

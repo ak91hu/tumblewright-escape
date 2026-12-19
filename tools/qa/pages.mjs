@@ -49,11 +49,12 @@ await inspect(page, 'lock screen');
 const { notePassword } = (await (await a.request.get(`${base}/v1/state`)).json()).state;
 const second = await a.newPage();
 await second.goto(`${base}/prompt-injection/?embed=1`);
-await second.waitForSelector('.lock');
+// This is about the shared progress. The room behind the desk may still be loading, which keeps the page covered.
+await second.waitForSelector('.lock', { state: 'attached' });
 await page.locator('.pw input').fill(notePassword);
 await page.locator('.pw input').press('Enter');
 await page.getByText('Got it').click();
-await second.waitForSelector('.desk', { timeout: 15000 * slow });
+await second.waitForSelector('.desk', { state: 'attached', timeout: 15000 * slow });
 ok('another tab shows the same progress');
 await page.locator('.icons button').first().click();
 await page.waitForSelector('.helpdesk');
