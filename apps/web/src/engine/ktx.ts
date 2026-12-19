@@ -8,8 +8,8 @@ let loader: KTX2Loader;
 export function prepareTextures(renderer: THREE.WebGPURenderer) {
   if (loader) return;
   const manager = new THREE.LoadingManager();
-  manager.setURLModifier((url) => (url.startsWith('basis_transcoder') ? bakedUrl(url) : url));
-  loader = new KTX2Loader(manager).setWorkerLimit(2).detectSupport(renderer);
+  manager.setURLModifier((url) => (/^\/basis_transcoder\.(js|wasm)$/.test(url) ? bakedUrl(url.slice(1)) : url));
+  loader = new KTX2Loader(manager).setTranscoderPath('/').setWorkerLimit(2).detectSupport(renderer);
 }
 /** The page with one fixed view loads smaller pictures of the office. */
 let prefix = '';

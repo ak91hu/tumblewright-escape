@@ -7,10 +7,13 @@ on:
       quality: { description: "Presets, comma separated", default: "standard" }
       size: { description: "Size of the pictures", default: "1280x720" }
       assets_run: { description: "Take the baked files of this trial run instead of the release", default: "" }
+  pull_request:
+    types: [labeled] # the label "shots" takes the pictures of a pull request
 permissions: { contents: read, actions: read }
 concurrency: { group: "shots-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   plan:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'shots' }}
     runs-on: ubuntu-24.04
     outputs: { points: "${{ steps.list.outputs.points }}" }
     steps:
@@ -42,7 +45,7 @@ jobs:
           echo '{ "repository": "'"$GITHUB_REPOSITORY"'", "files": [] }' > assets.lock.json
       - run: pnpm assets && pnpm build:e2e
       - run: pnpm exec playwright-core install --with-deps chromium
-      - env: { E2E_HEADLESS: "1", POINT: "${{ matrix.point }}", QUALITY: "${{ inputs.quality }}", SIZE: "${{ inputs.size }}" }
+      - env: { E2E_HEADLESS: "1", POINT: "${{ matrix.point }}", QUALITY: "${{ inputs.quality || 'standard' }}", SIZE: "${{ inputs.size || '1280x720' }}" }
         run: |
           [[ "$QUALITY" =~ ^[a-z,]+$ && "$SIZE" =~ ^[0-9]+x[0-9]+$ ]]
           node tools/qa/shots.mjs --webgl --only="$POINT" --quality="$QUALITY" --size="$SIZE"
