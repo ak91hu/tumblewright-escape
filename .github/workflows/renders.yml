@@ -61,7 +61,7 @@ jobs:
           sudo apt-get update && sudo apt-get install -y --no-install-recommends libavif-bin ffmpeg
           if [ -f out/prologue_float.jpg ]; then
             ffmpeg -loglevel error -i out/prologue_float.jpg -vf scale=1600:-2 title.png
-            for q in 60 50 42 34 26; do avifenc -q $q -s 3 title.png out/title.avif >/dev/null; [ "$(stat -c %s out/title.avif)" -le 122880 ] && break; done
+            for q in 85 78 70 60 50 42; do avifenc -q $q -s 3 title.png out/title.avif >/dev/null; [ "$(stat -c %s out/title.avif)" -le 122880 ] && break; done
           fi
           ls -la out
       - env: { GH_TOKEN: "${{ github.token }}", TAG: "renders-${{ github.run_number }}" }
