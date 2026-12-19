@@ -31,6 +31,13 @@ cy.caustics_reflective = cy.caustics_refractive = False
 scene.render.threads_mode = "AUTO"
 
 
+def picture(name, w, h):
+    """A picture of light. Declared as data, or it would be read and saved like a colour, with the sRGB curve applied."""
+    img = bpy.data.images.new(name, w, h, alpha=False, float_buffer=True)
+    img.colorspace_settings.name = "Non-Color"
+    return img
+
+
 def nodes(m):
     m.use_nodes = True
     m.node_tree.nodes.clear()
@@ -57,21 +64,33 @@ def material(d, bake, image=None):
             a = nt.nodes.new("ShaderNodeAttribute"); a.attribute_name = "tint"
             nt.links.new(a.outputs["Color"], s.inputs["Base Color"])
     shader = s.outputs[0]
-    emit = d["bakeEmit" if bake else "emit"]
-    if max(emit) > 0:
-        # Lamps shine on their front only.
-        power = max(emit)
-        e = nt.nodes.new("ShaderNodeEmission"); g = nt.nodes.new("ShaderNodeNewGeometry")
-        k = nt.nodes.new("ShaderNodeMath"); k.operation = "MULTIPLY_ADD"
-        k.inputs[1].default_value, k.inputs[2].default_value = -power, power
-        e.inputs["Color"].default_value = (*[v / power for v in emit], 1)
-        nt.links.new(g.outputs["Backfacing"], k.inputs[0]); nt.links.new(k.outputs[0], e.inputs["Strength"])
+    if max(*d["bakeEmit"], *d["emit"]) > 0:
+        # Lamps shine on their front only. In the panorama the eye sees their glow, the room gets the light of the bake.
+        e, g, k = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeMath")
+        k.operation = "SUBTRACT"; k.inputs[0].default_value = 1
+        e.inputs["Color"].default_value = (*d["bakeEmit"], 1)
+        nt.links.new(g.outputs["Backfacing"], k.inputs[1]); nt.links.new(k.outputs[0], e.inputs["Strength"])
+        if not bake:
+            mix = nt.nodes.new("ShaderNodeMix"); mix.data_type = "RGBA"
+            mix.inputs["A"].default_value, mix.inputs["B"].default_value = (*d["bakeEmit"], 1), (*d["emit"], 1)
+            nt.links.new(nt.nodes.new("ShaderNodeLightPath").outputs["Is Camera Ray"], mix.inputs["Factor"])
+            nt.links.new(mix.outputs["Result"], e.inputs["Color"])
         add = nt.nodes.new("ShaderNodeAddShader")
         nt.links.new(shader, add.inputs[0]); nt.links.new(e.outputs[0], add.inputs[1])
         shader = add.outputs[0]
-    if d["leaf"]:
+    lamp = d["name"].startswith("bake")
+    if d["leaf"] or (lamp and not bake):
         t, mix = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
         nt.links.new(shader, mix.inputs[1]); nt.links.new(t.outputs[0], mix.inputs[2])
+        if lamp:
+            # Helpers of the bake are invisible.
+            nt.links.new(nt.nodes.new("ShaderNodeLightPath").outputs["Is Camera Ray"], mix.inputs["Factor"])
+        elif not bake:
+            # Leaf-sized cut-outs instead of whole cards.
+            v, c = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeMath")
+            v.inputs["Scale"].default_value = 11; c.operation = "GREATER_THAN"; c.inputs[1].default_value = 0.42
+            nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Object"], v.inputs["Vector"])
+            nt.links.new(v.outputs["Distance"], c.inputs[0]); nt.links.new(c.outputs[0], mix.inputs["Factor"])
         shader = mix.outputs[0]
     nt.links.new(shader, out.inputs["Surface"])
     if image:
@@ -123,7 +142,7 @@ def dress(ob, parts, bake, image=None):
 solid = [d for d in S["meshes"] if not d["glass"]]
 mapped, rest = [d for d in solid if d["lightmap"]], [d for d in solid if not d["lightmap"]]
 lit, other = build("lit", mapped), build("rest", rest)
-image = bpy.data.images.new("light", W, H, alpha=False, float_buffer=True)
+image = picture("light", W, H)
 
 world = bpy.data.worlds.new("sky"); scene.world = world
 world.use_nodes = True
@@ -136,7 +155,7 @@ def sky(scale, limit):
     data = np.fromfile(os.path.join(SRC, "sky"), np.float32).reshape(-1, 4)
     data = np.minimum(data, limit) * scale
     data[:, 3] = 1
-    img = bpy.data.images.new("sky", w, h, float_buffer=True)
+    img = picture("sky", w, h)
     img.pixels.foreach_set(data.ravel()); img.pack()
     t = nt.nodes.new("ShaderNodeTexEnvironment"); t.image = img
     nt.links.new(t.outputs["Color"], background.inputs["Color"])
@@ -154,11 +173,16 @@ if S["sun"]:
 
 
 def save(pixels, w, h, name):
-    img = bpy.data.images.new(name, w, h, alpha=False, float_buffer=True)
+    img = picture(name, w, h)
     img.pixels.foreach_set(pixels.astype(np.float32).ravel())
     img.filepath_raw, img.file_format = os.path.join(OUT, name + ".exr"), "OPEN_EXR"
     img.save()
     print(f"{name}: mean {pixels[:, :3].mean():.4f}, max {pixels[:, :3].max():.2f}, not finite {int((~np.isfinite(pixels)).sum())}", flush=True)
+    # Read the file back: what the encoder gets has to be what was computed.
+    back, check = bpy.data.images.load(img.filepath_raw, check_existing=False), np.empty(w * h * 4, np.float32)
+    back.pixels.foreach_get(check); bpy.data.images.remove(back)
+    if abs(check.reshape(-1, 4)[:, :3].max() / max(pixels[:, :3].max(), 1e-6) - 1) > 0.02:
+        raise SystemExit(f"{name} changed while it was saved: max {check.reshape(-1, 4)[:, :3].max()}")
     if not 1e-3 < pixels[:, :3].mean() < 100:
         raise SystemExit(f"{name} is empty or far too bright")
     return img

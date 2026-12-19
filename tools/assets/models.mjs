@@ -18,7 +18,7 @@ const CELL = { office: 20, stairs: 1000, street: 30 }, HEAVY = 4000;
 const PLANTS = { leaves: { vertices: 4, indices: 6, grow: [1, 1.35, 1.8], far: [16, 42] }, weeds: { vertices: 6, indices: 12, grow: [1, 1, 1.3], far: [9, 24] } };
 /** Metres between the edge of a cell and the camera at which the next level takes over. */
 const FAR = [6, 17];
-/** Positions in 16 bits. Not used on faces that lie on each other: 16 bits over a cell are exact to a fraction of a millimetre, floats are exact. */
+/** Positions in 16 bits, 12 of them for plants. Not used on faces that lie on each other: 16 bits over a cell are exact to a fraction of a millimetre, floats are exact. */
 const QUANTIZED = new Set(['leaves', 'weeds', 'bark', 'blades']);
 
 /** Rounded numbers compress far better. The grid is the same everywhere, so faces that touch still do. */
@@ -133,11 +133,12 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
       if (QUANTIZED.has(name)) {
         const scale = a.position.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
         part.setScale([scale, scale, scale]);
-        primitive.setAttribute('POSITION', accessor(Int16Array.from(a.position, (v) => Math.round((v / scale) * 32767)), Accessor.Type.VEC3, true));
+        primitive.setAttribute('POSITION', accessor(Int16Array.from(a.position, (v) => (PLANTS[name] ? Math.round((v / scale) * 2047) * 16 : Math.round((v / scale) * 32767))), Accessor.Type.VEC3, true));
       } else primitive.setAttribute('POSITION', accessor(a.position.map(snap), Accessor.Type.VEC3));
-      primitive.setAttribute('NORMAL', accessor(Int8Array.from(a.normal, (v) => Math.round(v * 127)), Accessor.Type.VEC3, true)).setAttribute('TEXCOORD_0', PLANTS[name] ? accessor(Int16Array.from(a.uv, (v) => Math.round(v * 32767)), Accessor.Type.VEC2, true) : accessor(a.uv.map(snap), Accessor.Type.VEC2));
-      // 16 bits: the colours are linear and dark.
-      if (a.color) primitive.setAttribute('COLOR_0', accessor(Uint16Array.from(a.color, (v) => Math.round(Math.min(1, v) * 65535)), Accessor.Type.VEC3, true));
+      primitive.setAttribute('NORMAL', accessor(Int8Array.from(a.normal, (v) => (PLANTS[name] ? Math.round(v * 15) * 8 : Math.round(v * 127))), Accessor.Type.VEC3, true)).setAttribute('TEXCOORD_0', PLANTS[name] ? accessor(Int16Array.from(a.uv, (v) => Math.round(v * 32767)), Accessor.Type.VEC2, true) : accessor(a.uv.map(snap), Accessor.Type.VEC2));
+      // The colours are linear and dark: 16 bits, or for the many plants 8 bits of the square root, which their materials undo.
+      if (a.color && PLANTS[name]) primitive.setAttribute('COLOR_0', accessor(Uint8Array.from(a.color, (v) => Math.round(Math.sqrt(Math.min(1, v)) * 255)), Accessor.Type.VEC3, true));
+      else if (a.color) primitive.setAttribute('COLOR_0', accessor(Uint16Array.from(a.color, (v) => Math.round(Math.min(1, v) * 65535)), Accessor.Type.VEC3, true));
       if (a.uv1) primitive.setAttribute('TEXCOORD_1', accessor(Uint16Array.from(a.uv1, (v) => Math.round(v * 65535)), Accessor.Type.VEC2, true));
       primitive.setIndices(accessor(index, Accessor.Type.SCALAR));
       node.addChild(part.setMesh(doc.createMesh().addPrimitive(primitive)));

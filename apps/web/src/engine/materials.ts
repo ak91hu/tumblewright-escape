@@ -226,7 +226,8 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
 
   let color: N = (materialColor as N).rgb, rough: N = materialRoughness;
   if (plain) ({ color, rough } = grain(m, s));
-  if (name === 'blades' || name === 'weeds') color = (vertexColor() as N).rgb;
+  if (name === 'blades') color = (vertexColor() as N).rgb;
+  else if (name === 'weeds') color = tint();
   else if (name === 'crackedGlass') {
     const pane = cracked();
     ({ color, rough } = pane);
@@ -286,10 +287,13 @@ function cracked(): { color: N; rough: N; solid: N } {
   return { solid, color: mix(vec3(0.02, 0.025, 0.028), vec3(0.4, 0.42, 0.43), crack), rough: crack.mul(0.5).add(0.04) };
 }
 
+/** The models hold the square root of the colours of plants. */
+const tint = (): N => { const c: N = (vertexColor() as N).rgb; return c.mul(c); };
+
 function foliage(sky: Room): THREE.NodeMaterial {
   const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTextures[0], normalMap: leafTextures[1], alphaTest: 0.42, side: THREE.DoubleSide });
   m.name = 'leaves';
-  m.colorNode = vec4((materialColor as N).rgb.mul((vertexColor() as N).rgb).mul(vec3(0.62, 0.74, 0.6)), (materialColor as N).a);
+  m.colorNode = vec4((materialColor as N).rgb.mul(tint()).mul(vec3(0.62, 0.74, 0.6)), (materialColor as N).a);
   return lit(m, sky, undefined, 1, true);
 }
 
