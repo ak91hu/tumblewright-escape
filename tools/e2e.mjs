@@ -12,7 +12,7 @@ const root = new URL('../', import.meta.url), headless = process.env.E2E_HEADLES
 const out = fileURLToPath(new URL('qa/shots/e2e/', root));
 mkdirSync(out, { recursive: true });
 
-const { base } = await startServer(8794, { HINT_MINUTES: '0,6,9' });
+const { base, kill } = await startServer(8794, { HINT_MINUTES: '0,6,9' });
 const browser = await chromium.launch({ ...(headless ? {} : { channel: 'chrome' }), headless, args: headless ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] });
 const context = await browser.newContext({ viewport: headless ? { width: 640, height: 360 } : { width: 1440, height: 810 } });
 context.setDefaultTimeout(30000 * slow);
@@ -328,7 +328,7 @@ assert.match(await page.locator('.end').textContent(), /You made it out\.[\s\S]*
 
 console.log(JSON.stringify(await page.evaluate(() => window.__qa.stats)));
 await browser.close();
-server.kill();
+kill();
 if (problems.length) { console.error(`Browser errors:\n${[...new Set(problems)].slice(0, 8).join('\n')}`); process.exit(1); }
 console.log('The whole game was played without browser errors.');
 process.exit(0);

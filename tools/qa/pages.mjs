@@ -51,6 +51,8 @@ await page.locator('.pw input').press('Enter');
 await page.getByText('Got it').click();
 await second.waitForSelector('.desk', { state: 'attached', timeout: 15000 * slow });
 ok('another tab shows the same progress');
+// The address of the Helpdesk was opened, so the introduction did not open by itself.
+await page.locator('.icons button').nth(3).click();
 await page.waitForSelector('.deck');
 await inspect(page, 'clue cards');
 for (let i = 0; i < 6; i++) await page.locator('.deck button').nth(i).click();
