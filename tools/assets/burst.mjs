@@ -1,4 +1,4 @@
-// Writes the flood that breaks through the fire door as a vertex animation texture: 90 frames of 120 x 96 points in one
+// Writes the flood that breaks through the fire door as a vertex animation texture: 90 frames of 100 x 80 points in one
 // picture. Red: height of the water body, green and blue: its slope along x and y. The rim at the front and the foam are
 // too narrow for this grid; the shader adds them. Shapes: flood.py, h_office and f_office.
 // Usage: node tools/assets/burst.mjs <folder>   -> burst.vat.png

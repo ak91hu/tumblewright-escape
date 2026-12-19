@@ -19,6 +19,7 @@ for (const end = Date.now() + 60000; ;) { if (gone !== undefined || Date.now() >
 
 const browser = await chromium.launch({ ...(headless ? {} : { channel: 'chrome' }), headless, args: headless ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] });
 const context = await browser.newContext({ viewport: headless ? { width: 640, height: 360 } : { width: 1440, height: 810 } });
+context.setDefaultTimeout(30000 * slow);
 await context.addInitScript((q) => { if (!localStorage.getItem('tw-settings')) localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: q, volume: 0, voices: false }, version: 2 })); }, quality);
 // The game pauses when its window loses the focus. The test must not depend on what else happens on the computer.
 await context.addInitScript(() => { Element.prototype.requestPointerLock = () => Promise.resolve(); window.addEventListener('blur', (e) => e.stopImmediatePropagation(), true); });

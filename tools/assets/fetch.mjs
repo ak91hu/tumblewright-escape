@@ -27,9 +27,10 @@ for (const f of lock.files) {
   place(f.name, file, f.sha256);
 }
 for (const stage of STAGES) {
-  const name = `${stage}.probes.bin`;
+  const name = `${stage}.probes.pack`;
   if (names[name]) continue;
-  if (!existsSync(cache + name)) { console.log(`${name} is not released yet; baking it here.`); execFileSync(process.execPath, [at('tools/bake.mjs'), stage, process.env.BAKE_RAYS ?? '256'], { stdio: 'inherit' }); }
+  if (!existsSync(`${cache}${stage}.probes.bin`) && !existsSync(cache + name)) { console.log(`${name} is not released yet; baking it here.`); execFileSync(process.execPath, [at('tools/bake.mjs'), stage, process.env.BAKE_RAYS ?? '256'], { stdio: 'inherit' }); }
+  if (existsSync(`${cache}${stage}.probes.bin`)) execFileSync(process.execPath, [at('tools/assets/pack.mjs'), stage], { stdio: 'inherit' });
   place(name, cache + name, sha(readFileSync(cache + name)));
 }
 // The models are written in seconds and follow every change of the generator, so a local copy is never reused.

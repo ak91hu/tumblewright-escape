@@ -77,7 +77,7 @@ export function quadTransform(picture: Picture, camera: THREE.Camera, width: num
 }
 
 export interface Frame { world: World; post: Post; camera: THREE.PerspectiveCamera; width: number; height: number; dt: number }
-interface Props { stages: StageName[]; /** Which model of the office to load. */ office?: 'office' | 'desk'; onReady(f: Frame): Promise<void> | void; onFrame(f: Frame): void; onError(e: Error): void; /** Frames are drawn only while this is true. */ running?: boolean }
+interface Props { stages: StageName[]; /** Decides how much of the office is loaded. */ page?: World['page']; onReady(f: Frame): Promise<void> | void; onFrame(f: Frame): void; onError(e: Error): void; /** Frames are drawn only while this is true. */ running?: boolean }
 
 /** Lowers the resolution when the machine is too slow and raises it again when there is room. */
 class Pace {
@@ -98,7 +98,7 @@ class Pace {
   }
 }
 
-function Scene({ stages, office = 'office', onReady, onFrame, onError, running = true }: Props) {
+function Scene({ stages, page = 'game', onReady, onFrame, onError, running = true }: Props) {
   const { gl, scene, camera, size } = useThree(), setDpr = useThree((s) => s.setDpr), [made, setMade] = useState<{ world: World; post: Post }>(), quality = useSettings((s) => s.quality), started = useRef(false);
   const pace = useRef(new Pace(PRESETS[quality].minScale, PRESETS[quality].scale)), renderer = gl as unknown as THREE.WebGPURenderer;
   const frame = (w: World, post: Post, dt: number): Frame => ({ world: w, post, camera: camera as THREE.PerspectiveCamera, width: size.width, height: size.height, dt });
@@ -107,7 +107,7 @@ function Scene({ stages, office = 'office', onReady, onFrame, onError, running =
     started.current = true;
     (async () => {
       const w = new World(renderer, scene as never, useSession.getState().state!.notePassword, quality);
-      w.officeFile = office;
+      w.page = page;
       qa.mark('renderer');
       for (const s of stages) { await w.load(s); qa.mark(s); }
       w.activate(stages[0]);

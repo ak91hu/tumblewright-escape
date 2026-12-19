@@ -49,8 +49,8 @@ export class World {
   pushBar?: THREE.Group;
   time = 0;
   quality: Quality;
-  /** The workstation page stays at one desk and loads a lighter office, see tools/assets/models.mjs. */
-  officeFile: 'office' | 'desk' = 'office';
+  /** The page that shows the world. The workstation page stays at one desk and loads a lighter office, see tools/assets/models.mjs. */
+  page: 'game' | 'desk' | 'robot' = 'game';
   #loading = new Map<StageName, Promise<LoadedStage>>();
   #password: string;
   #anisotropy: number;
@@ -84,9 +84,9 @@ export class World {
   }
 
   async #build(name: StageName): Promise<LoadedStage> {
-    const place = PLACES[name], room = rooms[name], file = name === 'office' ? this.officeFile : name;
-    if (file === 'desk') useSmallPictures();
-    const light = Promise.all([loadProbes(name), loadPanorama(name), file === 'desk' ? undefined : loadLightmap(name), loadSurfaces(name, this.#anisotropy), fontsReady()]);
+    const place = PLACES[name], room = rooms[name], file = name === 'office' && this.page === 'desk' ? 'desk' : name;
+    if (this.page !== 'game') useSmallPictures();
+    const light = Promise.all([loadProbes(name), loadPanorama(name, file === 'desk'), file === 'desk' ? undefined : loadLightmap(name), loadSurfaces(name, this.#anisotropy), fontsReady()]);
     const model = await loadModel(name, place, this.quality === 'lite' ? 1 : 0, file, light.then(([probes, panorama, lightmap]) => {
       room.setProbes(name, probes);
       room.lightmap = lightmap;
@@ -100,8 +100,8 @@ export class World {
     if (name === 'office') {
       this.targetChair = part(buildTargetChair, place);
       root.add(this.targetChair);
-      // The workstation page never sees the flood.
-      if (file === 'office') {
+      // Only the game shows the flood.
+      if (this.page === 'game') {
         this.surge = new Surge(await loadBurst());
         this.surge.update(99);
         root.add(this.surge.mesh, this.surge.spray);

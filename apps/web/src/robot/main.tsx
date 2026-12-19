@@ -103,7 +103,7 @@ function Standalone() {
         <span className="right">{mode === 'game' ? <span><i className="dot" />{t('mode.paired')}</span> : <PairForm />}<span className="pill"><Icon name="robot" size={16} />{t(mode === 'game' ? 'mode.game' : 'mode.standalone')}</span></span>
       </header>
       <div className="view">
-        <View3D stages={['office']} onError={(e) => setError(e.message)}
+        <View3D stages={['office']} page="robot" onError={(e) => setError(e.message)}
           onReady={async ({ world: w, post, camera: cam }) => {
             world.current = w;
             const robot = new Robot(), course = new CourseView(robot), door = cabinetDoor(), { root, anchors } = w.current!;

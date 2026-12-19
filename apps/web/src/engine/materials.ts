@@ -136,7 +136,7 @@ export const skies = { day: new Room(false), storm: new Room(false) };
 export const moving = new Room(true);
 
 /** Edge length of a face of the prefiltered reflections: a quarter of the width of the panoramas. */
-const CUBE = 512;
+const CUBE = 256;
 let placeholder: THREE.Texture | undefined;
 let filter: N;
 /**
@@ -329,9 +329,11 @@ export function skyTexture(sun: SunSetup) {
 
 export interface ProbeSet { textures: THREE.Data3DTexture[]; mean: number }
 export async function loadProbes(stage: StageName): Promise<ProbeSet> {
-  const response = await fetch(bakedUrl(`${stage}.probes.bin`));
+  const response = await fetch(bakedUrl(`${stage}.probes.pack`));
   if (!response.ok) throw new Error(`Light data of ${stage} is missing`);
-  const all = new Uint16Array(await response.arrayBuffer()), [x, y, z] = STAGES[stage].volume.res, n = x * y * z * 4;
+  // tools/assets/pack.mjs: all high bytes, then all low bytes, deflated.
+  const bytes = new Uint8Array(await new Response(response.body!.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), count = bytes.length / 2;
+  const all = Uint16Array.from({ length: count }, (_, i) => (bytes[i] << 8) | bytes[count + i]), [x, y, z] = STAGES[stage].volume.res, n = x * y * z * 4;
   if (all.length !== n * 3) throw new Error(`Light data of ${stage} does not match the scene`);
   let sum = 0;
   for (let i = 3; i < all.length; i += 4) sum += THREE.DataUtils.fromHalfFloat(all[i]);

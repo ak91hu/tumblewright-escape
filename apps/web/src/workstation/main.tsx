@@ -67,7 +67,7 @@ function Standalone() {
   }, [zoom, route, ready, state]);
   return (
     <main className="ws">
-      <View3D stages={['office']} office="desk" onError={(e) => setError(e.message)}
+      <View3D stages={['office']} page="desk" onError={(e) => setError(e.message)}
         onReady={async ({ world, post, camera }) => {
           world.targetChair!.visible = false;
           const { pictures } = world.current!;

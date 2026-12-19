@@ -11,7 +11,7 @@ export function prepareTextures(renderer: THREE.WebGPURenderer) {
   manager.setURLModifier((url) => (/^\/basis_transcoder\.(js|wasm)$/.test(url) ? bakedUrl(url.slice(1)) : url));
   loader = new KTX2Loader(manager).setTranscoderPath('/').setWorkerLimit(2).detectSupport(renderer);
 }
-/** The page with one fixed view loads smaller pictures of the office. */
+/** The pages of the two puzzles load smaller pictures of the office. */
 let prefix = '';
 export const useSmallPictures = () => { prefix = 'desk.'; };
 const load = (name: string) => loader.loadAsync(bakedUrl(name)), loadSized = (name: string) => load(prefix + name);
@@ -49,9 +49,9 @@ export function surfaceTextures(name: MaterialName): SurfaceTextures {
 /** The moving flood, see BURST. */
 export const loadBurst = () => load('burst.vat.ktx2');
 export const loadLightmap = (stage: StageName): Promise<THREE.Texture> => load(`${stage}.light.ktx2`);
-/** The stage as seen from the middle of the room, for reflections. */
-export async function loadPanorama(stage: StageName): Promise<THREE.Texture> {
-  const t = await loadSized(`${stage}.pano.ktx2`);
+/** The stage as seen from the middle of the room, for reflections. The small one is only for a page on which nothing moves. */
+export async function loadPanorama(stage: StageName, small: boolean): Promise<THREE.Texture> {
+  const t = await load(`${small ? 'desk.' : ''}${stage}.pano.ktx2`);
   t.mapping = THREE.EquirectangularReflectionMapping;
   t.wrapS = THREE.RepeatWrapping;
   return t;

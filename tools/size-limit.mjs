@@ -8,7 +8,7 @@ import { brotliCompressSync, gzipSync, constants } from 'node:zlib';
 const dist = fileURLToPath(new URL('../apps/web/dist/', import.meta.url)), MB = 1e6;
 if (!existsSync(`${dist}.vite/manifest.json`)) throw new Error('Please run "pnpm build" first.');
 const manifest = JSON.parse(readFileSync(`${dist}.vite/manifest.json`, 'utf8')), sizes = new Map();
-const brotli = (f) => { if (!sizes.has(f)) { const b = readFileSync(dist + f); sizes.set(f, /\.(woff2|bin|avif|ktx2)$/.test(f) ? b.length : brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }).length); } return sizes.get(f); };
+const brotli = (f) => { if (!sizes.has(f)) { const b = readFileSync(dist + f); sizes.set(f, /\.(woff2|pack|avif|ktx2)$/.test(f) ? b.length : brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }).length); } return sizes.get(f); };
 /** Files that a chunk needs; `lazy` also follows dynamic imports whose name matches. */
 function files(entry, lazy = () => false, seen = new Set()) {
   const c = manifest[entry];
@@ -19,7 +19,8 @@ function files(entry, lazy = () => false, seen = new Set()) {
   return out;
 }
 // Browsers load only the subsets that a page uses: latin.
-const used = (set) => [...set].filter((f) => !/-(latin-ext|cyrillic|cyrillic-ext|greek|greek-ext|vietnamese)-/.test(f));
+// three.js adds a copy of its transcoder to the build, which is never loaded: the game uses the one in baked/.
+const used = (set) => [...set].filter((f) => !/basis_transcoder/.test(f) && !/-(latin-ext|cyrillic|cyrillic-ext|greek|greek-ext|vietnamese)-/.test(f));
 const sum = (list) => list.reduce((n, f) => n + brotli(f), 0);
 const baked = readdirSync(`${dist}baked`), weigh = (name) => baked.filter((f) => f.startsWith(`${name}.`)).reduce((n, f) => n + statSync(`${dist}baked/${f}`).size, 0);
 const pictures = (name) => PATTERNED[name].reduce((n, s) => n + weigh(s), 0), stage = (name) => weigh(name) + pictures(name);
@@ -38,7 +39,7 @@ const rows = [
   ['exit', stage('street'), 12 * MB],
 ];
 const total = rows.reduce((n, r) => n + r[1], 0);
-rows.push(['everything, Standard', total, 52 * MB], ['everything, Lite', total, 28 * MB], ['first playable state', rows[0][1] + rows[1][1] + stage('office'), 12 * MB], ['/prompt-injection/', sum(workstation) + weigh('desk') + weigh('office.probes') + transcoder, 3 * MB], ['/robot/', sum(robot) + stage('office'), 8 * MB], ['own code of the game, gzip', gzipOwn, 0.25 * MB], ['HUD with fonts', sum(hud), 0.12 * MB]);
+rows.push(['everything, Standard', total, 52 * MB], ['everything, Lite', total, 28 * MB], ['first playable state', rows[0][1] + rows[1][1] + stage('office'), 12 * MB], ['/prompt-injection/', sum(workstation) + weigh('desk') + weigh('office.probes') + transcoder, 3 * MB], ['/robot/', sum(robot) + weigh('office') + transcoder + [...PATTERNED.office, 'leaves'].reduce((n, x) => n + weigh(`desk.${x}`), 0), 8 * MB], ['own code of the game, gzip', gzipOwn, 0.25 * MB], ['HUD with fonts', sum(hud), 0.12 * MB]);
 let failed = false;
 for (const [name, size, limit] of rows) { const bad = size > limit; failed ||= bad; console.log(`${bad ? 'OVER' : 'ok  '} ${name.padEnd(36)} ${(size / MB).toFixed(3).padStart(7)} MB of ${(limit / MB).toFixed(2)} MB`); }
 process.exit(failed ? 1 : 0);
