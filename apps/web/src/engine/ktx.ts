@@ -16,7 +16,7 @@ let prefix = '';
 export const useSmallPictures = () => { prefix = 'desk.'; };
 const load = (name: string) => loader.loadAsync(bakedUrl(name)), loadSized = (name: string) => load(prefix + name);
 
-export interface SurfaceTextures { map: THREE.Texture; normalMap: THREE.Texture; roughnessMap: THREE.Texture; aoMap: THREE.Texture }
+export interface SurfaceTextures { color: THREE.Texture; normal: THREE.Texture; orm: THREE.Texture }
 const surfaces = new Map<MaterialName, SurfaceTextures>();
 /** Four twigs: colour with a cut-out, and the surface of the leaves. */
 let leaves: Promise<THREE.Texture[]> | undefined;
@@ -30,14 +30,14 @@ export async function loadSurfaces(stage: StageName, anisotropy: number): Promis
     for (const t of leafTextures) t.anisotropy = anisotropy;
   }
   await Promise.all(PATTERNED[stage].filter((name) => !surfaces.has(name)).map(async (name) => {
-    const [map, normalMap, orm] = await Promise.all(['color', 'normal', 'orm'].map((kind) => loadSized(`${name}.${kind}.ktx2`))), { m } = surface(name).tex!;
-    for (const t of [map, normalMap, orm]) {
+    const [color, normal, orm] = await Promise.all(['color', 'normal', 'orm'].map((kind) => loadSized(`${name}.${kind}.ktx2`))), { m } = surface(name).tex!;
+    for (const t of [color, normal, orm]) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = anisotropy;
       // Coordinates are in metres.
       t.repeat.set(1 / m, 1 / m);
     }
-    surfaces.set(name, { map, normalMap, roughnessMap: orm, aoMap: orm });
+    surfaces.set(name, { color, normal, orm });
   }));
 }
 export function surfaceTextures(name: MaterialName): SurfaceTextures {

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       rays: { description: "Rays per probe and pass", default: "1024" }
-      spp: { description: "Samples per texel of the baked light", default: "512" }
+      spp: { description: "Samples per texel of the baked light", default: "256" }
       release: { description: "Publish the result as a release", type: boolean, default: true }
   push:
     branches: [main]
@@ -13,7 +13,7 @@ permissions: { contents: read }
 concurrency: { group: "assets-${{ github.ref }}", cancel-in-progress: true }
 env:
   RAYS: ${{ inputs.rays || '1024' }}
-  SPP: ${{ inputs.spp || '512' }}
+  SPP: ${{ inputs.spp || '256' }}
   ENCODER: 9bebe16726b3a61c8c213eeee3b7cffb462ef34e # v2_50
 jobs:
   encoder:
@@ -68,7 +68,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      matrix: { stage: [office, stairs, street] }
+      matrix: { stage: [office, stairs, street], what: [light, pano] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -82,27 +82,29 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: encoder, path: bin }
-      - env: { STAGE: "${{ matrix.stage }}" }
+      - env: { STAGE: "${{ matrix.stage }}", WHAT: "${{ matrix.what }}" }
         run: |
           [[ "$SPP" =~ ^[0-9]{1,5}$ ]]
           node tools/assets/bake-input.mjs "$STAGE" input
+          if [ "$WHAT" = light ]; then rm input/signs.json; fi
           echo "BAKE=$(cat input/* tools/blender/export/bake_light.py | sha256sum | cut -c1-20)-$SPP" >> "$GITHUB_ENV"
       - id: cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with: { path: light, key: "light-${{ matrix.stage }}-${{ env.BAKE }}" }
+        with: { path: light, key: "${{ matrix.what }}-${{ matrix.stage }}-${{ env.BAKE }}" }
       - if: steps.cache.outputs.cache-hit != 'true'
+        env: { WHAT: "${{ matrix.what }}" }
         run: |
           python -c "import bpy; print('bpy', bpy.app.version_string)"; grep PRETTY /etc/os-release; nproc
-          python tools/blender/export/bake_light.py -- in=input out=light spp="$SPP" pano=$((SPP / 2 + 1))
-      - env: { STAGE: "${{ matrix.stage }}" }
+          python tools/blender/export/bake_light.py -- in=input out=light what="$WHAT" spp="$SPP"
+      - env: { STAGE: "${{ matrix.stage }}", WHAT: "${{ matrix.what }}" }
         run: |
           chmod +x bin/basisu
-          BASISU=bin/basisu bash tools/assets/encode.sh light out light/"$STAGE".light.exr light/"$STAGE".pano.exr
-          if [ "$STAGE" = office ]; then SHRINK=0.25 BASISU=bin/basisu bash tools/assets/encode.sh light out light/office.pano.exr; fi
+          BASISU=bin/basisu bash tools/assets/encode.sh light out light/"$STAGE"."$WHAT".exr
+          if [ "$STAGE.$WHAT" = office.pano ]; then SHRINK=0.25 BASISU=bin/basisu bash tools/assets/encode.sh light out light/office.pano.exr; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "baked-light-${{ matrix.stage }}", path: "out/*", retention-days: 7 }
+        with: { name: "baked-${{ matrix.what }}-${{ matrix.stage }}", path: "out/*", retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "raw-light-${{ matrix.stage }}", path: "light/*", retention-days: 7 }
+        with: { name: "raw-${{ matrix.what }}-${{ matrix.stage }}", path: "light/*", retention-days: 7 }
   textures:
     needs: encoder
     runs-on: ubuntu-24.04

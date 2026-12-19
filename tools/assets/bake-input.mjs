@@ -2,6 +2,7 @@
 // `key` instead of a stage writes the building key for its picture in the case file.
 // Usage: node tools/assets/bake-input.mjs <stage|key> <folder>
 import { mkdirSync, writeFileSync } from 'node:fs';
+import { Quaternion, Vector3 } from 'three';
 import { Builder, buildingKey, PROBES, skyRadiance, STAGES, surface } from '../../packages/scene/src/index.ts';
 import { LIGHTMAPS, addLightmap } from './lightmap.mjs';
 
@@ -40,5 +41,12 @@ if (sun) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
   sky.set([...c, 1], (y * W + x) * 4);
 }
 writeFileSync(`${out}sky`, sky);
+// Signs that shine, for the reflections only: centre and half axes in Blender axes. Their colour is the mean of the picture.
+const GLOW = { exit: [0.12, 0.42, 0.2], lockscreen: [0.06, 0.09, 0.16], tv: [0.02, 0.025, 0.03] };
+const signs = b.labels.filter((l) => GLOW[l.id]).map(({ id, position: [x, y, z], quaternion, size }) => {
+  const axis = (v) => { const [a, c, e] = new Vector3(...v).applyQuaternion(new Quaternion(...quaternion)).toArray(); return [a, -e, c]; };
+  return { id, at: [x, -z, y], u: axis([size[0] / 2, 0, 0]), v: axis([0, size[1] / 2, 0]), normal: axis([0, 0, 1]), glow: GLOW[id] };
+});
+writeFileSync(`${out}signs.json`, JSON.stringify(signs, null, 1));
 writeFileSync(`${out}scene.json`, JSON.stringify({ stage, size: LIGHTMAPS[stage]?.size, sun: sun ?? null, sky: [W, H], probe: PROBES[stage], meshes }, null, 1));
 console.log(`${stage}: ${meshes.length} materials, ${meshes.reduce((n, m) => n + m.triangles, 0)} triangles`);

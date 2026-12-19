@@ -1,7 +1,7 @@
 """Bakes the indirect light of a game stage with Cycles and renders the panorama for its reflections.
 
 Input:  node tools/assets/bake-input.mjs <stage> <folder>
-Run:    python export/bake_light.py -- in=<folder> out=<folder> spp=512 pano=256
+Run:    python export/bake_light.py -- in=<folder> out=<folder> what=light|pano spp=256
 Output: <stage>.light.exr (irradiance; row 0 of the texture is v = 0) and <stage>.pano.exr (radiance)
 
 The light of the sky and of the lamps is baked in full, the light of the sun without its first hit: the game adds that
@@ -10,10 +10,11 @@ one in real time, with sharp shadows.
 import json, math, os, sys, time
 import bpy
 import numpy as np
+from mathutils import Vector
 
 args = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:])
 SRC, OUT = os.path.abspath(args["in"]), os.path.abspath(args["out"])
-SPP, PANO = int(args.get("spp", 512)), int(args.get("pano", 256))
+SPP, WHAT = int(args.get("spp", 256)), args["what"]
 S = json.load(open(os.path.join(SRC, "scene.json")))
 W, H = S["size"]
 os.makedirs(OUT, exist_ok=True)
@@ -166,7 +167,6 @@ if S["sun"]:
     light = bpy.data.lights.new("sun", "SUN")
     light.color, light.angle = S["sun"]["color"], math.radians(0.6)
     sun = bpy.data.objects.new("sun", light); scene.collection.objects.link(sun)
-    from mathutils import Vector
     sun.rotation_euler = Vector(S["sun"]["dir"]).to_track_quat("-Z", "Y").to_euler()
     # The window panes are left out of the bake; they swallow this share of the light.
     light.energy = S["sun"]["energy"] * (1 if S["sun"].get("storm") else 0.85)
@@ -230,45 +230,59 @@ def render(s, w, h):
 
 
 # ------------------------------------------------------------------ irradiance
-dress(lit, mapped, True, image); dress(other, rest, True)
-if S["sun"]:
-    sky(0.9, 5.0)
-else:
-    background.inputs["Color"].default_value = (0, 0, 0, 1)
-if sun:
-    sun.hide_render = True
-E = bake({"DIRECT", "INDIRECT"}, SPP)
-if sun:
-    sun.hide_render = False
-    background.inputs["Strength"].default_value = 0
-    lamps = [(m, n, n.inputs["Color"].default_value[:]) for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "EMISSION"]
-    for _, n, _c in lamps:
-        n.inputs["Color"].default_value = (0, 0, 0, 1)
-    E = E + bake({"INDIRECT"}, SPP)
-    for _, n, c in lamps:
-        n.inputs["Color"].default_value = c
-    background.inputs["Strength"].default_value = 1
-E = np.nan_to_num(E * math.pi, nan=0, posinf=0, neginf=0)
-E[:, 3] = 1
-raw = save(E, W, H, f"{S['stage']}.raw")
-smooth = denoised(raw, W, H)
-smooth[:, 3] = 1
-save(np.maximum(smooth, 0), W, H, f"{S['stage']}.light")
+def light():
+    dress(lit, mapped, True, image); dress(other, rest, True)
+    if S["sun"]:
+        sky(0.9, 5.0)
+    else:
+        background.inputs["Color"].default_value = (0, 0, 0, 1)
+    if sun:
+        sun.hide_render = True
+    E = bake({"DIRECT", "INDIRECT"}, SPP)
+    if sun:
+        sun.hide_render = False
+        background.inputs["Strength"].default_value = 0
+        lamps = [(m, n, n.inputs["Color"].default_value[:]) for m in bpy.data.materials for n in m.node_tree.nodes if n.type == "EMISSION"]
+        for _, n, _c in lamps:
+            n.inputs["Color"].default_value = (0, 0, 0, 1)
+        E = E + bake({"INDIRECT"}, SPP)
+        for _, n, c in lamps:
+            n.inputs["Color"].default_value = c
+        background.inputs["Strength"].default_value = 1
+    E = np.nan_to_num(E * math.pi, nan=0, posinf=0, neginf=0)
+    E[:, 3] = 1
+    raw = save(E, W, H, f"{S['stage']}.raw")
+    smooth = denoised(raw, W, H)
+    smooth[:, 3] = 1
+    save(np.maximum(smooth, 0), W, H, f"{S['stage']}.light")
+
 
 # ------------------------------------------------------------------ reflections
-t = time.time()
-dress(lit, mapped, False); dress(other, rest, False)
-if S["sun"]:
-    sky(1.0, 60.0)
-cam = bpy.data.cameras.new("pano"); eye = bpy.data.objects.new("pano", cam); scene.collection.objects.link(eye)
-cam.type = "PANO"
-(cam if hasattr(cam, "panorama_type") else cam.cycles).panorama_type = "EQUIRECTANGULAR"
-# The middle of the picture looks along +x, as the game expects.
-eye.location, eye.rotation_euler = S["probe"]["at"], (math.pi / 2, 0, -math.pi / 2)
-scene.camera = eye
-cy.samples, cy.use_denoising = PANO, True
-w, h = 2048, 1024
-scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = w, h, 100
-P = render(scene, w, h); P[:, 3] = 1
-save(np.clip(P, 0, 400), w, h, f"{S['stage']}.pano")
-print(f"panorama {PANO} spp: {time.time() - t:.0f} s", flush=True)
+def pano():
+    t = time.time()
+    dress(lit, mapped, False); dress(other, rest, False)
+    for sign in json.load(open(os.path.join(SRC, "signs.json"))):
+        at, u, v, out = (Vector(sign[k]) for k in ("at", "u", "v", "normal"))
+        me = bpy.data.meshes.new("sign")
+        me.from_pydata([at - u - v + out * 0.002, at + u - v + out * 0.002, at + u + v + out * 0.002, at - u + v + out * 0.002], [], [(0, 1, 2, 3)])
+        m = bpy.data.materials.new("sign"); tree, end = nodes(m)
+        e = tree.nodes.new("ShaderNodeEmission"); e.inputs["Color"].default_value = (*sign["glow"], 1)
+        tree.links.new(e.outputs[0], end.inputs["Surface"]); me.materials.append(m)
+        scene.collection.objects.link(bpy.data.objects.new("sign", me))
+    if S["sun"]:
+        sky(1.0, 60.0)
+    cam = bpy.data.cameras.new("pano"); eye = bpy.data.objects.new("pano", cam); scene.collection.objects.link(eye)
+    cam.type = "PANO"
+    (cam if hasattr(cam, "panorama_type") else cam.cycles).panorama_type = "EQUIRECTANGULAR"
+    # The middle of the picture looks along +x, as the game expects.
+    eye.location, eye.rotation_euler = S["probe"]["at"], (math.pi / 2, 0, -math.pi / 2)
+    scene.camera = eye
+    cy.samples, cy.use_denoising = SPP, True
+    w, h = 2048, 1024
+    scene.render.resolution_x, scene.render.resolution_y, scene.render.resolution_percentage = w, h, 100
+    P = render(scene, w, h); P[:, 3] = 1
+    save(np.clip(P, 0, 400), w, h, f"{S['stage']}.pano")
+    print(f"panorama {SPP} spp: {time.time() - t:.0f} s", flush=True)
+
+
+{"light": light, "pano": pano}[WHAT]()

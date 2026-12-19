@@ -1,4 +1,4 @@
-import type { Surface } from './palette.ts';
+import type { RGB, Surface } from './palette.ts';
 
 /** Edge of every generated picture. */
 export const N = 512;
@@ -31,9 +31,17 @@ export function field(cells: number, octaves: number): Float32Array {
 }
 
 const smoothstep = (x: number, a: number, b: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const srgb = (v: number) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055);
 
-/** Colour (sRGB), normal and occlusion/roughness pictures of a patterned surface; one tile of `s.tex.m` metres. Row 0 is v = 0. */
+/**
+ * Darkest and brightest value of the pictures of a surface: colour, occlusion, roughness. The pictures hold the place
+ * between the two. Pale patterns would otherwise differ by less than one step of the compressed format.
+ */
+export function surfaceRange(s: Surface) {
+  const { bump = 0.2, seam } = s.tex!, colors = [s.c, s.c2 ?? s.c, ...(seam ? [seam] : [])], pick = (f: typeof Math.min) => [0, 1, 2].map((k) => f(...colors.map((c) => c[k]))) as RGB;
+  return { color: [pick(Math.min), pick(Math.max)], occlusion: [1 - (seam ? 0.55 : 0) - 0.3 * bump, 1], rough: [0.88 * s.rough, Math.min(1, 1.12 * s.rough + (seam ? 0.1 : 0))] } as const;
+}
+
+/** Colour, normal and occlusion/roughness pictures of a patterned surface; one tile of `s.tex.m` metres. Row 0 is v = 0. */
 export function surfacePixels(s: Surface) {
   const { kind, m, cells = 64, bump = 0.2, seam, n = 1 } = s.tex!;
   const c1 = s.c, c2 = s.c2 ?? s.c;
@@ -71,21 +79,20 @@ export function surfacePixels(s: Surface) {
     }
   }
   const color = new Uint8Array(N * N * 4), normal = new Uint8Array(N * N * 4), orm = new Uint8Array(N * N * 4);
-  const strength = bump * 2.2;
+  const strength = bump * 2.2, range = surfaceRange(s), place = (v: number, [lo, hi]: readonly [number, number] | readonly number[]) => (hi > lo ? 255 * Math.min(1, Math.max(0, (v - lo) / (hi - lo))) : 0);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x, j = i * 4, t = mix[i], g = joint[i];
     for (let c = 0; c < 3; c++) {
       const v = c1[c] + (c2[c] - c1[c]) * t;
-      color[j + c] = srgb(seam ? v + (seam[c] - v) * g : v);
+      color[j + c] = place(seam ? v + (seam[c] - v) * g : v, [range.color[0][c], range.color[1][c]]);
     }
     const dx = (height[y * N + ((x + 1) % N)] - height[y * N + ((x + N - 1) % N)]) * strength;
     const dy = (height[((y + 1) % N) * N + x] - height[((y + N - 1) % N) * N + x]) * strength;
     const l = 1 / Math.hypot(dx, dy, 1);
     normal[j] = 127.5 * (1 - dx * l); normal[j + 1] = 127.5 * (1 - dy * l); normal[j + 2] = 127.5 * (1 + l);
     // Light hardly reaches the joints and the valleys between threads and scratches.
-    orm[j] = 255 * Math.max(0, 1 - 0.55 * g - 0.3 * bump * (1 - height[i]));
-    orm[j + 1] = 255 * Math.min(1, s.rough * (0.88 + 0.24 * large[i]) + g * 0.1);
-    orm[j + 2] = 255 * (s.metal ?? 0);
+    orm[j] = place(1 - 0.55 * g - 0.3 * bump * (1 - height[i]), range.occlusion);
+    orm[j + 1] = place(s.rough * (0.88 + 0.24 * large[i]) + g * 0.1, range.rough);
     color[j + 3] = normal[j + 3] = orm[j + 3] = 255;
   }
   return { color, normal, orm };

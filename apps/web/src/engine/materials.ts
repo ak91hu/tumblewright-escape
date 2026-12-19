@@ -3,7 +3,7 @@ import {
   abs, atan, cameraPosition, clearcoatRoughness, dot, float, floor, Fn, fract, length, materialColor, materialRoughness, max, min, mix, normalize, normalWorld, normalMap, normalWorldGeometry,
   pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
-import { SOAKED, STAGES, skyRadiance, surface, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
+import { SOAKED, STAGES, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
 import { bakedUrl } from './baked';
 import { leafTextures, surfaceTextures } from './ktx';
 import { noiseTexture, slopeTexture } from './textures';
@@ -219,13 +219,19 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   m.metalness = s.metal ?? 0;
   m.color.setRGB(...s.c, THREE.LinearSRGBColorSpace);
   const plain = s.tex?.kind === 'noise';
-  if (s.tex && !plain) { m.setValues(surfaceTextures(name)); m.color.set(0xffffff); m.roughness = 1; }
   if (s.emit) { m.emissive.setRGB(...s.emit, THREE.LinearSRGBColorSpace); m.emissiveIntensity = s.emitPower ?? 0; }
   if (s.doubleSide) m.side = THREE.DoubleSide;
   if (s.coat) { m.clearcoat = s.coat; m.clearcoatRoughness = 0.08; }
 
   let color: N = (materialColor as N).rgb, rough: N = materialRoughness;
   if (plain) ({ color, rough } = grain(m, s));
+  else if (s.tex) {
+    const t = surfaceTextures(name), range = surfaceRange(s), orm: N = texture(t.orm), between = ([lo, hi]: readonly [number, number] | readonly [RGB, RGB] | readonly number[], at: N): N => mix(own(lo), own(hi), at);
+    m.normalMap = t.normal;
+    color = between(range.color, texture(t.color).rgb);
+    rough = between(range.rough, orm.g);
+    m.aoNode = between(range.occlusion, orm.r);
+  }
   if (name === 'blades') color = (vertexColor() as N).rgb;
   else if (name === 'weeds') color = tint();
   else if (name === 'crackedGlass') {

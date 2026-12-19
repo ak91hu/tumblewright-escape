@@ -8,8 +8,8 @@ mkdir -p "$out"
 for f in "$@"; do
   name=${SHRINK:+desk.}$(basename "${f%.*}")
   case "$kind" in
-    color)  options=(-etc1s -srgb -mipmap -comp_level 3 -q 190) ;;
-    orm)    options=(-etc1s -linear -mipmap -comp_level 3 -q 160) ;;
+    color)  options=(-etc1s -linear -mipmap -comp_level 4 -q 240) ;;
+    orm)    options=(-etc1s -linear -mipmap -comp_level 4 -q 200) ;;
     normal) options=(-uastc -uastc_level 2 -uastc_rdo_l 1.0 -linear -mipmap -renorm -ktx2_zstandard_level 18) ;;
     # Cut-out leaves: compressed finely, because the edge of the picture decides about the shape.
     leafcolor)  options=(-uastc -uastc_level 2 -uastc_rdo_l 1.5 -srgb -mipmap -y_flip -ktx2_zstandard_level 18) ;;
