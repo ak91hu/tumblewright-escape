@@ -12,6 +12,24 @@ export interface Obstacle { x: number; y: number; kind: ObstacleKind }
 export interface Course { id: string; obstacles: Obstacle[] }
 export type Heading = 'N' | 'E' | 'S' | 'W';
 
+export type Step =
+  | { op: 'forward'; x: number; y: number }
+  | { op: 'left' | 'right'; heading: Heading }
+  | { op: 'log'; msg: string }
+  | { op: 'collision'; x: number; y: number };
+
+export type Outcome = 'goal' | 'collision' | 'not-at-goal' | 'error' | 'limit';
+
+export interface RunResult {
+  outcome: Outcome;
+  steps: Step[];
+  moves: number;
+  optimal: number;
+  message: string;
+  line?: number;
+  cell?: { x: number; y: number };
+}
+
 export const HEADINGS: Heading[] = ['N', 'E', 'S', 'W'];
 export const DELTA: Record<Heading, Cell> = { N: [0, 1], E: [1, 0], S: [0, -1], W: [-1, 0] };
 

@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { post, type Task } from '../api';
 import { elapsed } from '../elapsed';
 import { t, time, type Key } from '../i18n';
-import { open, serverNow, setState, useSession } from '../session';
+import { helpsOf, open, ROOM, serverNow, setState, useSession } from '../session';
 import { useSettings, type Values } from '../settings';
 import { qrSvg } from '../ui/qr';
 import type { Chapter } from './director';
@@ -99,11 +99,11 @@ export class Menus {
     const cards = [
       ...(seen ? [{ kind: 'evidence' as const, kicker: t('evidence.n', { n: '01' }), title: t('inspect.note'), detail: `password: ${s.notePassword}`, strong: true, art: image(art.note, 'note') }] : []),
       ...(solved.voicemail ? [{ kind: 'evidence' as const, kicker: t('evidence.n', { n: seen ? '02' : '01' }), title: t('evidence.voicemail'), detail: t('evidence.voicemailText'), art: `<div class="wave">${Array.from({ length: 20 }, (_, i) => `<i class="on" style="height:${Math.round(25 + 75 * Math.abs(Math.sin(i * 1.7)))}%"></i>`).join('')}</div>` }] : []),
-      ...(solved.pin ? [{ kind: 'item' as const, kicker: t('item.kicker'), title: t('item.pin'), detail: t('item.pinCard'), art: s.pin!.replace(/(..)(?=.)/g, '$1 ') }] : []),
+      ...(solved.pin ? [{ kind: 'item' as const, kicker: t('item.kicker'), title: t('item.pin'), detail: `${t('item.pinCard')} · ${s.fact!.date}`, art: s.pin!.replace(/(..)(?=.)/g, '$1 ') }] : []),
       ...(solved.badgePicked ? [{ kind: 'item' as const, kicker: t('item.kicker'), title: t('item.pass'), detail: t('item.passDetail'), art: image(art.pass, 'badge') }] : []),
       ...(key ? [{ kind: 'item' as const, kicker: t('item.kicker'), title: t('item.key'), detail: t('item.keyDetail'), art: image(art.key, 'key') }] : []),
     ];
-    const opened = TASKS.reduce((n, x) => n + hints[x].texts.length, 0), active = TASKS.filter((x) => open[x]);
+    const opened = TASKS.reduce((n, x) => n + hints[x].texts.length, 0), active = TASKS.filter((x) => open[x] && hints[x].total > 0), { left, total } = helpsOf(hints);
     this.screens.casefile({
       title: t('jr.title'), heading: t('jr.objectives'), elapsed: [t('jr.elapsed'), time(elapsed(s, now), true)], close: ['Tab', t('jr.close')], side: t('jr.evidenceItems'), empty: t('jr.empty'),
       tabs: [{ id: 'objectives', label: t('jr.objectives'), icon: 'flag' }, { id: 'evidence', label: t('jr.evidence'), icon: 'note', count: String(cards.filter((c) => c.kind === 'evidence').length) }, { id: 'items', label: t('jr.items'), icon: 'badge', count: String(cards.filter((c) => c.kind === 'item').length) }, { id: 'hints', label: t('jr.hints'), icon: 'bulb', count: String(opened) }],
@@ -114,7 +114,7 @@ export class Menus {
         chapter('chapter.epilogue', 'chapter.street', solved.finished, key && !solved.finished, 0, [step('step.down', false, true), step('step.outside', false, false)]),
       ],
       cards,
-      hints: active.map((x) => { const h = hints[x], wait = h.nextAt ? (h.nextAt - now) / 1000 : 0; return { task: x, heading: t(`task.${x}`), texts: h.texts, button: h.nextAt !== undefined && wait <= 0 ? t('hint.next') : undefined, wait: h.nextAt === undefined ? t('hint.none') : t('hint.in', { t: time(wait) }), cost: t('hint.cost') }; }),
+      hints: active.map((x) => { const h = hints[x], wait = h.nextAt ? (h.nextAt - now) / 1000 : 0; return { task: x, heading: t(`task.${x}`), texts: h.texts, button: h.nextAt !== undefined && wait <= 0 ? t(ROOM.includes(x) ? 'help.use' : 'hint.next') : undefined, wait: h.nextAt === undefined ? t('hint.none') : t('hint.in', { t: time(wait) }), cost: ROOM.includes(x) ? t('help.left', { n: left, total }) : t('hint.cost') }; }),
       pair: { kicker: t('jr.device'), text: t('jr.deviceText'), code, note: t('jr.valid'), qr: qrSvg(`${location.origin}${solved.door ? '/robot/' : '/prompt-injection/'}?pair=${this.#pair?.code ?? ''}`) },
     });
   }

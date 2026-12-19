@@ -20,7 +20,8 @@
     "assets": "node tools/assets/fetch.mjs",
     "shots": "node tools/qa/shots.mjs",
     "build:e2e": "pnpm --filter @tumblewright/api build --test && pnpm --filter @tumblewright/web build --mode e2e",
-    "test:pages": "node tools/qa/pages.mjs"
+    "test:pages": "node tools/qa/pages.mjs",
+    "build:pages": "node tools/build-pages.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
@@ -38,6 +39,7 @@
     "playwright-core": "^1.66.0",
     "three": "0.187.0",
     "three-mesh-bvh": "^0.10.1",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "wrangler": "4.176.0"
   }
 }

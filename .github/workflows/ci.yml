@@ -26,5 +26,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm namelint
       - run: pnpm test
-      - run: pnpm build
+      - run: pnpm build:pages
       - run: pnpm size

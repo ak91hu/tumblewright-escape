@@ -5,7 +5,7 @@ import { iconPath, type IconName } from '@tumblewright/hud';
 import { useEffect, useState } from 'react';
 import type { Task } from '../api';
 import { t, time } from '../i18n';
-import { send, serverNow, useSession } from '../session';
+import { helpsOf, ROOM, send, serverNow, useSession } from '../session';
 
 export type { IconName };
 export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => (
@@ -20,7 +20,7 @@ export function useNow() {
 }
 
 export function Hints({ task }: { task: Task }) {
-  const hint = useSession((s) => s.state!.hints[task]), now = useNow(), [busy, setBusy] = useState(false);
+  const hints = useSession((s) => s.state!.hints), hint = hints[task], room = ROOM.includes(task), now = useNow(), [busy, setBusy] = useState(false);
   const wait = hint.nextAt ? (hint.nextAt - now) / 1000 : 0;
   const next = async () => {
     if (busy) return;
@@ -29,10 +29,10 @@ export function Hints({ task }: { task: Task }) {
   };
   return (
     <div className="hints">
-      {hint.texts.map((text, i) => <div className="hint" key={i}><b>{t('hint.title', { n: i + 1 })}</b>{text}</div>)}
+      {hint.texts.map((text, i) => <div className="hint" key={i}><b>{t(room ? 'help.title' : 'hint.title', { n: i + 1, total: hint.total })}</b>{text}</div>)}
       {hint.nextAt !== undefined && (wait > 0
         ? <small>{t('hint.in', { t: time(wait) })}</small>
-        : <><button type="button" className="ghost" disabled={busy} onClick={() => void next()}>{t('hint.next')}</button><small>{t('hint.cost')}</small></>)}
+        : <><button type="button" className="ghost" disabled={busy} onClick={() => void next()}>{t(room ? 'help.use' : 'hint.next')}</button><small>{room ? t('help.left', { n: helpsOf(hints).left, total: helpsOf(hints).total }) : t('hint.cost')}</small></>)}
     </div>
   );
 }

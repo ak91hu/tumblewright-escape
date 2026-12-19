@@ -1,20 +1,18 @@
 // Takes pictures of the photo points in a real browser against the e2e build.
 // Usage: node tools/qa/shots.mjs [--only=camA,title] [--quality=lite,standard] [--webgl] [--size=1440x810] [--perf]
-import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { startServer } from './server.mjs';
 
 const arg = (name, fallback) => { const a = process.argv.find((x) => x === `--${name}` || x.startsWith(`--${name}=`)); return a ? (a.split('=')[1] ?? true) : fallback; };
-const root = new URL('../../', import.meta.url), port = 8791, base = `http://localhost:${port}`, day = new Date().toISOString().slice(0, 10), out = fileURLToPath(new URL(`qa/shots/${day}/`, root));
+const root = new URL('../../', import.meta.url), day = new Date().toISOString().slice(0, 10), out = fileURLToPath(new URL(`qa/shots/${day}/`, root));
 const only = arg('only', '')?.toString().split(',').filter(Boolean), qualities = arg('quality', 'standard').split(','), [width, height] = arg('size', '1440x810').split('x').map(Number), webgl = arg('webgl', false), perf = arg('perf', false), set = arg('set', '');
 mkdirSync(out, { recursive: true });
 
-const server = spawn(process.execPath, [fileURLToPath(new URL('apps/api/dist/server.js', root))], { env: { ...process.env, PORT: String(port), STATIC_DIR: fileURLToPath(new URL('apps/web/dist', root)), HINT_MINUTES: '0,0,0' }, stdio: ['ignore', 'ignore', 'inherit'] });
+const server = await startServer(8791, { HINT_MINUTES: '0,0,0' }), { base } = server;
 // Without a window the pictures are drawn in software, e.g. on a runner without a graphics card: slow, but the same.
 const headless = process.env.E2E_HEADLESS === '1', limit = headless ? 1200000 : 180000;
-const ready = async () => { for (;;) { try { if ((await fetch(`${base}/health`)).ok) return; } catch { await new Promise((r) => setTimeout(r, 100)); } } };
-await ready();
 const browser = await chromium.launch(headless ? { headless, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : { channel: 'chrome', headless: false, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', `--window-size=${width + 40},${height + 130}`, ...(perf ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
 const results = [];
 

@@ -1,12 +1,12 @@
 import './desktop.css';
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { stream, type LogLine, type SentMail } from '../api';
+import { stream, type Fact, type LogLine, type SentMail, type Task } from '../api';
 import { clock, t, type Key } from '../i18n';
-import { embedded, send, setState, tell, useSession } from '../session';
+import { embedded, ROOM, send, setState, tell, useSession } from '../session';
 import { useSettings } from '../settings';
 import { Hints, Icon, useNow, type IconName } from '../ui/common';
 
-export type Route = 'home' | 'helpdesk' | 'email' | 'notes';
+export type Route = 'home' | 'helpdesk' | 'email' | 'notes' | 'cards';
 const ROOT = '/prompt-injection/';
 const routeOf = (path: string): Route => (path.includes('/helpdesk') ? 'helpdesk' : path.includes('/email') ? 'email' : 'home');
 export const urlOf = (route: Route) => ROOT + (route === 'helpdesk' || route === 'email' ? `${route}/` : '');
@@ -65,13 +65,14 @@ function Lock() {
         </div>
         <div className="msg" role="status">{waiting ? t('lock.wait', { s: wait, tip }) : wrong ? t('lock.wrong') : t('lock.locked')}</div>
       </form>
+      <Hints task="unlock" />
       <div className="asset">TWR-WS-0417</div>
       <div className="tray"><Icon name="wifi" size={22} /><span>EN</span><Icon name="power" size={22} /></div>
     </div>
   );
 }
 
-const APPS: [Route, IconName, Key][] = [['helpdesk', 'chat', 'os.helpdesk'], ['email', 'mail', 'os.mail'], ['notes', 'note', 'os.notes']];
+const APPS: [Route, IconName, Key][] = [['helpdesk', 'chat', 'os.helpdesk'], ['email', 'mail', 'os.mail'], ['notes', 'note', 'os.notes'], ['cards', 'bulb', 'os.cards']];
 
 function Home({ route, go }: { route: Route; go(r: Route): void }) {
   const badge = useSession((s) => s.state!.solved.badge), mode = useSession((s) => s.state!.mode), createdAt = useSession((s) => s.state!.createdAt);
@@ -86,10 +87,11 @@ function Home({ route, go }: { route: Route; go(r: Route): void }) {
       {route === 'helpdesk' && <Window title={t('os.helpdesk')} icon="chat" route="helpdesk" close={() => go('home')}><Helpdesk /></Window>}
       {route === 'email' && <Window title={t('os.mail')} icon="mail" route="email" close={() => go('home')}><Mail /></Window>}
       {route === 'notes' && <Window title={t('os.notes')} icon="note" close={() => go('home')}><Notes /></Window>}
+      {route === 'cards' && <Window title={t('os.cards')} icon="bulb" close={() => go('home')}><Cards /></Window>}
       {tip && (
         <div className="toast tip" role="dialog" aria-label={t('tip.title')}>
           <i><Icon name="shield" size={26} /></i>
-          <div><b>{t('tip.title')}</b><p>{t('tip.text')}</p><button onClick={() => { localStorage.setItem('tw-tip', String(createdAt)); setTip(false); }}>{t('tip.ok')}</button></div>
+          <div><b>{t('tip.title')}</b><p>{t('tip.text')}</p><button onClick={() => { localStorage.setItem('tw-tip', String(createdAt)); setTip(false); if (route === 'home') go('cards'); }}>{t('tip.ok')}</button></div>
         </div>
       )}
       {toast && (
@@ -123,6 +125,49 @@ function Window({ title, icon, route, close, children }: { title: string; icon: 
   );
 }
 
+// ------------------------------------------------------------------ introduction, clue cards and the five helps
+const CARDS = [['rules', 'chat'], ['role', 'user'], ['filter', 'shield'], ['secret', 'lock'], ['voice', 'mail'], ['tool', 'badge']] as const;
+const FactNote = ({ fact }: { fact: Fact }) => <><b>{fact.date}</b> {fact.text}</>;
+
+function Cards() {
+  const { hints, fact } = useSession((s) => s.state!), [open, setOpen] = useState<string[]>([]), [busy, setBusy] = useState(false);
+  const turn = (id: string) => setOpen((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
+  const help = async (task: Task) => { setBusy(true); try { await send('/hint', { task }); } catch { /* The button stays for another try. */ } finally { setBusy(false); } };
+  let n = 0;
+  return (
+    <div className="cards">
+      <article className="guide" tabIndex={0} aria-label={t('guide.title')}>
+        <h2>{t('guide.title')}</h2><p>{t('guide.goal')}</p>
+        <h3>{t('guide.what')}</h3><p>{t('guide.text')}</p>
+        <h3>{t('guide.how')}</h3><ol><li>{t('guide.1')}</li><li>{t('guide.2')}</li><li>{t('guide.3')}</li></ol>
+        <small>{t('guide.fair')}</small>
+      </article>
+      <div className="clues" tabIndex={0} role="region" aria-label={t('cards.title')}>
+        <h2>{t('cards.title')}<small>{t('cards.note')}</small></h2>
+        <div className="deck">{CARDS.map(([id, icon]) => {
+          const solved = id === 'secret' && fact, up = open.includes(id) || Boolean(solved);
+          return (
+            <button key={id} className={up ? 'up' : ''} aria-expanded={up} onClick={() => turn(id)}>
+              <i><Icon name={icon} size={24} /></i><b>{t(solved ? 'card.solved' : `card.${id}`)}</b>
+              <span>{solved ? <FactNote fact={solved} /> : t(up ? `card.${id}Back` : `card.${id}Front`)}</span>{!up && <small>{t('cards.turn')}</small>}
+            </button>
+          );
+        })}</div>
+        <h2>{t('help.heading')}<small>{t('help.note')}</small></h2>
+        <ol className="helps">{ROOM.flatMap((task) => Array.from({ length: hints[task].total }, (_, i) => {
+          const { texts, nextAt } = hints[task], used = i < texts.length;
+          return (
+            <li key={task + i} className={used ? 'used' : ''}><i>{++n}</i>
+              <div><b>{t(`help.${task}${i + 1}` as Key)}</b>{used ? <p>{texts[i]}</p> : i > texts.length && <small>{t('help.locked')}</small>}</div>
+              {!used && i === texts.length && nextAt !== undefined && <button disabled={busy} onClick={() => void help(task)}>{t('help.use')}</button>}
+            </li>
+          );
+        }))}</ol>
+      </div>
+    </div>
+  );
+}
+
 function Notes() {
   const [text, setText] = useState(() => localStorage.getItem('tw-notes') ?? '');
   return (
@@ -139,7 +184,7 @@ const Notice = ({ text }: { text: Key }) => <small><Icon name="warn" size={15} /
 const Bubble = ({ role, text, children }: { role: 'user' | 'assistant'; text: string; children?: ReactNode }) => <div className={`msg ${role}`}><p>{withRedaction(text)}</p>{children}</div>;
 
 function Helpdesk() {
-  const { chat, chatCount, limits, mode } = useSession((s) => s.state!), [text, setText] = useState(''), [error, setError] = useState('');
+  const { chat, chatCount, limits, mode, fact } = useSession((s) => s.state!), [text, setText] = useState(''), [error, setError] = useState('');
   const [pending, setPending] = useState<{ text: string; reply: string; warned: boolean }>();
   const list = useRef<HTMLDivElement>(null), input = useRef<HTMLTextAreaElement>(null), full = chatCount >= limits.messages;
   useEffect(() => { list.current?.scrollTo({ top: 1e6 }); }, [chat.length, pending]);
@@ -176,6 +221,7 @@ function Helpdesk() {
         <div className="count"><span>{t('hd.messages')}</span><b>{chatCount} / {limits.messages}</b></div>
         <progress value={chatCount} max={limits.messages} aria-label={t('hd.messages')} />
         {chatCount > 5 && <button className="plain" disabled={Boolean(pending)} onClick={() => void send('/helpdesk/reset')}>{t('hd.reset')}</button>}
+        {fact && <div className="hint"><FactNote fact={fact} /></div>}
         <Hints task="helpdesk" />
         <footer>{t(mode === 'game' ? 'hd.keypad' : 'hd.doorcode')}</footer>
       </aside>

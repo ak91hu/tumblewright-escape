@@ -1,6 +1,6 @@
 import './panel.css';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { aiPrompt, API_DOC, asciiMap, blockedSet, foreignLanguage, isFixedSequence, MAX_CODE_BYTES, PREVIEW, shortestPath, stripFence, type Course, type RunResult } from '@tumblewright/robot-sim';
+import { aiPrompt, API_DOC, asciiMap, blockedSet, foreignLanguage, isFixedSequence, MAX_CODE_BYTES, PREVIEW, report, shortestPath, stripFence, type Course, type RunResult } from '@tumblewright/robot-sim';
 import { post } from '../api';
 import { clock, t } from '../i18n';
 import { send, useSession } from '../session';
@@ -77,9 +77,10 @@ export function Panel({ play, running, pairing = false }: { play(runs: Run[], ki
     if (!check()) return;
     setBusy(true);
     try {
-      const { state: next } = await send('/robot/submit', { code });
+      const { attempt, courses } = await post<{ attempt: number; courses: Course[] }>('/robot/submit', { code }), results = await Promise.all(courses.map((course) => simulate(code, course)));
+      await send('/robot/result', { attempt, runs: results.map(report) });
       setBusy(false);
-      await play(next.submission!.results.map(({ course, result }, i) => ({ course, result, label: t('rb.hidden', { n: i + 1 }) })), 'submission');
+      await play(courses.map((course, i) => ({ course, result: results[i], label: t('rb.hidden', { n: i + 1 }) })), 'submission');
     } catch (e) { setInfo({ ok: false, text: (e as Error).message }); setBusy(false); }
   };
   const replay = (i: number) => { const { course, result } = submission!.results[i]; void play([{ course, result, label: t('rb.hidden', { n: i + 1 }) }], 'test'); };

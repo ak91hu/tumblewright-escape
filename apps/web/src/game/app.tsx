@@ -115,7 +115,7 @@ function Game() {
       else if (m.type === 'tw:progress') void refresh();
       else if (m.type === 'tw:popout') { d.setMode('walk'); pause(); }
       else if (m.type === 'tw:run' && m.payload) void d.playRuns(m.payload, m.kind).then(() => { const w = tv.current?.contentWindow; if (w) tell(w, { type: 'tw:run-done' }); });
-    }), stopPoll = poll(4000);
+    }), stopPoll = poll(6000);
     return () => { stop(); stopMessages(); stopPoll(); };
   }, [ready]);
   // The embedded page gets the keyboard while its screen is in use, and gives it back afterwards.

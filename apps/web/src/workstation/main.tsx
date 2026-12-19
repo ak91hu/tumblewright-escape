@@ -103,7 +103,7 @@ function Standalone() {
 
 function Page() {
   const { state, error } = useSession();
-  useEffect(() => { open('standalone').catch(() => {}); return poll(embedded ? 3000 : 5000); }, []);
+  useEffect(() => { open('standalone').catch(() => {}); return poll(embedded ? 15000 : 6000); }, []);
   if (!state) return <Splash error={error} />;
   return embedded ? <Embedded /> : <Standalone />;
 }

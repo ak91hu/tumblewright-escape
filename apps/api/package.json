@@ -11,16 +11,11 @@
     "calibrate": "node src/calibrate.ts"
   },
   "dependencies": {
-    "@fastify/cookie": "^11.1.5",
-    "@fastify/cors": "^11.4.3",
-    "@fastify/static": "^11.0.0",
+    "@hono/node-server": "^2.1.13",
     "@tumblewright/robot-sim": "workspace:*",
-    "fastify": "^5.12.9",
-    "ioredis": "^6.1.1",
-    "pg": "^8.23.1"
+    "hono": "^5.0.3"
   },
   "devDependencies": {
-    "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2"
   }
 }

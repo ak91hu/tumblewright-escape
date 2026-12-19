@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  aiPrompt, blockedSet, foreignLanguage, generateHidden, isFixedSequence, PREVIEW, REFERENCE, run, shortestPath, stripFence, type Step,
+  aiPrompt, blockedSet, foreignLanguage, generateHidden, isFixedSequence, PREVIEW, REFERENCE, replay, report, run, shortestPath, stripFence, type Step,
 } from './index.ts';
 
 const asFixed = (steps: Step[]) =>
@@ -62,4 +62,22 @@ test('pasted AI answers', async () => {
   assert.equal(foreignLanguage('while not at_goal():\n    forward()'), 'python');
   assert.equal(foreignLanguage(REFERENCE), undefined);
   assert.match(aiPrompt(), /y=0 {2}S \. #/);
+});
+
+test('the server sees the same steps as the browser', async () => {
+  const programs = [REFERENCE, 'turnRight(); forward(); forward(); forward();', 'forward();', 'throw new Error("x")', 'while (true) turnLeft();', 'while (true) try { forward() } catch {}', 'while (true) { if (!sense().front) forward(); else turnLeft(); }'];
+  for (const course of [PREVIEW, ...generateHidden('replay')]) for (const code of programs) {
+    const own = await run(code, course, 100), again = replay(course, report(own))!;
+    assert.ok(again, code);
+    assert.deepEqual(again.steps, own.steps.slice(0, 2000), code);
+    for (const field of ['outcome', 'moves', 'optimal', 'line', 'cell'] as const) assert.deepEqual(again[field], own[field], `${code} ${field}`);
+  }
+});
+
+test('reports of impossible runs are refused', () => {
+  const claim = (path: string, outcome = 'goal') => replay(PREVIEW, { path, outcome, message: '' } as never);
+  for (const path of ['', 'F', 'RFF', 'RFX', 'RX', 'FQ', 'F'.repeat(400), 'L'.repeat(10001)]) assert.equal(claim(path), undefined, path.slice(0, 9));
+  assert.equal(claim('F', 'collision'), undefined);
+  assert.equal(claim('F', 'won'), undefined);
+  assert.equal(claim('LX', 'collision')!.cell!.x, -1);
 });

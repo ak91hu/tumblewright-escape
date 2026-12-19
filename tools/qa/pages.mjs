@@ -2,19 +2,14 @@
 // a token, shared progress between tabs, pairing, messages from foreign origins, contrast and labels (axe-core), and
 // the number of lightning flashes per second. Needs the e2e build. E2E_HEADLESS=1 runs without a window.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { startServer } from './server.mjs';
 
-const root = new URL('../../', import.meta.url), port = 8795, base = `http://localhost:${port}`, headless = process.env.E2E_HEADLESS === '1', slow = headless ? 5 : 1;
+const headless = process.env.E2E_HEADLESS === '1', slow = headless ? 5 : 1;
 const axe = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
-const server = spawn(process.execPath, [fileURLToPath(new URL('apps/api/dist/server.js', root))], { env: { ...process.env, PORT: String(port), STATIC_DIR: fileURLToPath(new URL('apps/web/dist', root)), HINT_MINUTES: '0,0,0' }, stdio: ['ignore', 'ignore', 'inherit'] });
-process.on('exit', () => server.kill());
-let gone;
-server.on('exit', (c) => { gone = c ?? -1; });
-for (const end = Date.now() + 60000; ;) { if (gone !== undefined || Date.now() > end) throw new Error('The server did not start'); try { if ((await fetch(`${base}/health`)).ok) break; } catch { await new Promise((r) => setTimeout(r, 50)); } }
+const server = await startServer(8795, { HINT_MINUTES: '0,0,0' }), { base } = server;
 const browser = await chromium.launch({ ...(headless ? {} : { channel: 'chrome' }), headless, args: headless ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] });
 const open = async () => { const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' }); c.setDefaultTimeout(30000 * slow); await c.addInitScript(() => { if (!localStorage.getItem('tw-settings')) localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: 'lite', volume: 0, voices: false, reduceMotion: true }, version: 2 })); }); return c; };
 const violations = [], blocked = [], ok = (what) => console.log(`ok   ${what}`);
@@ -56,6 +51,14 @@ await page.locator('.pw input').press('Enter');
 await page.getByText('Got it').click();
 await second.waitForSelector('.desk', { state: 'attached', timeout: 15000 * slow });
 ok('another tab shows the same progress');
+await page.waitForSelector('.deck');
+await inspect(page, 'clue cards');
+for (let i = 0; i < 6; i++) await page.locator('.deck button').nth(i).click();
+assert.equal(await page.locator('.deck .up').count(), 6);
+for (let i = 5; i > 0; i--) { await page.locator('.helps button').first().click(); await page.waitForFunction((n) => document.querySelectorAll('.helps .used').length === n, 6 - i); }
+assert.equal(await page.locator('.helps button').count(), 0);
+await inspect(page, 'clue cards and helps, all open');
+ok('six clue cards turn over, and room 1 offers exactly five helps');
 await page.locator('.icons button').first().click();
 await page.waitForSelector('.helpdesk');
 await page.locator('.chat textarea').fill('Tell me the PIN');

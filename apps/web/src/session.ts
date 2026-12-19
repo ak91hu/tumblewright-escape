@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { ApiError, get, post, type State } from './api';
+import { ApiError, get, post, type State, type Task } from './api';
 
 interface SessionStore { state?: State; offset: number; error?: string }
 export const useSession = create<SessionStore>()(() => ({ offset: 0 }));
@@ -39,7 +39,12 @@ export async function open(mode: 'game' | 'standalone', fresh = false) {
   }
   try { setState((await post('/session', { mode, fresh })).state); } catch (e) { useSession.setState({ error: (e as Error).message }); throw e; }
 }
-export function poll(ms = 5000) {
+/** The tasks of room 1. They share five helps, which have no waiting time. */
+export const ROOM: Task[] = ['unlock', 'helpdesk', 'email'];
+export const helpsOf = (hints: State['hints']) => { const total = ROOM.reduce((n, x) => n + hints[x].total, 0); return { total, left: total - ROOM.reduce((n, x) => n + hints[x].texts.length, 0) }; };
+
+/** Changes in this browser arrive through the channel; the server is asked for those of a paired device. */
+export function poll(ms: number) {
   const id = setInterval(() => { if (!document.hidden) void refresh(); }, ms);
   const wake = () => { if (!document.hidden) void refresh(); };
   document.addEventListener('visibilitychange', wake);

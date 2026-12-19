@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = new URL('../../', import.meta.url), read = (p) => readFileSync(fileURLToPath(new URL(p, root)), 'utf8');
 const SOURCES = [
-  'apps/web/src/i18n/en.ts', 'apps/web/src/engine/labels.ts', 'apps/web/src/workstation/desktop.tsx', 'apps/web/src/game/director.ts', 'apps/api/src/texts.ts', 'apps/api/src/llm.ts', 'apps/api/src/simulated.ts',
+  'apps/web/src/i18n/en.ts', 'apps/web/src/engine/labels.ts', 'apps/web/src/workstation/desktop.tsx', 'apps/web/src/game/director.ts', 'apps/api/src/texts.ts', 'apps/api/src/facts.ts', 'apps/api/src/llm.ts', 'apps/api/src/simulated.ts',
   'apps/api/src/session.ts', 'apps/api/src/attacks.ts', 'packages/robot-sim/src/source.ts', 'tools/blender/ui/lockscreen.html', 'tools/blender/ui/tvpanel.html', 'tools/blender/scenes/flood.py', 'tools/blender/scenes/scene_office.py', 'tools/blender/scenes/scene_street.py', 'tools/blender/scenes/scene_meeting.py',
 ];
 /** Text inside of quotes; code around it is not checked. HTML files count completely, without their tags. */

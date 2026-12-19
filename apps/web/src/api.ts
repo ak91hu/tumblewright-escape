@@ -1,9 +1,8 @@
 import type { PublicState } from '../../api/src/session.ts';
 
 export type State = PublicState;
+export type { Fact } from '../../api/src/facts.ts';
 export type { LogLine, SentMail, Submission, Task } from '../../api/src/session.ts';
-
-const BASE = `${import.meta.env.VITE_API_URL ?? ''}/v1`;
 
 export class ApiError extends Error {
   code: string;
@@ -13,8 +12,7 @@ export class ApiError extends Error {
 async function request(path: string, body?: object): Promise<Response> {
   let response: Response;
   try {
-    response = await fetch(BASE + path, {
-      credentials: 'include',
+    response = await fetch(`/v1${path}`, {
       ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
     });
   } catch { throw new ApiError('offline', 'The server cannot be reached. Please check your connection.'); }

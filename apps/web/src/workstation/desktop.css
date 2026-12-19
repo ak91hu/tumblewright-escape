@@ -18,6 +18,9 @@
 .pw input::placeholder { color: #c9d1dc; }
 .pw button { width: 40px; border: 0; border-radius: 7px; background: #ffffff33; display: grid; place-items: center; }
 .lock .msg { margin-top: 14px; color: #b4bfcd; max-width: 620px; }
+/* The help of the lock screen. */
+.lock .hints { justify-items: center; margin: 18px auto 0; max-width: 640px; }
+.lock .hint { background: #ffffff1c; }
 .tray { position: absolute; right: 34px; bottom: 24px; display: flex; gap: 20px; align-items: center; color: #c4ccd6; }
 @keyframes shake-a { 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
 @keyframes shake-b { 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
@@ -29,6 +32,7 @@
 .icons button:hover { background: #ffffff1a; }
 .icons i { width: 62px; height: 62px; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(#4b8df5, #2a63cf); box-shadow: 0 6px 16px #0006; }
 .icons i.email { background: linear-gradient(#5da7f2, #2f74d8); }
+.icons i.cards { background: linear-gradient(#5fc49a, #25805a); }
 .icons i.notes { background: linear-gradient(#f3c45c, #d08f22); }
 .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 50px; background: #080c14ee; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .taskbar button { width: 46px; height: 38px; border: 0; border-radius: 8px; background: none; display: grid; place-items: center; color: #c3ccd8; }
@@ -120,6 +124,34 @@ form.read { display: flex; flex-direction: column; gap: 10px; }
 .notepad textarea { flex: 1; border: 0; background: none; resize: none; }
 .notepad textarea:focus-visible { outline: none; }
 .notepad small { color: #6b6450; }
+
+/* Introduction, clue cards and helps */
+.cards { flex: 1; display: grid; grid-template-columns: 322px 1fr; min-height: 0; }
+.cards h2 { margin: 0 0 12px; font-size: 1.16em; display: flex; align-items: baseline; gap: 12px; }
+.cards h2 small { color: #5b6573; font-weight: 400; font-size: .74em; }
+.guide { background: #f8f9fb; border-right: 1px solid #e6e9ee; padding: 22px 22px; overflow-y: auto; font-size: .94em; }
+.guide h3 { margin: 18px 0 4px; font-size: 1em; }
+.guide p { margin: 0; }
+.guide ol { margin: 4px 0 18px; padding-left: 22px; display: grid; gap: 6px; }
+.guide small { color: #5b6573; }
+.clues { padding: 20px 22px; overflow-y: auto; }
+.deck { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+.deck button { min-height: 168px; display: grid; align-content: start; gap: 6px; text-align: left; padding: 13px 15px; border: 1px solid #cdd8ea; border-radius: 12px; background: linear-gradient(160deg, #eaf1fd, #dbe6fa); font-size: .86em; line-height: 1.36; }
+.deck button:hover { border-color: #2f6fde; }
+.deck button.up { background: #fffdf3; border-color: #e6d9ae; animation: turn .26s ease-out; }
+.deck i { color: #2560c6; height: 24px; }
+.deck .up i { color: #8a5a00; }
+.deck b { font-size: 1.1em; }
+.deck small { color: #2256b3; font-weight: 600; align-self: end; }
+@keyframes turn { from { transform: rotateY(88deg); } }
+.helps { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: .9em; }
+.helps li { display: flex; align-items: center; gap: 13px; border: 1px solid #dfe3e8; border-radius: 10px; padding: 9px 13px; }
+.helps li.used { background: #f2f9f5; border-color: #bfe0cd; }
+.helps i { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #e5ebf5; font-style: normal; font-weight: 600; }
+.helps div { flex: 1; }
+.helps p { margin: 3px 0 0; overflow-wrap: anywhere; }
+.helps small { display: block; color: #5b6573; }
+.helps button { border: 0; border-radius: 8px; background: #2f6fde; color: #fff; padding: 7px 14px; font-weight: 600; white-space: nowrap; }
 
 /* Notifications and the guest pass */
 .toast { position: absolute; z-index: 5; right: 196px; top: 110px; display: flex; gap: 14px; align-items: center; text-align: left; background: #fff; color: #1a1f27; border: 0; border-radius: 12px; padding: 14px 20px 14px 16px; box-shadow: 0 18px 50px #0009; animation: rise .3s ease-out; }

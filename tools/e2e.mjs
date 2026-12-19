@@ -1,22 +1,18 @@
 // Plays the whole game in a real browser against the e2e build (pnpm build:e2e), from the prologue to the last screen.
 // Usage: node tools/e2e.mjs [--quality=lite] [--webgl] [--from=office|door|robot|exit]; E2E_HEADLESS=1 runs without a window.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { report, run } from '../packages/robot-sim/src/index.ts';
+import { startServer } from './qa/server.mjs';
 
 const arg = (name, fallback) => { const a = process.argv.find((x) => x === `--${name}` || x.startsWith(`--${name}=`)); return a ? (a.split('=')[1] ?? true) : fallback; };
-const root = new URL('../', import.meta.url), headless = process.env.E2E_HEADLESS === '1', slow = headless ? 6 : 1, quality = arg('quality', 'lite'), webgl = arg('webgl', headless), port = 8794, base = `http://localhost:${port}`;
+const root = new URL('../', import.meta.url), headless = process.env.E2E_HEADLESS === '1', slow = headless ? 6 : 1, quality = arg('quality', 'lite'), webgl = arg('webgl', headless);
 const out = fileURLToPath(new URL('qa/shots/e2e/', root));
 mkdirSync(out, { recursive: true });
 
-const server = spawn(process.execPath, [fileURLToPath(new URL('apps/api/dist/server.js', root))], { env: { ...process.env, PORT: String(port), STATIC_DIR: fileURLToPath(new URL('apps/web/dist', root)), HINT_MINUTES: '0,6,9' }, stdio: ['ignore', 'ignore', 'inherit'] });
-process.on('exit', () => server.kill());
-let gone;
-server.on('exit', (code) => { gone = code ?? -1; });
-for (const end = Date.now() + 60000; ;) { if (gone !== undefined || Date.now() > end) throw new Error('The server did not start'); try { if ((await fetch(`${base}/health`)).ok) break; } catch { await new Promise((r) => setTimeout(r, 50)); } }
-
+const { base } = await startServer(8794, { HINT_MINUTES: '0,6,9' });
 const browser = await chromium.launch({ ...(headless ? {} : { channel: 'chrome' }), headless, args: headless ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] });
 const context = await browser.newContext({ viewport: headless ? { width: 640, height: 360 } : { width: 1440, height: 810 } });
 context.setDefaultTimeout(30000 * slow);
@@ -70,7 +66,10 @@ if (['door', 'robot', 'exit'].includes(from)) {
   pin = digits((await state()).chat);
   await call('/email', { to: 'facility@tumblewright.example', subject: 'Guest pass', body: FORWARDED });
   if (from !== 'door') { await call('/badge/pickup'); await call('/door', { pin }); }
-  if (from === 'exit') { await call('/robot/submit', { code: FOLLOW }); }
+  if (from === 'exit') {
+    const { attempt, courses } = await (await call('/robot/submit', { code: FOLLOW })).json();
+    await call('/robot/result', { attempt, runs: await Promise.all(courses.map(async (course) => report(await run(FOLLOW, course)))) });
+  }
   await page.reload();
   await until('the game is ready', () => window.game?.get().ready, undefined, 180000);
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -169,6 +168,11 @@ await screen.getByText('Wrong password').waitFor();
 await screen.locator('.pw input').fill(notePassword);
 await screen.locator('.pw input').press('Enter');
 await screen.getByText('Got it').click();
+await screen.locator('.deck button').nth(3).click();
+await screen.getByText('The PIN is a date').waitFor();
+assert.equal(await screen.locator('.helps li').count(), 5);
+await frames(30);
+await shot('clue-cards');
 
 // 1.2 Helpdesk bot.
 await screen.locator('.icons button').first().click();

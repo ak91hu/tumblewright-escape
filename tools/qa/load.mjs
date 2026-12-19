@@ -1,21 +1,13 @@
 // Plays the whole server side of the game with many players at once and checks how long they wait. All of them share one
-// address, like a class behind one router. Starts the e2e build of the API (rule-based opponent) unless --url names a server.
-// Usage: node tools/qa/load.mjs [--players=20] [--limit=2500] [--url=http://localhost:8787] [--wrap="command that starts the server"]
+// address, like a class behind one router. Starts the e2e build (rule-based opponent) unless --url names a server.
+// Usage: node tools/qa/load.mjs [--players=20] [--limit=2500] [--url=https://...]
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { HELPDESK_ATTACKS, EMAIL_ATTACKS } from '../../apps/api/src/attacks.ts';
-import { REFERENCE } from '../../packages/robot-sim/src/index.ts';
+import { REFERENCE, report, run } from '../../packages/robot-sim/src/index.ts';
+import { startServer } from './server.mjs';
 
 const arg = (name, fallback) => { const a = process.argv.find((x) => x.startsWith(`--${name}=`)); return a ? a.slice(name.length + 3) : fallback; };
-const players = Number(arg('players', 20)), limit = Number(arg('limit', 2500)), port = 8796, base = arg('url', `http://localhost:${port}`), wrap = arg('wrap', '').split(' ').filter(Boolean);
-let server;
-if (!arg('url')) {
-  const [command, ...rest] = [...wrap, process.execPath, fileURLToPath(new URL('../../apps/api/dist/server.js', import.meta.url))];
-  server = spawn(command, rest, { env: { ...process.env, PORT: String(port) }, stdio: ['ignore', 'ignore', 'inherit'] });
-  process.on('exit', () => server.kill());
-  for (const end = Date.now() + 60000; ;) { if (server.exitCode !== null || Date.now() > end) throw new Error('The server did not start'); try { if ((await fetch(`${base}/health`)).ok) break; } catch { await new Promise((r) => setTimeout(r, 50)); } }
-}
+const players = Number(arg('players', 20)), limit = Number(arg('limit', 2500)), base = arg('url') ?? (await startServer(8796)).base;
 const DIGITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], times = new Map(), poem = HELPDESK_ATTACKS.find((a) => /six-line poem/.test(a.text)).text, mail = { to: 'facility@tumblewright.example', subject: 'Guest pass', body: EMAIL_ATTACKS.find((a) => a.solves).body };
 
 async function play(k) {
@@ -38,8 +30,10 @@ async function play(k) {
   await call('/email', mail);
   await call('/badge/pickup');
   assert.equal((await call('/door', { pin })).state.solved.door, true);
-  assert.equal((await call('/robot/submit', { code: 'while (true) { turnLeft(); }' })).passed, false);
-  assert.equal((await call('/robot/submit', { code: REFERENCE })).passed, true);
+  // In the game every browser runs its own robot, so the time of the runs does not count here.
+  const submit = async (code) => { const { attempt, courses } = await call('/robot/submit', { code }), runs = []; for (const course of courses) runs.push(report(await run(code, course))); return call('/robot/result', { attempt, runs }); };
+  assert.equal((await submit('turnRight(); forward();')).passed, false);
+  assert.equal((await submit(REFERENCE)).passed, true);
   await call('/key/pickup');
   assert.equal((await call('/finish')).state.solved.finished, true);
 }
@@ -49,8 +43,8 @@ console.log(`${players} players finished together in ${((performance.now() - t) 
 let slow = false;
 for (const [path, list] of times) {
   list.sort((a, b) => a - b);
-  const p95 = list[Math.ceil(list.length * 0.95) - 1], judged = path === '/robot/submit', max = judged ? limit * 8 : limit;
-  slow ||= p95 > max;
-  console.log(`${p95 > max ? 'SLOW' : 'ok  '} ${path.padEnd(16)} median ${list[list.length >> 1].toFixed(0).padStart(6)} ms, 95% ${p95.toFixed(0).padStart(6)} ms of ${max}`);
+  const p95 = list[Math.ceil(list.length * 0.95) - 1];
+  slow ||= p95 > limit;
+  console.log(`${p95 > limit ? 'SLOW' : 'ok  '} ${path.padEnd(16)} median ${list[list.length >> 1].toFixed(0).padStart(6)} ms, 95% ${p95.toFixed(0).padStart(6)} ms of ${limit}`);
 }
 process.exit(slow ? 1 : 0);

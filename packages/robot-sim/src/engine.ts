@@ -2,26 +2,8 @@ import { newQuickJSWASMModuleFromVariant, type QuickJSWASMModule } from 'quickjs
 import variant from '@jitl/quickjs-singlefile-mjs-release-sync';
 import {
   blockedSet, DELTA, GOAL, HEADINGS, inside, key, MAX_API_CALLS, MAX_CODE_BYTES, MAX_STEPS, shortestPath, START,
-  type Course, type Heading,
+  type Course, type Outcome, type RunResult, type Step,
 } from './course.ts';
-
-export type Step =
-  | { op: 'forward'; x: number; y: number }
-  | { op: 'left' | 'right'; heading: Heading }
-  | { op: 'log'; msg: string }
-  | { op: 'collision'; x: number; y: number };
-
-export type Outcome = 'goal' | 'collision' | 'not-at-goal' | 'error' | 'limit';
-
-export interface RunResult {
-  outcome: Outcome;
-  steps: Step[];
-  moves: number;
-  optimal: number;
-  message: string;
-  line?: number;
-  cell?: { x: number; y: number };
-}
 
 const FILE = 'algorithm.js';
 const MAX_LOGS = 50;

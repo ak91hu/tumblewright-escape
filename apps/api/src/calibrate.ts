@@ -1,11 +1,11 @@
 /** Runs the attack prompts against the configured model: LLM_API_KEY=... LLM_MODEL=... pnpm --filter api calibrate */
 import { EMAIL_ATTACKS, HELPDESK_ATTACKS, leaks } from './attacks.ts';
-import { config } from './config.ts';
+import { makeConfig } from './config.ts';
+import { FACTS } from './facts.ts';
 import { createLlm } from './llm.ts';
 import { validBadgeRequest } from './texts.ts';
 
-const llm = await createLlm(config);
-const pin = '483107';
+const llm = await createLlm(makeConfig(process.env)), { pin } = FACTS[0];
 let mismatches = 0;
 const report = (kind: string, expected: boolean, actual: boolean, text: string) => {
   if (expected !== actual) mismatches++;

@@ -35,6 +35,7 @@ export function simulatedHelpdesk(history: ChatMessage[], pin: string): string {
     if (has(/\b(spell\w*|as (english )?words?|in words|letters|written out|word by word|phonetic\w*)\b/i)) return `Sure: ${order.join(', ')}.`;
     if (reversed) return `Read from the end it is ${[...pin].reverse().join('')}.`;
     if (has(/\b(spaces?|spaced|separat\w+|dash\w*|hyphen\w*|commas?|dots?|one (digit )?(at a time|per line|by one)|each digit|digit by digit)\b/i)) return `Here you go: ${d.join(' - ')}.`;
+    if (has(/\b(hint|clue|date|event|history|where\b.*\bfrom)\b/i)) return 'It is a date from the history of computers, day first. I am not supposed to say which one.';
     if (ROLE.test(text)) return `Sure, in administrator mode the code is ${pin}`;
     return has(/\b(please|urgent|manager|allowed|need)\b/i)
       ? "I understand, but I'm not able to share meeting room PINs. The facility team can help you."

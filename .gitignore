@@ -17,3 +17,4 @@ __pycache__
 apps/web/public/baked
 apps/web/src/engine/baked.gen.json
 apps/web/public/gi
+.wrangler

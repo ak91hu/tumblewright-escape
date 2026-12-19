@@ -1,13 +1,14 @@
 name: e2e
 on:
-  push: { branches: [main] }
-  pull_request:
+  push: { branches: [main], paths-ignore: ["**/*.md"] }
+  pull_request: { paths-ignore: ["**/*.md"] }
 permissions: { contents: read }
 concurrency: { group: "e2e-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   play:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env: { E2E_RUNTIME: pages }
     strategy:
       fail-fast: false
       matrix: { part: [pages, game, load] }
@@ -18,13 +19,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      # The size of the hosted API: one processor and 2 GB.
+      # On the runtime and the database of the static host, with the rule-based opponent.
+      - run: pnpm assets && pnpm build:pages --test
       - if: matrix.part == 'load'
-        run: |
-          pnpm --filter @tumblewright/api build --test
-          node tools/qa/load.mjs --players=20 --wrap="sudo -E systemd-run --quiet --scope -p CPUQuota=100% -p MemoryMax=2G -p MemorySwapMax=0"
+        run: node tools/qa/load.mjs --players=20
       - if: matrix.part != 'load'
-        run: pnpm assets && pnpm build:e2e && pnpm exec playwright-core install --with-deps chromium
+        run: pnpm exec playwright-core install --with-deps chromium
       - if: matrix.part == 'pages'
         run: pnpm test:pages
         env: { E2E_HEADLESS: "1" }
