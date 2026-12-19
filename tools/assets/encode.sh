@@ -1,11 +1,12 @@
 #!/bin/bash
 # Compresses generated pictures for the graphics card: encode.sh <kind> <output folder> <files...>
+# With SHRINK=0.5 the result is half as large and gets the prefix of the page with one fixed view: desk.<name>.ktx2
 # Colour maps and occlusion/roughness maps become ETC1S, normal maps UASTC, light UASTC HDR; all in KTX2 files.
 set -euo pipefail
 kind=$1 out=$2; shift 2
 mkdir -p "$out"
 for f in "$@"; do
-  name=$(basename "${f%.*}")
+  name=${SHRINK:+desk.}$(basename "${f%.*}")
   case "$kind" in
     color)  options=(-etc1s -srgb -mipmap -comp_level 3 -q 190) ;;
     orm)    options=(-etc1s -linear -mipmap -comp_level 3 -q 160) ;;
@@ -14,10 +15,10 @@ for f in "$@"; do
     leafcolor)  options=(-uastc -uastc_level 2 -uastc_rdo_l 1.5 -srgb -mipmap -y_flip -ktx2_zstandard_level 18) ;;
     leafnormal) options=(-uastc -uastc_level 2 -uastc_rdo_l 1.5 -linear -mipmap -renorm -y_flip -ktx2_zstandard_level 18) ;;
     # Heights and slopes: no smaller versions, little loss.
-    vat)    options=(-uastc -uastc_level 3 -uastc_rdo_l 0.4 -linear -ktx2_zstandard_level 18) ;;
+    vat)    options=(-uastc -uastc_level 3 -uastc_rdo_l 1.2 -linear -ktx2_zstandard_level 18) ;;
     light)  options=(-hdr_4x4 -uastc_level 3 -y_flip -ktx2_zstandard_level 18) ;;
     *) echo "Unknown kind: $kind"; exit 1 ;;
   esac
-  "${BASISU:-basisu}" -quiet -ktx2 "${options[@]}" -file "$f" -output_file "$out/$name.ktx2"
+  "${BASISU:-basisu}" -quiet -ktx2 "${options[@]}" ${SHRINK:+-resample_factor $SHRINK} -file "$f" -output_file "$out/$name.ktx2"
   ls -l "$out/$name.ktx2" | awk '{ print $5, $9 }'
 done

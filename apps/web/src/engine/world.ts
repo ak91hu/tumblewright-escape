@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
-import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures } from './ktx';
+import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, useSmallPictures } from './ktx';
 import { loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
 import { loadModel, SMALL, type Detail } from './models';
 import { part, signs } from './parts';
@@ -85,6 +85,7 @@ export class World {
 
   async #build(name: StageName): Promise<LoadedStage> {
     const place = PLACES[name], room = rooms[name], file = name === 'office' ? this.officeFile : name;
+    if (file === 'desk') useSmallPictures();
     const light = Promise.all([loadProbes(name), loadPanorama(name), file === 'desk' ? undefined : loadLightmap(name), loadSurfaces(name, this.#anisotropy), fontsReady()]);
     const model = await loadModel(name, place, this.quality === 'lite' ? 1 : 0, file, light.then(([probes, panorama, lightmap]) => {
       room.setProbes(name, probes);

@@ -13,7 +13,10 @@ export function prepareTextures(renderer: THREE.WebGPURenderer) {
   manager.setURLModifier((url) => (url.endsWith('basis_transcoder.js') ? transcoderScript : url.endsWith('basis_transcoder.wasm') ? transcoderWasm : url));
   loader = new KTX2Loader(manager).setWorkerLimit(2).detectSupport(renderer);
 }
-const load = (name: string) => loader.loadAsync(bakedUrl(name));
+/** The page with one fixed view loads smaller pictures of the office. */
+let prefix = '';
+export const useSmallPictures = () => { prefix = 'desk.'; };
+const load = (name: string) => loader.loadAsync(bakedUrl(name)), loadSized = (name: string) => load(prefix + name);
 
 export interface SurfaceTextures { map: THREE.Texture; normalMap: THREE.Texture; roughnessMap: THREE.Texture; aoMap: THREE.Texture }
 const surfaces = new Map<MaterialName, SurfaceTextures>();
@@ -24,12 +27,12 @@ export let leafTextures: THREE.Texture[] = [];
 /** Pictures of the patterned surfaces of a stage. They have to be here before the materials are made. */
 export async function loadSurfaces(stage: StageName, anisotropy: number): Promise<void> {
   if (stage !== 'stairs') {
-    leaves ??= Promise.all(['color', 'normal'].map((kind) => load(`leaves.leaf${kind}.ktx2`)));
+    leaves ??= Promise.all(['color', 'normal'].map((kind) => loadSized(`leaves.leaf${kind}.ktx2`)));
     leafTextures = await leaves;
     for (const t of leafTextures) t.anisotropy = anisotropy;
   }
   await Promise.all(PATTERNED[stage].filter((name) => !surfaces.has(name)).map(async (name) => {
-    const [map, normalMap, orm] = await Promise.all(['color', 'normal', 'orm'].map((kind) => load(`${name}.${kind}.ktx2`))), { m } = surface(name).tex!;
+    const [map, normalMap, orm] = await Promise.all(['color', 'normal', 'orm'].map((kind) => loadSized(`${name}.${kind}.ktx2`))), { m } = surface(name).tex!;
     for (const t of [map, normalMap, orm]) {
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = anisotropy;
@@ -50,7 +53,7 @@ export const loadBurst = () => load('burst.vat.ktx2');
 export const loadLightmap = (stage: StageName): Promise<THREE.Texture> => load(`${stage}.light.ktx2`);
 /** The stage as seen from the middle of the room, for reflections. */
 export async function loadPanorama(stage: StageName): Promise<THREE.Texture> {
-  const t = await load(`${stage}.pano.ktx2`);
+  const t = await loadSized(`${stage}.pano.ktx2`);
   t.mapping = THREE.EquirectangularReflectionMapping;
   t.wrapS = THREE.RepeatWrapping;
   return t;

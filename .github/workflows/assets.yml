@@ -45,11 +45,19 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Objects must not cut into each other; the bake stops here when they do.
       - run: pnpm --filter @tumblewright/scene test
+      # Nothing is baked twice: the key holds everything that the result depends on.
       - env: { STAGE: "${{ matrix.stage }}" }
         run: |
           [[ "$RAYS" =~ ^[0-9]{2,5}$ ]]
+          node tools/assets/bake-input.mjs "$STAGE" input
+          echo "BAKE=$(cat input/* tools/bake.mjs | sha256sum | cut -c1-20)-$RAYS" >> "$GITHUB_ENV"
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: "assets-cache/${{ matrix.stage }}.probes.bin", key: "probes-${{ matrix.stage }}-${{ env.BAKE }}" }
+      - env: { STAGE: "${{ matrix.stage }}", BAKED: "${{ steps.cache.outputs.cache-hit }}" }
+        run: |
           node -v; nproc
-          node tools/bake.mjs "$STAGE" "$RAYS"
+          if [ "$BAKED" != true ]; then node tools/bake.mjs "$STAGE" "$RAYS"; fi
           node tools/assets/models.mjs "$STAGE"
           if [ "$STAGE" = office ]; then node tools/assets/models.mjs desk; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -77,10 +85,20 @@ jobs:
       - env: { STAGE: "${{ matrix.stage }}" }
         run: |
           [[ "$SPP" =~ ^[0-9]{1,5}$ ]]
-          python -c "import bpy; print('bpy', bpy.app.version_string)"; grep PRETTY /etc/os-release; nproc; chmod +x bin/basisu
           node tools/assets/bake-input.mjs "$STAGE" input
+          echo "BAKE=$(cat input/* tools/blender/export/bake_light.py | sha256sum | cut -c1-20)-$SPP" >> "$GITHUB_ENV"
+      - id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: { path: light, key: "light-${{ matrix.stage }}-${{ env.BAKE }}" }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python -c "import bpy; print('bpy', bpy.app.version_string)"; grep PRETTY /etc/os-release; nproc
           python tools/blender/export/bake_light.py -- in=input out=light spp="$SPP" pano=$((SPP / 2 + 1))
+      - env: { STAGE: "${{ matrix.stage }}" }
+        run: |
+          chmod +x bin/basisu
           BASISU=bin/basisu bash tools/assets/encode.sh light out light/"$STAGE".light.exr light/"$STAGE".pano.exr
+          if [ "$STAGE" = office ]; then SHRINK=0.25 BASISU=bin/basisu bash tools/assets/encode.sh light out light/office.pano.exr; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "baked-light-${{ matrix.stage }}", path: "out/*", retention-days: 7 }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -103,6 +121,9 @@ jobs:
           node tools/assets/textures.mjs pictures
           node tools/assets/burst.mjs pictures
           for kind in color normal orm vat; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/*."$kind".png; done
+          for name in carpet ceiling tileDark oak fabric fabricBlue keys; do
+            for kind in color normal orm; do SHRINK=0.5 BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/"$name.$kind".png; done
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: baked-textures, path: "out/*", retention-days: 7 }
   pictures:
@@ -127,6 +148,7 @@ jobs:
           node tools/assets/bake-input.mjs key key
           python tools/blender/export/pictures.py -- out=pictures key=key spp=128
           for kind in leafcolor leafnormal; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/leaves."$kind".png; done
+          for kind in leafcolor leafnormal; do SHRINK=0.5 BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/leaves."$kind".png; done
           avifenc -q 70 -s 3 pictures/key.png out/key.avif
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: baked-pictures, path: "out/*", retention-days: 7 }

@@ -37,7 +37,7 @@ const rows = [
   ['exit', stage('street'), 12 * MB],
 ];
 const total = rows.reduce((n, r) => n + r[1], 0);
-rows.push(['everything, Standard', total, 52 * MB], ['everything, Lite', total, 28 * MB], ['first playable state', rows[0][1] + rows[1][1] + stage('office'), 12 * MB], ['/prompt-injection/', sum(workstation) + weigh('desk') + weigh('office.probes') + weigh('office.pano') + pictures('office'), 3 * MB], ['/robot/', sum(robot) + stage('office'), 8 * MB], ['own code of the game, gzip', gzipOwn, 0.25 * MB], ['HUD with fonts', sum(hud), 0.12 * MB]);
+rows.push(['everything, Standard', total, 52 * MB], ['everything, Lite', total, 28 * MB], ['first playable state', rows[0][1] + rows[1][1] + stage('office'), 12 * MB], ['/prompt-injection/', sum(workstation) + weigh('desk') + weigh('office.probes'), 3 * MB], ['/robot/', sum(robot) + stage('office'), 8 * MB], ['own code of the game, gzip', gzipOwn, 0.25 * MB], ['HUD with fonts', sum(hud), 0.12 * MB]);
 let failed = false;
 for (const [name, size, limit] of rows) { const bad = size > limit; failed ||= bad; console.log(`${bad ? 'OVER' : 'ok  '} ${name.padEnd(36)} ${(size / MB).toFixed(3).padStart(7)} MB of ${(limit / MB).toFixed(2)} MB`); }
 process.exit(failed ? 1 : 0);
