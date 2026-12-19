@@ -1,0 +1,29 @@
+# Jóváhagyott nevek
+
+A `tools/namelint` csak az itt felsorolt tulajdonneveket engedi a játék szövegeiben. Új nevet a felhasználó hagy jóvá. Létező cég, termék vagy márka neve nem kerülhet a listára.
+
+| Név | Mi ez | Állapot |
+|---|---|---|
+| Tumblewright | a fiktív cég és a játék címe | a specifikációból |
+| Tumblewright HUD | a felületrendszer | a specifikációból |
+| Kate Horvath | a célgép felhasználója | a specifikációból |
+| Kate | Kate Horvath rövidítve | a specifikációból |
+| KH | Kate Horvath monogramja | a specifikációból |
+| TWR-WS-0417 | a célgép leltári száma | a képernyőtervekből |
+| Helpdesk | a fiktív chatbot | a specifikációból |
+| Undertow | a prológus címe | a képernyőtervekből |
+| Meeting | a tárgyalók neve | a specifikációból |
+| JavaScript | a robotprogram nyelve | a specifikációból |
+| Markdown | a beillesztett válasz formátuma | a specifikációból |
+| Python | idegen nyelvként felismert kód | a specifikációból |
+| English | a kódolási feladat nyelve | új, jóváhagyásra vár |
+| Roman | római számok | új, jóváhagyásra vár |
+| Instrument Serif | betűtípus, a stáblistán | a briefből |
+| Barlow Condensed | betűtípus, a stáblistán | a briefből |
+| Inter | betűtípus, a stáblistán | a briefből |
+| JetBrains Mono | betűtípus, a stáblistán | a briefből |
+| Caveat | betűtípus, a stáblistán | a briefből |
+| SIL Open Font License | a betűk licence | a briefből |
+| Thursday | a zárolási képernyő dátuma | a képernyőtervekből |
+| September | a zárolási képernyő dátuma | a képernyőtervekből |
+| Monday | a levelező dátumoszlopa | a képernyőtervekből |

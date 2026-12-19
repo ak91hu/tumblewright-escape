@@ -1,0 +1,196 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import type { MaterialName } from './palette.ts';
+
+export type V3 = [number, number, number];
+/** Box collider in world (y-up) coordinates. */
+export interface Solid { center: V3; half: V3; yaw: number; /** Rotation around the world x axis, for ramps. */ pitch?: number }
+/** A quad whose picture is drawn by the app (signs, notes, screens). Corners: top-left, top-right, bottom-left. */
+export interface Label { id: string; position: V3; quaternion: [number, number, number, number]; size: [number, number] }
+
+interface Opts { bevel?: number; rot?: V3; solid?: boolean }
+
+const UP = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+/** Blender (z up) to three.js (y up). */
+export const toWorld = ([x, y, z]: V3): V3 => [x, z, -y];
+
+export function rng(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Box with one bevel segment whose normals blend between the faces, so that edges catch highlights. */
+function bevelBox([sx, sy, sz]: V3, bevel: number): THREE.BufferGeometry {
+  const h: V3 = [sx / 2, sy / 2, sz / 2], b = Math.min(bevel, sx / 2.5, sy / 2.5, sz / 2.5);
+  const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
+  // Vertex of a corner (signs) as seen from the face along `axis`.
+  const vert = (s: V3, axis: number) => (((s[0] > 0 ? 4 : 0) + (s[1] > 0 ? 2 : 0) + (s[2] > 0 ? 1 : 0)) * 3 + axis);
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) for (let a = 0; a < 3; a++) {
+    const s = [x, y, z], p = s.map((v, i) => v * (i === a ? h[i] : h[i] - b));
+    pos.push(...p);
+    nor.push(...s.map((v, i) => (i === a ? v : 0)));
+    uv.push(a === 0 ? p[1] : p[0], a === 2 ? p[1] : p[2]);
+  }
+  const P = (i: number) => new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+  const tri = (a: number, b2: number, c: number) => {
+    const A = P(a), n = P(b2).sub(A).cross(P(c).sub(A));
+    if (n.dot(A.add(P(b2)).add(P(c))) >= 0) idx.push(a, b2, c); else idx.push(a, c, b2);
+  };
+  const quad = (a: number, b2: number, c: number, d: number) => { tri(a, b2, c); tri(a, c, d); };
+  for (let a = 0; a < 3; a++) {
+    const u = (a + 1) % 3, v = (a + 2) % 3;
+    const at = (sa: number, su: number, sv: number): V3 => { const s: V3 = [0, 0, 0]; s[a] = sa; s[u] = su; s[v] = sv; return s; };
+    for (const s of [-1, 1]) {
+      quad(vert(at(s, -1, -1), a), vert(at(s, 1, -1), a), vert(at(s, 1, 1), a), vert(at(s, -1, 1), a));
+      if (b > 0) for (const t of [-1, 1]) {
+        // Edge between the faces +-u and +-v, running along a.
+        const p = at(-1, s, t), q = at(1, s, t);
+        quad(vert(p, u), vert(q, u), vert(q, v), vert(p, v));
+      }
+    }
+  }
+  if (b > 0) for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(vert([x, y, z], 0), vert([x, y, z], 1), vert([x, y, z], 2));
+  return geometry(pos, nor, uv, idx);
+}
+
+function geometry(pos: number[], nor: number[] | null, uv: number[], idx: number[]) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  if (nor) g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); else g.computeVertexNormals();
+  return g;
+}
+
+const rotation = (r: V3) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(r[0], r[1], r[2], 'ZYX'));
+
+/** Collects geometry in Blender coordinates and merges it by material; every scene costs a few dozen draw calls. */
+export class Builder {
+  parts = new Map<MaterialName, THREE.BufferGeometry[]>();
+  solids: Solid[] = [];
+  labels: Label[] = [];
+  anchors: Record<string, V3> = {};
+  random: () => number;
+  /** Level of detail: 0 near, 1 without bevels and with half of the segments, 2 for far away. All levels hold the same parts in the same order. */
+  detail: 0 | 1 | 2 = 0;
+  /** Set by the light baker: scenes may add large emitters instead of tiny lamps. */
+  baking = false;
+  /** Set by the collision test: geometry grouped by object. */
+  items?: { name: string; parts: THREE.BufferGeometry[] }[];
+  #item?: { name: string; parts: THREE.BufferGeometry[] };
+  #frame = new THREE.Matrix4();
+
+  constructor(seed = 7) { this.random = rng(seed); }
+  uniform(a: number, b: number) { return a + (b - a) * this.random(); }
+  pick<T>(list: readonly T[]): T { return list[Math.floor(this.random() * list.length)]; }
+
+  /** Segments of a round thing at the current level of detail. */
+  segs(n: number, least = 6) { return Math.max(Math.min(n, least), Math.ceil(n / 2 ** this.detail)); }
+
+  /** Runs `work` in a frame moved to `at` and turned by `yaw` around the vertical axis. */
+  in(at: V3, yaw: number, work: () => void, scale = 1) {
+    const saved = this.#frame.clone();
+    this.#frame.multiply(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), yaw), new THREE.Vector3(scale, scale, scale)));
+    work();
+    this.#frame = saved;
+  }
+
+  /** Marks everything that `work` builds as one object for the collision test. */
+  item(name: string, work: () => void) {
+    const outer = this.#item;
+    if (this.items && !outer) this.items.push((this.#item = { name, parts: [] }));
+    work();
+    this.#item = outer;
+  }
+
+  add(m: MaterialName, g: THREE.BufferGeometry, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0]) {
+    g.applyMatrix4(rotation(rot).setPosition(...at)).applyMatrix4(this.#frame).applyMatrix4(UP);
+    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) g.deleteAttribute(name);
+    if (!this.parts.has(m)) this.parts.set(m, []);
+    this.parts.get(m)!.push(g);
+    if (this.items) { if (this.#item) this.#item.parts.push(g); else this.items.push({ name: `${m} @ ${at.map((v) => v.toFixed(2))}`, parts: [g] }); }
+  }
+
+  box(m: MaterialName, at: V3, size: V3, { bevel = 0.004, rot = [0, 0, 0], solid = false }: Opts = {}) {
+    const g = bevelBox(size, this.detail ? 0 : bevel);
+    // Shift the texture per object, so that equal boxes do not look cloned.
+    const uv = g.attributes.uv, du = at[0] + at[1] * 0.37, dv = at[2] + at[1];
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
+    this.add(m, g, at, rot);
+    if (solid) this.solid(at, size, rot[2]);
+  }
+
+  /** Invisible collider. */
+  solid(at: V3, size: V3, yaw = 0) {
+    const p = new THREE.Vector3(...at).applyMatrix4(this.#frame).applyMatrix4(UP);
+    const frameYaw = Math.atan2(this.#frame.elements[1], this.#frame.elements[0]);
+    this.solids.push({ center: p.toArray(), half: [size[0] / 2, size[2] / 2, size[1] / 2], yaw: yaw + frameYaw });
+  }
+
+  /** Invisible slope along y; `pitch` is the rotation around the x axis. */
+  ramp(at: V3, size: V3, pitch: number) {
+    this.solid(at, size);
+    this.solids.at(-1)!.pitch = pitch;
+  }
+
+  /** Horizontal quad facing up, or facing down when `down` is set. */
+  plane(m: MaterialName, [x, y, z]: V3, [w, d]: [number, number], down = false) {
+    const g = new THREE.PlaneGeometry(w, d), uv = g.attributes.uv, p = g.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) + x, p.getY(i) + y);
+    this.add(m, g, [x, y, z], down ? [Math.PI, 0, 0] : [0, 0, 0]);
+  }
+
+  /** Vertical quad; `yaw` 0 faces -y (south). */
+  wall(m: MaterialName, at: V3, [w, h]: [number, number], yaw = 0) {
+    const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, p = g.attributes.position;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i), p.getY(i));
+    this.add(m, g, at, [Math.PI / 2, 0, yaw]);
+  }
+
+  cyl(m: MaterialName, at: V3, r: number, depth: number, { r2 = r, segs = 28, rot = [0, 0, 0], solid = false, open = false }: { r2?: number; segs?: number; rot?: V3; solid?: boolean; open?: boolean } = {}) {
+    const g = new THREE.CylinderGeometry(r2, r, depth, this.segs(segs), 1, open).rotateX(Math.PI / 2), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 * Math.PI * r, uv.getY(i) * depth);
+    this.add(m, g, at, rot);
+    if (solid) this.solid(at, [r * 1.8, r * 1.8, depth]);
+  }
+
+  /** Solid of revolution around the vertical axis from [radius, height] points. */
+  lathe(m: MaterialName, at: V3, profile: [number, number][], segs = 40) {
+    this.add(m, new THREE.LatheGeometry(profile.map(([r, z]) => new THREE.Vector2(r, z)), this.segs(segs, 8)).rotateX(Math.PI / 2), at);
+  }
+
+  sphere(m: MaterialName, at: V3, r: number, scale: V3 = [1, 1, 1], segs = 20) {
+    segs = this.segs(segs, 8);
+    this.add(m, new THREE.SphereGeometry(r, segs, Math.ceil(segs / 2)).rotateX(Math.PI / 2).scale(...scale), at);
+  }
+
+  mesh(m: MaterialName, pos: number[], uv: number[], idx: number[], at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0], nor: number[] | null = null, color?: number[]) {
+    const g = geometry(pos, nor, uv, idx);
+    if (color) g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+    this.add(m, g, at, rot);
+  }
+
+  /** Vertical picture; `yaw` 0 faces -y, `tilt` turns it in its own plane. `flat` lays it on a horizontal surface. */
+  label(id: string, at: V3, size: [number, number], yaw = 0, tilt = 0, flat = false) {
+    const m = UP.clone().multiply(this.#frame).multiply(new THREE.Matrix4().makeTranslation(...at))
+      .multiply(new THREE.Matrix4().makeRotationZ(yaw)).multiply(new THREE.Matrix4().makeRotationX(flat ? 0 : Math.PI / 2)).multiply(new THREE.Matrix4().makeRotationZ(tilt));
+    const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+    m.decompose(p, q, s);
+    this.labels.push({ id, position: p.toArray(), quaternion: q.toArray() as Label['quaternion'], size });
+  }
+
+  anchor(name: string, at: V3) {
+    this.anchors[name] = new THREE.Vector3(...at).applyMatrix4(this.#frame).applyMatrix4(UP).toArray();
+  }
+
+  /** One geometry per material. */
+  merged(): Map<MaterialName, THREE.BufferGeometry> {
+    const out = new Map<MaterialName, THREE.BufferGeometry>();
+    for (const [name, list] of this.parts) out.set(name, list.length === 1 ? list[0] : mergeGeometries(list)!);
+    return out;
+  }
+}

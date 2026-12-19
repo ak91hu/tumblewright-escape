@@ -1,0 +1,46 @@
+name: assets
+# Bakes the indirect light of this project's own rooms, writes their models and publishes both as a release.
+on:
+  workflow_dispatch:
+    inputs:
+      rays: { description: "Rays per probe and pass", default: "1024" }
+permissions: { contents: read }
+concurrency: { group: assets, cancel-in-progress: true }
+jobs:
+  bake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: { stage: [office, stairs, street] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # Objects must not cut into each other; the bake stops here when they do.
+      - run: pnpm --filter @tumblewright/scene test
+      - env: { STAGE: "${{ matrix.stage }}", RAYS: "${{ inputs.rays }}" }
+        run: |
+          [[ "$RAYS" =~ ^[0-9]{2,5}$ ]]
+          node -v; nproc
+          node tools/bake.mjs "$STAGE" "$RAYS"
+          node tools/assets/models.mjs "$STAGE"
+          if [ "$STAGE" = office ]; then node tools/assets/models.mjs desk; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "baked-${{ matrix.stage }}", path: "assets-cache/*", retention-days: 7 }
+  publish:
+    needs: bake
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: baked-*, merge-multiple: true, path: out }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="assets-$(date -u +%Y%m%d)-$GITHUB_RUN_NUMBER"
+          (cd out && sha256sum * | tee SHA256SUMS)
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes "Baked light and models, run $GITHUB_RUN_ID"
+          echo "Next: node tools/assets/lock.mjs $TAG prologue=stairs 'room1=office|desk' exit=street" >> "$GITHUB_STEP_SUMMARY"

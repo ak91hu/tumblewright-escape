@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- Wall TV texture in the meeting room: the embedded /robot/ panel (1920x1080). {QR} is filled by render_ui.py. -->
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:Inter,sans-serif;background:#111418;color:#e8ecf1;-webkit-font-smoothing:antialiased}
+.top{height:96px;display:flex;align-items:center;padding:0 48px;border-bottom:1px solid #262b33;gap:32px}
+.top .ttl{font-size:30px;font-weight:600}
+.tabs{display:flex;gap:8px;margin-left:24px}
+.tab{padding:12px 26px;border-radius:10px;font-size:24px;color:#9aa4b2}
+.tab.on{background:#1f2630;color:#fff}
+.main{display:grid;grid-template-columns:1fr 520px;height:984px}
+.code{padding:36px 0 0 0;font-family:"DejaVu Sans Mono",monospace;font-size:27px;line-height:44px;border-right:1px solid #262b33}
+.ln{display:flex}.ln i{width:84px;text-align:right;padding-right:28px;color:#4b5563;font-style:normal}
+.k{color:#c792ea}.f{color:#82aaff}.c{color:#6b7686}
+.side{padding:40px;display:flex;flex-direction:column;gap:22px}
+.btn{height:72px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:25px;font-weight:600}
+.b1{background:#1f2630;border:1px solid #333b47}.b2{background:#2b6fd6}.b3{background:#e8ecf1;color:#111418}
+.st{margin-top:10px;font-size:22px;color:#9aa4b2;line-height:34px}
+.qr{margin-top:auto;display:flex;gap:24px;align-items:center}
+.qr .box{background:#fff;padding:14px;border-radius:10px;width:170px;height:170px;box-sizing:border-box}
+.qr .u{font-size:22px;color:#c9d1dc;line-height:34px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:#3fb27f;margin-right:10px}
+</style></head><body>
+<div class="top"><span class="ttl">Robot Control</span><div class="tabs"><span class="tab">Task</span><span class="tab on">Code</span></div><span style="margin-left:auto;font-size:22px;color:#9aa4b2"><span class="dot"></span>Robot connected</span></div>
+<div class="main">
+<div class="code">
+<div class="ln"><i>1</i><span class="c">// Right-hand wall follower</span></div>
+<div class="ln"><i>2</i><span><span class="k">while</span> (!<span class="f">atGoal</span>()) {</span></div>
+<div class="ln"><i>3</i><span>&nbsp;&nbsp;<span class="k">const</span> s = <span class="f">sense</span>();</span></div>
+<div class="ln"><i>4</i><span>&nbsp;&nbsp;<span class="k">if</span> (!s.right) { <span class="f">turnRight</span>(); <span class="f">forward</span>(); }</span></div>
+<div class="ln"><i>5</i><span>&nbsp;&nbsp;<span class="k">else if</span> (!s.front) { <span class="f">forward</span>(); }</span></div>
+<div class="ln"><i>6</i><span>&nbsp;&nbsp;<span class="k">else if</span> (!s.left) { <span class="f">turnLeft</span>(); <span class="f">forward</span>(); }</span></div>
+<div class="ln"><i>7</i><span>&nbsp;&nbsp;<span class="k">else</span> { <span class="f">turnLeft</span>(); <span class="f">turnLeft</span>(); }</span></div>
+<div class="ln"><i>8</i><span>}</span></div>
+<div class="ln"><i>9</i><span></span></div>
+<div class="ln"><i>10</i><span class="c">// Preview course: 10 × 7 cells, start (0,0), goal (9,6)</span></div>
+</div>
+<div class="side">
+<div class="btn b1">Copy prompt for AI</div>
+<div class="btn b2">Test run</div>
+<div class="btn b3">Submit</div>
+<div class="st">Last test run: 46 steps, goal reached<br>Hidden courses: not submitted yet</div>
+<div class="qr"><div class="box">{QR}</div><div class="u">Open it on your own computer:<br><b>escape.example.hu/robot/</b><br>Pairing code: <b>K7F-2QM</b></div></div>
+</div>
+</div>
+</body></html>

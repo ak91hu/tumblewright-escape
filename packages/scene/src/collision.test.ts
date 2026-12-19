@@ -1,0 +1,100 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { MeshBVH } from 'three-mesh-bvh';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { PREVIEW } from '../../robot-sim/src/course.ts';
+import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, buildTargetChair, cellCentre, chair, obstacle, robotBody, robotHead, STAGES } from './index.ts';
+
+/** Objects may stand on each other but must not cut into each other; 1.5 mm are tolerated for contact. */
+const LOOSE = new Set(['chair', 'monitor', 'mug', 'keyboard', 'laptop', 'headphones', 'plant', 'obstacle', 'robot']);
+
+function cuts(b: Builder): string[] {
+  const items = b.items!.map(({ name, parts }) => {
+    const g = mergeGeometries(parts.map((p) => { const c = new THREE.BufferGeometry(); c.setAttribute('position', p.attributes.position.clone()); c.setIndex(p.index); return c; }))!;
+    g.computeBoundingBox();
+    return { name, g, box: g.boundingBox!, bvh: undefined as MeshBVH | undefined };
+  });
+  const found: string[] = [];
+  items.forEach((a, i) => {
+    if (!LOOSE.has(a.name)) return;
+    const box = a.box.clone().expandByScalar(-0.0015), lift = new THREE.Matrix4().makeTranslation(0, 0.0015, 0);
+    items.forEach((o, j) => {
+      if (i === j || (LOOSE.has(o.name) && j < i) || !box.intersectsBox(o.box)) return;
+      o.bvh ??= new MeshBVH(o.g);
+      if (o.bvh.intersectsGeometry(a.g, lift)) found.push(`${a.name} (${a.box.getCenter(new THREE.Vector3()).toArray().map((v) => v.toFixed(2))}) cuts ${o.name}`);
+    });
+  });
+  return found;
+}
+
+test('no object of the office cuts into another', () => {
+  const b = new Builder();
+  b.items = [];
+  buildOffice(b);
+  buildTargetChair(b);
+  assert.deepEqual(cuts(b), []);
+});
+
+test('obstacles stay in their cells and the robot touches none of them', () => {
+  const b = new Builder();
+  b.items = [];
+  for (const o of PREVIEW.obstacles) b.item('obstacle', () => b.in(cellCentre(o.x, o.y), 0, () => obstacle(b, o.kind)));
+  const blocked = new Set(PREVIEW.obstacles.map((o) => `${o.x},${o.y}`));
+  for (let x = 0; x < 10; x++) for (let y = 0; y < 7; y++) if (!blocked.has(`${x},${y}`)) for (const yaw of [0, Math.PI / 4, Math.PI / 2]) {
+    const r = new Builder();
+    r.items = b.items.slice();
+    r.item('robot', () => r.in(cellCentre(x, y), yaw, () => { robotBody(r); r.in([0, 0, 0.58], 0, () => robotHead(r)); }));
+    assert.deepEqual(cuts(r).filter((c) => c.includes('robot')), []);
+  }
+  assert.deepEqual(cuts(b), []);
+});
+
+test('the check finds a real intersection', () => {
+  const b = new Builder();
+  b.items = [];
+  b.box('oak', [0, 0, 0.5], [1, 1, 0.1]);
+  chair(b, 0.4, 0, 0);
+  assert.equal(cuts(b).length, 1);
+});
+
+test('the stairwell can be walked from the office to the ground floor', () => {
+  const b = new Builder();
+  buildOffice(b);
+  buildStairs(b);
+  const boxes = b.solids.filter((s) => !s.pitch), ramps = b.solids.filter((s) => s.pitch), p = new THREE.Vector3();
+  /** Name of the collider that a standing person would touch at a place, feet at height z. */
+  const touched = (x: number, y: number, z: number) => boxes.find((s) => [0.3, 0.8, 1.3, 1.6].some((h) => {
+    p.set(x, z + h, -y).sub(new THREE.Vector3(...s.center)).applyAxisAngle(new THREE.Vector3(0, 1, 0), -s.yaw);
+    return Math.abs(p.x) < s.half[0] + 0.2 && Math.abs(p.y) < s.half[1] && Math.abs(p.z) < s.half[2] + 0.2;
+  }));
+  const upper = WELL.y1 - 1.8, lower = WELL.y0 + 1.8;
+  for (let f = 0; f < 6; f++) for (let k = 0; k <= 12; k++) {
+    const down = f % 2 === 0, t = k / 12, z = -(f + t) * 1.65 + 0.05, y = down ? upper + (lower - upper) * t : lower + (upper - lower) * t;
+    assert.equal(touched(down ? -0.8 : 1.4, y, z), undefined, `flight ${f + 1} is blocked at ${t.toFixed(2)}`);
+  }
+  assert.equal(touched(FIRE_DOOR.x, FIRE_DOOR.y - 0.1, 0), undefined, 'the doorway is open');
+  assert.ok(ramps.length >= 7);
+  // There is floor on both sides of the door.
+  const floor = (x: number, y: number) => b.solids.some((s) => Math.abs(x - s.center[0]) <= s.half[0] && Math.abs(-y - s.center[2]) <= s.half[2] && Math.abs(s.center[1] + s.half[1]) < 0.01);
+  for (const y of [-11.5, -11.99, -12.1, -12.4, -13.5]) assert.ok(floor(FIRE_DOOR.x, y), `no floor at y = ${y}`);
+});
+
+test('every level of detail holds the same parts at the same places', () => {
+  for (const [name, stage] of Object.entries(STAGES)) {
+    const [near, ...far] = ([0, 1, 2] as const).map((detail) => { const b = new Builder(); b.detail = detail; stage.build(b); return b; });
+    for (const b of far) {
+      assert.deepEqual(b.anchors, near.anchors, name);
+      assert.deepEqual(b.solids, near.solids, name);
+      for (const [material, list] of near.parts) {
+        const other = b.parts.get(material)!;
+        assert.equal(other.length, list.length, `${name}: ${material}`);
+        list.forEach((g, i) => {
+          g.computeBoundingBox(); other[i].computeBoundingBox();
+          const shift = g.boundingBox!.getCenter(new THREE.Vector3()).distanceTo(other[i].boundingBox!.getCenter(new THREE.Vector3()));
+          assert.ok(shift < 0.06, `${name}: ${material} ${i} moves by ${shift.toFixed(3)} m`);
+        });
+      }
+    }
+  }
+});

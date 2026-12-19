@@ -1,0 +1,11 @@
+export type { ObstacleKind } from '../../robot-sim/src/course.ts';
+export * from './palette.ts';
+export * from './builder.ts';
+export * from './props.ts';
+export * from './robot.ts';
+export * from './sky.ts';
+export * from './office.ts';
+export * from './stairs.ts';
+export * from './ruin.ts';
+export * from './street.ts';
+export * from './stages.ts';

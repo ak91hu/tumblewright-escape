@@ -1,0 +1,155 @@
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three/webgpu';
+import { MEETING, TARGET, toWorld, type StageName, type V3 } from '@tumblewright/scene';
+import { qa } from '../qa';
+import { useSession } from '../session';
+import { useSettings } from '../settings';
+import type { Picture } from './labels';
+import { Post, PRESETS } from './post';
+import { seeAll } from './models';
+import { World } from './world';
+
+/** Camera position, look-at point (Blender axes) and vertical field of view. */
+export interface Pose { at: V3; look: V3; fov: number }
+/** Vertical field of view of a 36 mm lens at 16:9. */
+export const lens = (mm: number) => THREE.MathUtils.radToDeg(2 * Math.atan((18 / mm) * (9 / 16)));
+const m = (x: number, y: number, z: number): V3 => [MEETING.x + x, MEETING.y + y, z];
+export const POSES = {
+  // The cameras of the reference renders (tools/blender/scenes).
+  camA: { at: [0.25, -7.6, 1.68], look: [3.9, -1, 1], fov: lens(27) },
+  camP1: { at: [-0.65, -16.1, 1.05], look: [0.35, -12.2, 0.95], fov: lens(22) },
+  camP2: { at: [0, -13.55, 1.6], look: [0.35, -12.2, 1.05], fov: lens(24) },
+  camP3: { at: [0, -13.8, 1.55], look: [0.4, -11.1, 0.5], fov: lens(24) },
+  camD: { at: [9.4, -25.5, 1.6], look: [8, 15, 6.5], fov: lens(20) },
+  desk: { at: [TARGET.x + 0.07, TARGET.y - 0.98, 1.17], look: [TARGET.x + 0.07, TARGET.monitorY, 0.99], fov: lens(30) },
+  screen: { at: [TARGET.x + 0.02, TARGET.y - 0.66, 1.1], look: [TARGET.x + 0.02, TARGET.monitorY, 1.035], fov: 33 },
+  note: { at: [TARGET.x + 0.235, TARGET.monitorY - 0.205, 1.165], look: [TARGET.x + 0.27, TARGET.monitorY - 0.015, 1.13], fov: 25 },
+  overview: { at: m(0.62, 0.62, 2.62), look: m(3.85, 2.55, 0), fov: 64 },
+  ceiling: { at: m(4, 3, 2.58), look: m(4, 3.0001, 0), fov: 88 },
+  tv: { at: m(4, 4.72, 1.62), look: m(4, 5.95, 1.62), fov: 45 },
+} satisfies Record<string, Pose>;
+
+export class CameraRig {
+  #position = new THREE.Vector3();
+  #look = new THREE.Vector3();
+  #fov = 50;
+  #started = false;
+  /** Continues from the current view of the player. */
+  start(camera: THREE.PerspectiveCamera) {
+    this.#position.copy(camera.position);
+    this.#look.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3()));
+    this.#fov = camera.fov;
+    this.#started = true;
+  }
+  cut() { this.#started = false; }
+  /** Moves smoothly towards the pose; narrow windows get a wider view, so nothing important is cut off. */
+  update(camera: THREE.PerspectiveCamera, pose: Pose, dt: number, parallax?: { x: number; y: number }, speed = 5) {
+    const k = this.#started ? 1 - Math.exp(-dt * speed) : 1, p = new THREE.Vector3(...toWorld(pose.at)), l = new THREE.Vector3(...toWorld(pose.look));
+    if (parallax) p.add(new THREE.Vector3(parallax.x * 0.035, parallax.y * -0.018, 0));
+    this.#started = true;
+    this.#position.lerp(p, k);
+    this.#look.lerp(l, k);
+    this.#fov += (pose.fov - this.#fov) * k;
+    const fit = Math.max(1, 1.6 / camera.aspect);
+    camera.position.copy(this.#position);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(this.#look);
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(this.#fov / 2)) * fit));
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  }
+}
+
+/** CSS matrix3d that maps a w x h element onto the projected quad of a picture. */
+export function quadTransform(picture: Picture, camera: THREE.Camera, width: number, height: number, w: number, h: number): string {
+  const { width: pw, height: ph } = picture.geometry.parameters;
+  picture.updateWorldMatrix(true, false);
+  const corners = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => {
+    const v = new THREE.Vector3((x * pw) / 2, (y * ph) / 2, 0).applyMatrix4(picture.matrixWorld).project(camera);
+    return [((v.x + 1) / 2) * width, ((1 - v.y) / 2) * height];
+  });
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = corners;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3, det = dx1 * dy2 - dx2 * dy1;
+  const g = (sx * dy2 - dx2 * sy) / det, k = (dx1 * sy - sx * dy1) / det;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + k * x3, d = y1 - y0 + g * y1, e = y3 - y0 + k * y3;
+  return `matrix3d(${[a / w, d / w, 0, g / w, b / h, e / h, 0, k / h, 0, 0, 1, 0, x0, y0, 0, 1].map((v) => v.toFixed(8)).join(',')})`;
+}
+
+export interface Frame { world: World; post: Post; camera: THREE.PerspectiveCamera; width: number; height: number; dt: number }
+interface Props { stages: StageName[]; /** Which model of the office to load. */ office?: 'office' | 'desk'; onReady(f: Frame): Promise<void> | void; onFrame(f: Frame): void; onError(e: Error): void; /** Frames are drawn only while this is true. */ running?: boolean }
+
+/** Lowers the resolution when the machine is too slow and raises it again when there is room. */
+class Pace {
+  scale: number;
+  #min: number;
+  #max: number;
+  #sum = 0;
+  #n = 0;
+  constructor(min: number, max: number) { this.#min = min; this.#max = this.scale = max; }
+  add(dt: number): number | undefined {
+    if (dt > 0.4) return undefined; // a loading hitch, not a slow frame
+    this.#sum += dt;
+    if (++this.#n < 45) return undefined;
+    const ms = (this.#sum / this.#n) * 1000, before = this.scale;
+    this.#sum = this.#n = 0;
+    if (ms > 21) this.scale = Math.max(this.#min, this.scale - 0.08); else if (ms < 13.5) this.scale = Math.min(this.#max, this.scale + 0.04);
+    return Math.abs(before - this.scale) > 0.001 ? this.scale : undefined;
+  }
+}
+
+function Scene({ stages, office = 'office', onReady, onFrame, onError, running = true }: Props) {
+  const { gl, scene, camera, size } = useThree(), setDpr = useThree((s) => s.setDpr), [made, setMade] = useState<{ world: World; post: Post }>(), quality = useSettings((s) => s.quality), started = useRef(false);
+  const pace = useRef(new Pace(PRESETS[quality].minScale, PRESETS[quality].scale)), renderer = gl as unknown as THREE.WebGPURenderer;
+  const frame = (w: World, post: Post, dt: number): Frame => ({ world: w, post, camera: camera as THREE.PerspectiveCamera, width: size.width, height: size.height, dt });
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    (async () => {
+      const w = new World(renderer, scene as never, useSession.getState().state!.notePassword, quality);
+      w.officeFile = office;
+      qa.mark('renderer');
+      for (const s of stages) { await w.load(s); qa.mark(s); }
+      w.activate(stages[0]);
+      qa.mark('activate');
+      Object.assign(camera, { near: 0.04, far: 1200 });
+      seeAll(camera);
+      w.water?.simplifyMirror(camera as never);
+      const post = new Post(renderer, scene as never, camera as never, quality);
+      await onReady(frame(w, post, 0));
+      setMade({ world: w, post });
+      // The rooms are lit by their probes from the start; their captured reflections follow while the menu is open.
+      await w.light();
+      qa.mark('reflections');
+    })().catch(onError);
+  }, []);
+  // A priority above zero hands the drawing to the pipeline.
+  useFrame((_, dt) => {
+    if (!made || !running) return;
+    const { world, post } = made, step = qa.on ? 1 / 60 : Math.min(dt, 0.1);
+    world.update(step, camera, world.shut(camera.position));
+    onFrame(frame(world, post, step));
+    // Shaders may be compiling for another target right now; that work leaves its target behind whenever it pauses.
+    renderer.setRenderTarget(null);
+    post.render();
+    qa.frame(renderer, dt);
+    const scale = qa.on && !qa.pace ? undefined : pace.current.add(dt);
+    qa.scale = pace.current.scale;
+    if (scale) setDpr(Math.min(2, devicePixelRatio) * scale);
+  }, 1);
+  return null;
+}
+
+export function View3D(props: Props) {
+  const quality = useSettings((s) => s.quality);
+  return (
+    <Canvas key={quality} dpr={Math.min(2, devicePixelRatio) * PRESETS[quality].scale} style={{ position: 'absolute', inset: 0 }}
+      gl={async (p) => {
+        const renderer = new THREE.WebGPURenderer({ canvas: p.canvas as HTMLCanvasElement, antialias: false, powerPreference: 'high-performance', forceWebGL: qa.webgl });
+        await renderer.init();
+        return renderer as never;
+      }}>
+      <Scene {...props} />
+    </Canvas>
+  );
+}

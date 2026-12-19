@@ -1,0 +1,41 @@
+// Checks the download budgets of the specification against the production build. Code and fonts count as the browser
+// receives them: text compressed with brotli, fonts and baked data as they are.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { brotliCompressSync, gzipSync, constants } from 'node:zlib';
+
+const dist = fileURLToPath(new URL('../apps/web/dist/', import.meta.url)), MB = 1e6;
+if (!existsSync(`${dist}.vite/manifest.json`)) throw new Error('Please run "pnpm build" first.');
+const manifest = JSON.parse(readFileSync(`${dist}.vite/manifest.json`, 'utf8')), sizes = new Map();
+const brotli = (f) => { if (!sizes.has(f)) { const b = readFileSync(dist + f); sizes.set(f, /\.(woff2|bin|avif|ktx2)$/.test(f) ? b.length : brotliCompressSync(b, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }).length); } return sizes.get(f); };
+/** Files that a chunk needs; `lazy` also follows dynamic imports whose name matches. */
+function files(entry, lazy = () => false, seen = new Set()) {
+  const c = manifest[entry];
+  if (!c || seen.has(entry)) return new Set();
+  seen.add(entry);
+  const out = new Set([c.file, ...(c.css ?? []), ...(c.assets ?? [])]);
+  for (const i of [...(c.imports ?? []), ...(c.dynamicImports ?? []).filter(lazy)]) for (const f of files(i, lazy, seen)) out.add(f);
+  return out;
+}
+// Browsers load only the subsets that a page uses: latin.
+const used = (set) => [...set].filter((f) => !/-(latin-ext|cyrillic|cyrillic-ext|greek|greek-ext|vietnamese)-/.test(f));
+const sum = (list) => list.reduce((n, f) => n + brotli(f), 0);
+const baked = readdirSync(`${dist}baked`), stage = (name) => baked.filter((f) => f.startsWith(name)).reduce((n, f) => n + statSync(`${dist}baked/${f}`).size, 0);
+
+const page = (html) => Object.keys(manifest).find((k) => k === html), physics = Object.keys(manifest).find((k) => /rapier/.test(k)), notPhysics = (k) => !/rapier/.test(k);
+const core = used(files(page('index.html'), notPhysics)), own = core.filter((f) => f.endsWith('.js') && !/view-/.test(f)), hud = core.filter((f) => /hud|barlow|instrument|inter-/.test(f));
+const workstation = used(files(page('prompt-injection/index.html'))), robot = used(files(page('robot/index.html'), () => true)).concat(readdirSync(`${dist}assets`).filter((f) => /worker/.test(f)).map((f) => `assets/${f}`));
+const gzipOwn = own.reduce((n, f) => n + gzipSync(readFileSync(dist + f)).length, 0), rapier = physics ? brotli(manifest[physics].file) : 0;
+
+const rows = [
+  ['application core', sum(core), 1.2 * MB],
+  ['prologue', stage('stairs') + stage('title'), 10 * MB],
+  ['room 1 (with the physics engine)', stage('office') + rapier, 18 * MB],
+  ['room 2', 0, 11 * MB],
+  ['exit', stage('street'), 12 * MB],
+];
+const total = rows.reduce((n, r) => n + r[1], 0);
+rows.push(['everything, Standard', total, 52 * MB], ['everything, Lite', total, 28 * MB], ['first playable state', rows[0][1] + rows[1][1] + stage('office'), 12 * MB], ['/prompt-injection/', sum(workstation) + stage('desk') + stage('office.probes'), 3 * MB], ['/robot/', sum(robot) + stage('office'), 8 * MB], ['own code of the game, gzip', gzipOwn, 0.25 * MB], ['HUD with fonts', sum(hud), 0.12 * MB]);
+let failed = false;
+for (const [name, size, limit] of rows) { const bad = size > limit; failed ||= bad; console.log(`${bad ? 'OVER' : 'ok  '} ${name.padEnd(36)} ${(size / MB).toFixed(3).padStart(7)} MB of ${(limit / MB).toFixed(2)} MB`); }
+process.exit(failed ? 1 : 0);

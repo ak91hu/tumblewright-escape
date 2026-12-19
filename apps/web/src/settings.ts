@@ -1,0 +1,44 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+
+export type Quality = 'lite' | 'standard' | 'high';
+export interface Values {
+  quality: Quality; fov: number; sensitivity: number; invertY: boolean; teleport: boolean; textScale: number; volume: number; voices: boolean;
+  subtitleSize: 'S' | 'M' | 'L' | 'XL'; subtitleBackground: 'off' | 'soft' | 'solid'; speakers: boolean;
+  /** One hold instead of tapping on the beat. */
+  rhythmHold: boolean;
+  /** `toggle` turns every hold into a single press. */
+  holdMode: 'hold' | 'toggle';
+  reduceMotion: boolean; colourFilter: 'none' | 'deutan' | 'protan' | 'tritan';
+}
+export interface Settings extends Values { set(values: Partial<Values>): void }
+
+/** Recommends a preset from the name of the GPU on the first start. */
+function recommend(): Quality {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  const info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  if (/swiftshader|llvmpipe|basic render|hd graphics|uhd graphics/i.test(name) || !name) return 'lite';
+  if (/rtx|radeon rx|apple m\d (pro|max|ultra)/i.test(name)) return 'high';
+  return 'standard';
+}
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const useSettings = create<Settings>()(persist((set) => ({
+  quality: recommend(), fov: 70, sensitivity: 1, invertY: false, teleport: false, textScale: 1, volume: 0.7, voices: true,
+  subtitleSize: 'M', subtitleBackground: 'soft', speakers: true, rhythmHold: false, holdMode: 'hold', reduceMotion: reduced, colourFilter: 'none',
+  set,
+}), { name: 'tw-settings', version: 2, migrate: () => ({}) as Settings }));
+
+/** Subtitles start at 20 px on a 1080p screen. */
+const SIZE = { S: 0.84, M: 1, L: 1.22, XL: 1.48 };
+function apply(s: Values) {
+  const { dataset, style } = document.documentElement;
+  dataset.filter = s.colourFilter;
+  dataset.subtitleBackground = s.subtitleBackground;
+  dataset.motion = s.reduceMotion ? 'reduced' : 'full';
+  style.setProperty('--sub', `${SIZE[s.subtitleSize]}em`);
+}
+apply(useSettings.getState());
+useSettings.subscribe(apply);

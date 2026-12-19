@@ -1,0 +1,43 @@
+{
+  "name": "tumblewright-escape",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "build": "pnpm --filter @tumblewright/api build && pnpm --filter @tumblewright/web build",
+    "start": "node tools/start.mjs",
+    "test": "pnpm -r --workspace-concurrency=2 test",
+    "typecheck": "tsc --noEmit -p .",
+    "bake": "node tools/bake.mjs",
+    "e2e": "node tools/e2e.mjs",
+    "lint": "oxlint --deny-warnings apps packages tools",
+    "namelint": "node tools/namelint/index.mjs",
+    "size": "node tools/size-limit.mjs",
+    "assets": "node tools/assets/fetch.mjs",
+    "shots": "node tools/qa/shots.mjs",
+    "build:e2e": "pnpm --filter @tumblewright/api build --test && pnpm --filter @tumblewright/web build --mode e2e",
+    "test:pages": "node tools/qa/pages.mjs"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/extensions": "4.5.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "0.187.0",
+    "axe-core": "^4.10.0",
+    "meshoptimizer": "1.3.0",
+    "oxlint": "^1.0.0",
+    "playwright-core": "^1.66.0",
+    "three": "0.187.0",
+    "three-mesh-bvh": "^0.10.1",
+    "typescript": "^7.0.2"
+  }
+}

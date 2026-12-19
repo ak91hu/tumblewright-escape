@@ -1,0 +1,73 @@
+// Takes pictures of the photo points in a real browser against the e2e build.
+// Usage: node tools/qa/shots.mjs [--only=camA,title] [--quality=lite,standard] [--webgl] [--size=1440x810] [--perf]
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+
+const arg = (name, fallback) => { const a = process.argv.find((x) => x === `--${name}` || x.startsWith(`--${name}=`)); return a ? (a.split('=')[1] ?? true) : fallback; };
+const root = new URL('../../', import.meta.url), port = 8791, base = `http://localhost:${port}`, day = new Date().toISOString().slice(0, 10), out = fileURLToPath(new URL(`qa/shots/${day}/`, root));
+const only = arg('only', '')?.toString().split(',').filter(Boolean), qualities = arg('quality', 'standard').split(','), [width, height] = arg('size', '1440x810').split('x').map(Number), webgl = arg('webgl', false), perf = arg('perf', false), set = arg('set', '');
+mkdirSync(out, { recursive: true });
+
+const server = spawn(process.execPath, [fileURLToPath(new URL('apps/api/dist/server.js', root))], { env: { ...process.env, PORT: String(port), STATIC_DIR: fileURLToPath(new URL('apps/web/dist', root)), HINT_MINUTES: '0,0,0' }, stdio: ['ignore', 'ignore', 'inherit'] });
+const ready = async () => { for (;;) { try { if ((await fetch(`${base}/health`)).ok) return; } catch { await new Promise((r) => setTimeout(r, 100)); } } };
+await ready();
+const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', `--window-size=${width + 40},${height + 130}`, ...(perf ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
+const results = [];
+
+/** Every photo point prepares the page and returns when the picture is worth taking. */
+const CAMS = ['camP1', 'camP2', 'camP3', 'camA', 'camD'];
+const settle = (page, frames = 12) => page.evaluate((n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), frames);
+/** Metal is black until the room has been captured once. */
+const reflected = (p) => p.waitForFunction(() => performance.getEntriesByName('tw:reflections').length, null, { timeout: 180000 });
+const points = {
+  title: { path: '/?', run: async (p) => { await p.waitForFunction(() => window.game?.get().ready, null, { timeout: 180000 }); } },
+  ...Object.fromEntries(CAMS.map((id) => [id, {
+    path: `/?qa=1&shot=${id}`,
+    run: async (p) => {
+      await p.waitForFunction(() => window.game?.get().ready, null, { timeout: 180000 });
+      await p.evaluate(async (street) => {
+        const d = window.director;
+        if (street) { await d.world.load('street'); d.world.activate('street'); await d.world.light(); d.robot.place(11.2, -19.6, 0, (-62 * Math.PI) / 180); d.world.storm.strike(1); d.world.storm.update(0.05, 1); await d.post.compile(); }
+        window.game.set({ menu: '', started: false });
+      }, id === 'camD');
+    },
+  }])),
+  workstation: { path: '/prompt-injection/?qa=1', run: (p) => p.waitForSelector('.overlay:not(.hidden) .lock', { timeout: 180000 }).then(() => reflected(p)) },
+  robot: { path: '/robot/?qa=1', run: (p) => p.waitForSelector('.rb .view:not(:has(.veil))', { timeout: 180000 }).then(() => reflected(p)) },
+};
+
+for (const quality of qualities) for (const [id, point] of Object.entries(points)) {
+  if (only.length && !only.includes(id)) continue;
+  const context = await browser.newContext({ viewport: { width, height } });
+  await context.addInitScript((q) => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: q, volume: 0, voices: false }, version: 2 })), quality);
+  const page = await context.newPage(), errors = [];
+  page.on('console', (m) => { if (m.type() === 'error' || /TSL|shader|THREE/.test(m.text()) && m.type() === 'warning') errors.push(m.text().slice(0, 600)); });
+  page.on('pageerror', (e) => errors.push(`${e.message}\n${e.stack?.split('\n').slice(0, 4).join('\n')}`));
+  const name = `${id}-${quality}${webgl ? '-webgl2' : ''}${set ? `-${set.replace(/\W+/g, '_')}` : ''}`, t = Date.now();
+  try {
+    await page.goto(base + point.path + (webgl ? '&webgl=1' : '') + (set ? `&set=${set}` : '') + (perf ? '&pace=1' : ''));
+    await point.run(page);
+    await settle(page, perf ? 30 : 12);
+    const row = { name, secondsToReady: (Date.now() - t) / 1000 };
+    if (perf) {
+      // Nothing may load, bake or compile in the background while the frames are timed, and the dynamic resolution has to settle.
+      await page.waitForFunction(() => performance.getEntriesByName('tw:reflections').length > 0 && (!window.director || window.director.world.stages.has('street')), null, { timeout: 180000 });
+      for (let last = -1, calm = 0; calm < 4;) { await settle(page, 60); const now = await page.evaluate(() => window.__qa.scale); calm = now === last ? calm + 1 : 0; last = now; }
+      await page.evaluate(() => { window.__qa.times.length = 0; });
+      await settle(page, 150);
+      const times = (await page.evaluate(() => [...window.__qa.times])).sort((a, b) => a - b), mean = times.reduce((a, b) => a + b, 0) / times.length;
+      Object.assign(row, { width, height, fps: +(1000 / mean).toFixed(1), low1: +(1000 / times[Math.floor(times.length * 0.99)]).toFixed(1), scale: +(await page.evaluate(() => window.__qa.scale)).toFixed(2) });
+    }
+    Object.assign(row, await page.evaluate(() => ({ ...window.__qa.stats, heapMb: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6) })));
+    results.push(row);
+    console.log(JSON.stringify(row));
+  } catch (e) { errors.push(e.message.split('\n')[0]); }
+  await page.screenshot({ path: `${out}${name}.png` }).catch((e) => errors.push(e.message));
+  if (errors.length) console.log(`${name}: ${[...new Set(errors)].slice(0, 6).join('\n  ')}`);
+  await context.close();
+}
+if (perf) { const file = fileURLToPath(new URL('qa/perf.json', root)), old = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}; writeFileSync(file, `${JSON.stringify({ ...old, ...Object.fromEntries(results.map((r) => [r.name, r])) }, null, 2)}\n`); }
+await browser.close();
+server.kill();

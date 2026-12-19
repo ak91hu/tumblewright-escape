@@ -1,0 +1,6 @@
+--extra-index-url https://download.blender.org/pypi/
+bpy==5.0.1
+numpy<3
+opencv-python-headless==4.11.0.86
+playwright==1.55.0
+qrcode==8.2

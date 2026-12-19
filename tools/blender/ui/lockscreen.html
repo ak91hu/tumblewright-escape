@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<!-- Lock screen texture for the target monitor (1920x1080). Rendered to PNG by render_ui.py. -->
+<style>
+html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.wall{position:absolute;inset:0;background:
+ radial-gradient(1200px 700px at 72% 18%, #3b4a63 0%, rgba(59,74,99,0) 60%),
+ radial-gradient(900px 600px at 18% 85%, #2a3a33 0%, rgba(42,58,51,0) 65%),
+ linear-gradient(160deg,#1b2230 0%,#121720 55%,#0d1117 100%)}
+.wall:after{content:"";position:absolute;inset:0;background:rgba(8,10,14,.28)}
+.grain{position:absolute;inset:0;opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+.clock{position:absolute;top:150px;width:100%;text-align:center;color:#f3f5f8}
+.clock .t{font-size:168px;font-weight:300;letter-spacing:-4px;line-height:1}
+.clock .d{font-size:30px;font-weight:400;margin-top:18px;color:#d5dbe4}
+.card{position:absolute;left:50%;top:600px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:18px}
+.av{width:120px;height:120px;border-radius:50%;background:#5a6b86;color:#fff;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:500;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+.name{color:#fff;font-size:34px;font-weight:500}
+.user{color:#b9c2cf;font-size:20px;margin-top:-10px}
+.pw{display:flex;align-items:center;width:440px;height:58px;border-radius:12px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);padding:0 8px 0 22px;box-sizing:border-box;color:#c9d1dc;font-size:22px}
+.pw span{flex:1}
+.pw b{width:44px;height:44px;border-radius:9px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center}
+.hint{color:#9aa5b4;font-size:18px}
+.bar{position:absolute;bottom:34px;left:44px;right:44px;display:flex;justify-content:space-between;color:#c4ccd6;font-size:18px}
+.bar div{display:flex;gap:26px;align-items:center}
+.org{position:absolute;top:40px;left:44px;color:#c9d1dc;font-size:20px;font-weight:600;letter-spacing:.5px}
+</style></head><body>
+<div class="wall"></div><div class="grain"></div>
+<div class="org">Tumblewright</div>
+<div class="clock"><div class="t">6:12 PM</div><div class="d">Thursday, September 24</div></div>
+<div class="card">
+ <div class="av">KH</div>
+ <div class="name">Kate Horvath</div>
+ <div class="user">k.horvath</div>
+ <div class="pw"><span>Password</span><b><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></b></div>
+ <div class="hint">This computer is locked</div>
+</div>
+<div class="bar"><div><span>TWR-WS-0417</span></div>
+<div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c4ccd6" stroke-width="2"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></svg><span>EN</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#c4ccd6" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5"/></svg></div></div>
+</body></html>

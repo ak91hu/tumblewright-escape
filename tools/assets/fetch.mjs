@@ -1,0 +1,39 @@
+// Puts the baked assets in place under hashed names and writes their addresses for the web build.
+// Files listed in assets.lock.json come from the release and are checked against size and SHA-256. A file that is not
+// released yet is baked on this machine once and kept in assets-cache/.
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const root = new URL('../../', import.meta.url), at = (p) => fileURLToPath(new URL(p, root));
+const lock = JSON.parse(readFileSync(at('assets.lock.json'), 'utf8')), cache = at('assets-cache/'), out = at('apps/web/public/baked/');
+const sha = (b) => createHash('sha256').update(b).digest('hex'), names = {}, STAGES = ['office', 'stairs', 'street'];
+mkdirSync(cache, { recursive: true });
+mkdirSync(out, { recursive: true });
+const place = (name, file, hash) => { names[name] = name.replace(/(\.[^.]+)$/, `.${hash.slice(0, 10)}$1`); copyFileSync(file, out + names[name]); };
+
+for (const f of lock.files) {
+  const file = `${cache}${f.sha256.slice(0, 16)}-${f.name}`;
+  if (!existsSync(file) || sha(readFileSync(file)) !== f.sha256) {
+    const url = `https://github.com/${lock.repository}/releases/download/${f.tag}/${f.name}`, r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    const b = Buffer.from(await r.arrayBuffer());
+    if (b.length !== f.size || sha(b) !== f.sha256) throw new Error(`${f.name} does not match assets.lock.json`);
+    writeFileSync(file, b);
+  }
+  place(f.name, file, f.sha256);
+}
+for (const stage of STAGES) {
+  const name = `${stage}.probes.bin`;
+  if (names[name]) continue;
+  if (!existsSync(cache + name)) { console.log(`${name} is not released yet; baking it here.`); execFileSync(process.execPath, [at('tools/bake.mjs'), stage, process.env.BAKE_RAYS ?? '256'], { stdio: 'inherit' }); }
+  place(name, cache + name, sha(readFileSync(cache + name)));
+}
+// The models are written in seconds and follow every change of the generator, so a local copy is never reused.
+const missing = [...STAGES, 'desk'].filter((stage) => !names[`${stage}.glb`]);
+if (missing.length) execFileSync(process.execPath, [at('tools/assets/models.mjs'), ...missing], { stdio: 'inherit' });
+for (const stage of missing) place(`${stage}.glb`, `${cache}${stage}.glb`, sha(readFileSync(`${cache}${stage}.glb`)));
+for (const f of readdirSync(out)) if (!Object.values(names).includes(f)) rmSync(out + f);
+writeFileSync(at('apps/web/src/engine/baked.gen.json'), `${JSON.stringify(names, null, 2)}\n`);
+console.log(`${Object.keys(names).length} assets in place`);
