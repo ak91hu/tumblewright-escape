@@ -18,6 +18,8 @@ jobs:
       - run: pnpm assets
       - run: pnpm build:e2e
       - run: pnpm exec playwright-core install --with-deps chromium
+      # The size of the hosted API: half a processor and 512 MB.
+      - run: node tools/qa/load.mjs --players=20 --wrap="sudo -E systemd-run --quiet --scope -p CPUQuota=50% -p MemoryMax=512M -p MemorySwapMax=0"
       - run: pnpm test:pages
         env: { E2E_HEADLESS: "1" }
       - run: pnpm e2e

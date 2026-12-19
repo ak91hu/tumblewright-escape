@@ -31,7 +31,7 @@ const gzipOwn = own.reduce((n, f) => n + gzipSync(readFileSync(dist + f)).length
 
 const rows = [
   ['application core', sum(core), 1.2 * MB],
-  ['prologue', stage('stairs'), 10 * MB],
+  ['prologue', stage('stairs') + weigh('burst'), 10 * MB],
   ['room 1 (with the physics engine)', stage('office') + weigh('leaves') + rapier, 18 * MB],
   ['room 2', weigh('key'), 11 * MB],
   ['exit', stage('street'), 12 * MB],

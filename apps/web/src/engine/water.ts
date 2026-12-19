@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { abs, attribute, cameraPosition, dot, exp, float, Fn, length, max, mix, normalize, positionGeometry, positionWorld, pow, reflector, sin, smoothstep, time, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl';
-import { DEBRIS, FIRE_DOOR, FLOOD, buildDebris, rng, toWorld, WATER_Z, WELL, type V3 } from '@tumblewright/scene';
+import { abs, attribute, cameraPosition, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflector, sin, smoothstep, texture, time, transformNormalToView, uniform, varying, vec2, vec3 } from 'three/tsl';
+import { BURST, DEBRIS, FIRE_DOOR, FLOOD, buildDebris, rng, toWorld, WATER_Z, WELL, type V3 } from '@tumblewright/scene';
 import { lit, noise, ripples, rooms, skies, type Room } from './materials';
 import { PLACES } from './materials';
 import { part } from './parts';
@@ -118,33 +118,40 @@ export class StairWater {
 }
 
 /**
- * The surge over the office floor. The shape of the tongue, its rim and the foam are functions of time in the
- * shader (flood.py, h_office and f_office), so nothing has to be downloaded.
+ * The surge over the office floor. The body of the water moves by a vertex animation texture (tools/assets/burst.mjs); its
+ * rim and the foam at the front are functions of time.
  */
 export class Surge {
   mesh: THREE.Mesh;
   spray: THREE.InstancedMesh;
   #t = uniform(0);
   #sink = uniform(0);
-  constructor() {
-    const size = [15, 12] as const, geometry = new THREE.PlaneGeometry(size[0], size[1], 190, 170).rotateX(-Math.PI / 2).translate(FIRE_DOOR.x, 0, -(FIRE_DOOR.y - 0.2 + size[1] / 2));
+  constructor(animation: THREE.Texture) {
+    const { columns, rows, points: [w, h], size, seconds, height, slope } = BURST, last = columns * rows - 1;
+    const geometry = new THREE.PlaneGeometry(size[0], size[1], 190, 170).rotateX(-Math.PI / 2).translate(FIRE_DOOR.x, 0, -(FIRE_DOOR.y - 0.2 + size[1] / 2));
     const m: N = new THREE.MeshStandardNodeMaterial({ transparent: true }), p: N = vec2(positionGeometry.x.sub(FIRE_DOOR.x), positionGeometry.z.negate().sub(FIRE_DOOR.y - 0.2));
-    const shape = Fn(([q]: N[]) => {
-      const t: N = this.#t, front: N = t.mul(3.4).sub(t.mul(t).mul(0.32)).add(sin(q.x.mul(2.3).add(1)).mul(0.3)).add(sin(q.x.mul(5.1).add(t.mul(2))).mul(0.15)).toVar();
-      const y: N = max(q.y, 0), wide: N = mix(0.495, y.mul(0.95).add(0.4), smoothstep(0.15, 0.3, y)).toVar(), u: N = abs(q.x).div(wide).toVar(), d: N = front.sub(q.y).toVar();
-      const inside: N = smoothstep(0, 0.12, d).mul(smoothstep(0, 0.1, u.oneMinus())).toVar();
-      const core: N = exp(y.div(-0.5)).mul(0.36).add(0.03), chop: N = sin(q.x.mul(6).add(t.mul(5))).mul(sin(q.y.mul(4.6).sub(t.mul(9)))).mul(0.014).add(noise(vec2(q.x.mul(0.2), q.y.mul(0.13).sub(t.mul(0.28)))).r.sub(0.5).mul(0.07)).add(noise(vec2(q.x.mul(0.16), q.y.mul(0.1).sub(t.mul(0.2)))).g.sub(0.5).mul(0.016));
-      const rim: N = exp(d.sub(0.12).div(0.1).mul(d.sub(0.12).div(0.1)).negate()).mul(0.045);
-      const h: N = core.mul(pow(max(0, u.min(1).pow(4).oneMinus()), 0.6)).add(chop).add(rim).mul(inside).mul(this.#sink.oneMinus());
-      return vec3(h, inside, d);
-    });
-    const s: N = shape(p);
-    m.positionNode = vec3(positionGeometry.x, s.x.max(0).add(0.004), positionGeometry.z);
-    const at: N = varying(p), e = 0.03, c: N = shape(at).toVar(), hx: N = shape(at.add(vec2(e, 0))).x, hy: N = shape(at.add(vec2(0, e))).x;
-    m.normalNode = transformNormalToView(normalize(vec3(c.x.sub(hx).div(e), 1, hy.sub(c.x).div(e))));
-    const flow: N = noise(vec2(at.x.mul(0.8), at.y.mul(0.28).sub(this.#t.mul(0.7)))).toVar(), edge: N = exp(c.z.sub(0.1).div(0.22).mul(c.z.sub(0.1).div(0.22)).negate());
+    /** Height and slopes of the body, blended between two frames. */
+    const body = (q: N): N => {
+      const half: N = vec2(0.5 / w, 0.5 / h), at: N = vec2(q.x.div(size[0]).add(0.5), q.y.div(size[1])).clamp(half, half.oneMinus()).toVar(), frame: N = this.#t.div(seconds).clamp(0, 1).mul(last).toVar(), k: N = floor(frame).toVar();
+      const look = (n: N): N => (texture(animation, vec2(n.mod(columns), floor(n.div(columns))).add(at).div(vec2(columns, rows))) as N).level(0);
+      const v: N = mix(look(k), look(min(k.add(1), float(last))), fract(frame));
+      return vec3(v.x.mul(height[1] - height[0]).add(height[0]), v.yz.sub(0.5).mul(2 * slope));
+    };
+    /** Whether a point is under water, its distance to the front, and the rim there. */
+    const shape = (q: N): N => {
+      const t: N = this.#t, front: N = t.mul(3.4).sub(t.mul(t).mul(0.32)).add(sin(q.x.mul(2.3).add(1)).mul(0.3)).add(sin(q.x.mul(5.1).add(t.mul(2))).mul(0.15));
+      const y: N = max(q.y, 0), wide: N = mix(0.495, y.mul(0.95).add(0.4), smoothstep(0.15, 0.3, y)), d: N = front.sub(q.y).toVar(), r: N = d.sub(0.12).div(0.1).toVar();
+      return vec3(smoothstep(0, 0.12, d).mul(smoothstep(0, 0.1, abs(q.x).div(wide).oneMinus())), d, exp(r.mul(r).negate()).mul(0.045));
+    };
+    const s: N = shape(p).toVar();
+    m.positionNode = vec3(positionGeometry.x, body(p).x.add(s.z).mul(s.x).mul(this.#sink.oneMinus()).max(0).add(0.004), positionGeometry.z);
+    const at: N = varying(p), c: N = shape(at).toVar(), tilt: N = body(at).toVar();
+    // The rim rises towards the front: its slope follows from its formula.
+    const rise: N = tilt.z.add(c.z.mul(c.y.sub(0.12)).mul(200));
+    m.normalNode = transformNormalToView(normalize(vec3(tilt.y.negate(), 1, rise)));
+    const flow: N = noise(vec2(at.x.mul(0.8), at.y.mul(0.28).sub(this.#t.mul(0.7)))).toVar(), edge: N = exp(c.y.sub(0.1).div(0.22).mul(c.y.sub(0.1).div(0.22)).negate());
     silt(m, edge.mul(0.95).add(smoothstep(0.62, 0.9, flow.g).mul(0.5)).add(exp(at.y.sub(0.5).div(0.6).mul(at.y.sub(0.5).div(0.6)).negate()).mul(0.14)), [0.075, 0.064, 0.038]);
-    m.opacityNode = c.y.mul(this.#sink.oneMinus());
+    m.opacityNode = c.x.mul(this.#sink.oneMinus());
     this.mesh = new THREE.Mesh(geometry, lit(m, rooms.office));
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;

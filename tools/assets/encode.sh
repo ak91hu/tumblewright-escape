@@ -13,6 +13,8 @@ for f in "$@"; do
     # Cut-out leaves: compressed finely, because the edge of the picture decides about the shape.
     leafcolor)  options=(-uastc -uastc_level 2 -uastc_rdo_l 1.5 -srgb -mipmap -y_flip -ktx2_zstandard_level 18) ;;
     leafnormal) options=(-uastc -uastc_level 2 -uastc_rdo_l 1.5 -linear -mipmap -renorm -y_flip -ktx2_zstandard_level 18) ;;
+    # Heights and slopes: no smaller versions, little loss.
+    vat)    options=(-uastc -uastc_level 3 -uastc_rdo_l 0.4 -linear -ktx2_zstandard_level 18) ;;
     light)  options=(-hdr_4x4 -uastc_level 3 -y_flip -ktx2_zstandard_level 18) ;;
     *) echo "Unknown kind: $kind"; exit 1 ;;
   esac

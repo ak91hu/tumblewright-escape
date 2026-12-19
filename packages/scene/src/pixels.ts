@@ -90,3 +90,6 @@ export function surfacePixels(s: Surface) {
   }
   return { color, normal, orm };
 }
+
+/** Layout of the texture that moves the flood through the fire door: frames side by side, each a grid over the floor in metres. */
+export const BURST = { columns: 10, rows: 9, points: [120, 96], size: [15, 12], seconds: 5, /** Range of the heights. */ height: [-0.06, 0.46], /** Steepest slope. */ slope: 1.5 } as const;

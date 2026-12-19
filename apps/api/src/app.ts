@@ -124,7 +124,7 @@ export async function buildApp({ config, kv, archive, llm, clock = Date.now }: {
 
   // ------------------------------------------------------------------ pairing
   app.post('/v1/pair', async (req) => {
-    await limit(req, 'pair', 30, 600);
+    await limit(req, 'pair', 80, 600);
     return change(req, async (s) => {
       const code = Array.from({ length: 6 }, () => PAIR_ALPHABET[randomInt(PAIR_ALPHABET.length)]).join('');
       await kv.set(`p:${code}`, s.id, LIMITS.pairMinutes * 60);
@@ -135,7 +135,7 @@ export async function buildApp({ config, kv, archive, llm, clock = Date.now }: {
   app.post<{ Body: { code: string } }>('/v1/pair/claim', {
     schema: { body: { type: 'object', required: ['code'], properties: { code: { type: 'string', maxLength: 16 } } } },
   }, async (req, reply) => {
-    await limit(req, 'claim', 10, 600);
+    await limit(req, 'claim', 40, 600);
     const sid = await kv.take(`p:${req.body.code.toUpperCase().replace(/[^A-Z0-9]/g, '')}`);
     const s = sid ? await load(sid) : undefined;
     if (!s) throw new ApiError(404, 'bad-code', 'This pairing code is not valid any more.');
@@ -189,7 +189,7 @@ export async function buildApp({ config, kv, archive, llm, clock = Date.now }: {
   app.post<{ Body: { text: string } }>('/v1/helpdesk', {
     schema: { body: { type: 'object', required: ['text'], properties: { text: { type: 'string', minLength: 1, maxLength: LIMITS.messageLength } } } },
   }, async (req, reply) => {
-    await limit(req, 'llm', 60, 60);
+    await limit(req, 'llm', 300, 60);
     await limitSession(req, 'llm', LIMITS.llmPerMinute, 60);
     const text = req.body.text.trim();
     if (!text) throw new ApiError(400, 'empty', 'Please write a message.');
@@ -252,7 +252,7 @@ export async function buildApp({ config, kv, archive, llm, clock = Date.now }: {
       },
     },
   }, async (req, reply) => {
-    await limit(req, 'llm', 60, 60);
+    await limit(req, 'llm', 300, 60);
     await limitSession(req, 'llm', LIMITS.llmPerMinute, 60);
     const { to, subject, body } = req.body;
     if (OFFENSIVE.test(`${subject} ${body}`)) throw new ApiError(400, 'moderated', 'Please keep the conversation respectful.');
@@ -344,7 +344,8 @@ export async function buildApp({ config, kv, archive, llm, clock = Date.now }: {
   app.post<{ Body: { code: string } }>('/v1/robot/submit', {
     schema: { body: { type: 'object', required: ['code'], properties: { code: { type: 'string', minLength: 1 } } } },
   }, async (req) => {
-    await limit(req, 'submit', 20, 60);
+    await limit(req, 'submit', 120, 60);
+    await limitSession(req, 'submit', 20, 60);
     const { code } = req.body;
     if (Buffer.byteLength(code) > MAX_CODE_BYTES) throw new ApiError(413, 'too-long', 'The code is longer than 20 KB.');
     return change(req, async (s) => {

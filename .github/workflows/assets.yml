@@ -101,7 +101,8 @@ jobs:
       - run: |
           chmod +x bin/basisu
           node tools/assets/textures.mjs pictures
-          for kind in color normal orm; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/*."$kind".png; done
+          node tools/assets/burst.mjs pictures
+          for kind in color normal orm vat; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/*."$kind".png; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: baked-textures, path: "out/*", retention-days: 7 }
   pictures:

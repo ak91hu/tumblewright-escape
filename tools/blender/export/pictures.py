@@ -92,23 +92,29 @@ def branch(a, b, thick):
     mesh("stick", c, [(k, (k + 1) % ring, ring + (k + 1) % ring, ring + k) for k in range(ring)], bark)
 
 
-# One unit is a quarter of the picture. A disc of leaves leaves room at the edge, so that nothing is cut off.
+# One unit is a quarter of the picture. Nothing may cross its edge: the neighbour is another card.
+REACH = 0.34
 for quarter in range(4):
     middle = Vector((quarter % 2 - 0.5, quarter // 2 - 0.5, 0))
-    for arm in range(7):
-        heading = arm / 7 * math.tau + r.uniform(-0.25, 0.25)
-        at, step = middle.copy(), 0.052
-        for k in range(8):
-            heading += r.uniform(-0.28, 0.28)
+    for arm in range(9):
+        # Twigs start beside each other, not in one point, and bend.
+        heading, turn = arm / 9 * math.tau + r.uniform(-0.5, 0.5), r.uniform(-0.3, 0.3)
+        at, step = middle + Vector((r.uniform(-0.16, 0.16), r.uniform(-0.16, 0.16), r.uniform(-0.05, 0.05))), 0.05
+        for k in range(7):
+            heading += turn + r.uniform(-0.2, 0.2)
             to = at + Vector((-math.sin(heading) * step, math.cos(heading) * step, r.uniform(-0.01, 0.028)))
             branch(at, to, 0.0055 * (1 - k / 11))
             at = to
-            if (at - middle).length > 0.37:
+            if (at - middle).length > REACH - 0.03:
                 break
             if k:
                 for side in (-1, 1):
                     add_leaf(at, heading + side * r.uniform(0.6, 1.25), r.uniform(0.085, 0.135), r.uniform(-0.15, 0.55), r.uniform(-0.6, 0.6))
         add_leaf(at, heading, r.uniform(0.09, 0.12), r.uniform(0, 0.4), r.uniform(-0.4, 0.4))
+    # Leaves of the twigs behind close most of the gaps.
+    for _ in range(46):
+        a, d = r.uniform(0, math.tau), REACH * math.sqrt(r.random())
+        add_leaf(middle + Vector((math.cos(a) * d, math.sin(a) * d, r.uniform(-0.25, -0.08))), r.uniform(0, math.tau), r.uniform(0.085, 0.13), r.uniform(-0.3, 0.5), r.uniform(-0.7, 0.7))
 leaves = mesh("leaves", co, faces, leaf)
 leaves.data.attributes.new("tone", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.array(tone, np.float32).ravel())
 cam = bpy.data.cameras.new("top"); cam.type, cam.ortho_scale = "ORTHO", 2
@@ -148,7 +154,7 @@ for d in json.load(open(os.path.join(src, "scene.json")))["meshes"]:
     co = np.fromfile(os.path.join(src, d["name"] + ".position"), np.float32).reshape(-1, 3)
     ix = np.fromfile(os.path.join(src, d["name"] + ".index"), np.uint32).reshape(-1, 3)
     ob = mesh(d["name"], co.tolist(), ix.tolist(), m, smooth=False)
-    ob.rotation_euler = (math.radians(58), math.radians(14), math.radians(52))
+    ob.rotation_euler = (math.radians(90), math.radians(58), math.radians(22))
 cam = bpy.data.cameras.new("eye"); cam.lens, cam.clip_start = 85, 0.01
 eye = bpy.data.objects.new("eye", cam); eye.location, eye.rotation_euler = (0, -0.42, 0), (math.pi / 2, 0, 0)
 s.collection.objects.link(eye); s.camera = eye
@@ -157,5 +163,5 @@ for at, size, power, color in (((0.3, -0.35, 0.4), 0.25, 3.2, (1, 0.93, 0.82)), 
     ob = bpy.data.objects.new("area", light); ob.location = at
     ob.rotation_euler = (-Vector(at)).to_track_quat("-Z", "Y").to_euler(); s.collection.objects.link(ob)
 background = s.world.node_tree.nodes.get("Background") or s.world.node_tree.nodes.new("ShaderNodeBackground")
-background.inputs["Color"].default_value = (0.05, 0.06, 0.07, 1)
+background.inputs["Color"].default_value = (0.5, 0.52, 0.56, 1)
 shoot(s, "key")

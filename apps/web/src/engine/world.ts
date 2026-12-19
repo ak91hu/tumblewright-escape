@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
-import { loadLightmap, loadPanorama, loadSurfaces, prepareTextures } from './ktx';
+import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures } from './ktx';
 import { loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
 import { loadModel, SMALL, type Detail } from './models';
 import { part, signs } from './parts';
@@ -98,9 +98,13 @@ export class World {
     if (name === 'office') for (const o of root.children) if (o instanceof Picture) o.layers.set(SMALL);
     if (name === 'office') {
       this.targetChair = part(buildTargetChair, place);
-      this.surge = new Surge();
-      this.surge.update(99);
-      root.add(this.targetChair, this.surge.mesh, this.surge.spray);
+      root.add(this.targetChair);
+      // The workstation page never sees the flood.
+      if (file === 'office') {
+        this.surge = new Surge(await loadBurst());
+        this.surge.update(99);
+        root.add(this.surge.mesh, this.surge.spray);
+      }
       loaded.doors = { meeting: meetingDoor(place) };
     }
     if (name === 'stairs') {

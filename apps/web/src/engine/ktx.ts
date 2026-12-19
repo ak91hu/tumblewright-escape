@@ -45,6 +45,8 @@ export function surfaceTextures(name: MaterialName): SurfaceTextures {
   return t;
 }
 
+/** The moving flood, see BURST. */
+export const loadBurst = () => load('burst.vat.ktx2');
 export const loadLightmap = (stage: StageName): Promise<THREE.Texture> => load(`${stage}.light.ktx2`);
 /** The stage as seen from the middle of the room, for reflections. */
 export async function loadPanorama(stage: StageName): Promise<THREE.Texture> {
