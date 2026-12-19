@@ -1,7 +1,5 @@
 import * as THREE from 'three/webgpu';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
-import transcoderScript from 'three/addons/libs/basis/basis_transcoder.js?url';
-import transcoderWasm from 'three/addons/libs/basis/basis_transcoder.wasm?url';
 import { PATTERNED, surface, type MaterialName, type StageName } from '@tumblewright/scene';
 import { bakedUrl } from './baked';
 
@@ -10,7 +8,7 @@ let loader: KTX2Loader;
 export function prepareTextures(renderer: THREE.WebGPURenderer) {
   if (loader) return;
   const manager = new THREE.LoadingManager();
-  manager.setURLModifier((url) => (url.endsWith('basis_transcoder.js') ? transcoderScript : url.endsWith('basis_transcoder.wasm') ? transcoderWasm : url));
+  manager.setURLModifier((url) => (url.startsWith('basis_transcoder') ? bakedUrl(url) : url));
   loader = new KTX2Loader(manager).setWorkerLimit(2).detectSupport(renderer);
 }
 /** The page with one fixed view loads smaller pictures of the office. */

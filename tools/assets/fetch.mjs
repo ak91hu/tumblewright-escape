@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import * as transcoder from './transcoder.mjs';
 import { PATTERNED } from '../../packages/scene/src/index.ts';
 
 const root = new URL('../../', import.meta.url), at = (p) => fileURLToPath(new URL(p, root));
@@ -41,6 +42,10 @@ for (const name of ['key.avif', 'burst.vat.ktx2', 'leaves.leafcolor.ktx2', 'leav
   if (names[name]) continue;
   if (!existsSync(cache + name)) throw new Error(`${name} is neither in assets.lock.json nor in assets-cache/. The workflow "assets" makes it.`);
   place(name, cache + name, sha(readFileSync(cache + name)));
+}
+for (const [name, data] of [['basis_transcoder.js', transcoder.script()], ['basis_transcoder.wasm', transcoder.wasm()]]) {
+  writeFileSync(cache + name, data);
+  place(name, cache + name, sha(data));
 }
 for (const f of readdirSync(out)) if (!Object.values(names).includes(f)) rmSync(out + f);
 writeFileSync(at('apps/web/src/engine/baked.gen.json'), `${JSON.stringify(names, null, 2)}\n`);
