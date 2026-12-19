@@ -19,20 +19,18 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 9 | Kijárat | viharos utca, végképernyő, betöltési szünet nélkül |
 | 10 | Zárás | elfogadási kritériumok ellenőrizve, QA-kör lefutott |
 
-## Állapot (2026-12-18)
+## Állapot (2026-12-19)
 | # | Állapot |
 |---|---|
-| 0, 2, 4, 5, 6, 7–8, 9 | kész; a végigjátszás automatikus tesztje a kezdőképernyőtől a végképernyőig fut |
-| 1 | a workflow-k megvannak, de még egyszer sem futottak: a repó nincs publikálva |
-| 3 | részben: a GLB + Meshopt + LOD lánc kész és a játék azt tölti be; a fénypróbák helyben sülnek. Hiányzik: KTX2, Cycles-lightmap, az első Release |
+| 0–9 | kész; a CI, a végigjátszás, a lapteszt és a terheléses teszt a futtatókon zöld |
 | 10 | részben: lásd `qa/ACCEPTANCE.md` |
 
-Hiányzik még: Cycles-referenciarenderek, kalibrálás valódi LLM-mel, telepítés a Renderre, mérés a célhardvereken, terheléses teszt, vakteszt, emberi légzéshang.
+Hiányzik még: kalibrálás valódi LLM-mel (kulcs kell), telepítés a Renderre, mérés a célhardvereken, vakteszt, emberi légzéshang.
 
 ## Kockázatok
 - **Gyenge helyi gép** (UHD 620, 6 GB RAM, 2 GB szabad lemez): a Standard és High célok itt nem igazolhatók. Ezt minden jelentés kimondja.
 - **WebGPU-érettség:** a three verziója rögzítve, minden shader egy TSL-forrásból készül, mindkét ágat fotózzuk.
-- **Nehézség valódi LLM-mel:** kulcs és modell nélkül csak a szabályalapú mock kalibrált.
+- **Nehézség valódi LLM-mel:** kulcs nélkül csak a szabályalapú mock kalibrált.
 
 ## Nyitott kérdések
 A `QUESTIONS.md` sorolja fel őket, mindegyikhez az ideiglenes döntéssel.

@@ -27,7 +27,7 @@ Súlyosság: **A** blokkoló · **B** látható · **C** apróság.
 | 14 | B | lépcsőház | mennyezeti panelek lógtak az aknába, a peremen átvilágított az ég | javítva |
 | 15 | B | cetlik a játékban | a kézírás betűtípusa nem töltődött be | javítva |
 | 16 | B | 07 végképernyő | kétsoros gombok | javítva |
-| 17 | B | 01 iroda | a lombkártyák közelről nagyok és lapszerűek | nyitott |
+| 17 | B | 01 iroda | a lombkártyák közelről nagyok és lapszerűek | javítva: Cycles-szel renderelt ágak, saját normáltérképpel |
 | 18 | B | 07 utca | a homlokzat repedt tábláin nem látszik a mögöttes kiégett szint | javítva: a repedt táblák lyukasak |
 | 19 | C | 01 iroda | az asztali tárgyak közül a fejhallgató elnagyolt | nyitott |
 
@@ -41,3 +41,14 @@ Súlyosság: **A** blokkoló · **B** látható · **C** apróság.
 | 24 | B | 05 kijelző | a kódkerítés eltávolításáról szóló üzenet azonnal eltűnt | javítva |
 | 25 | B | előtér | nagyon sötét, a bútorok alig látszanak | javítva: a kép bent világosodik, kifelé visszaáll |
 | 26 | B | iroda, nyomtató | a nyomtató és a polcok dobozszerűek | javítva |
+
+## 4. kör – sütött fény és KTX2 (a futtatón készült képekkel)
+| # | Súly | Hely | Hiba | Állapot |
+|---|---|---|---|---|
+| 27 | A | minden nézet | a KTX2-dekódoló szövegből épített függvényt, amit a CSP tilt | javítva, a szabály lazítása nélkül |
+| 28 | A | sütés | üres fény, majd sRGB-görbével mentett fényadat | javítva, a sütő visszaolvassa és ellenőrzi a fájlt |
+| 29 | B | 01 iroda | foltos mennyezet, eltűnt raszter az ETC1S kerekítése miatt | javítva: a textúrák a teljes értéktartományt használják |
+| 30 | B | P1 | a vízből hiányzott az EXIT-tábla tükörképe | javítva |
+| 31 | B | 07 utca | telített vörös fal a tűz fényében | javítva |
+| 32 | C | 01 iroda | Lite-on recés fénycsík az asztallapon az árnyék szélén | nyitott |
+| 33 | C | 07 utca | a fák koronája ritkább és sötétebb, mint a referencián | nyitott |

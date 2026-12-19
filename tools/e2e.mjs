@@ -298,7 +298,7 @@ await until('lobby', () => window.game.get().place === 'lobby' && !window.game.g
 await stand('street', [-4.6, 0.5], [-1, -5, 1.3]);
 await frames(6);
 await shot('lobby');
-console.log(`dark at the door: ${JSON.stringify(await page.evaluate(() => { const at = (n) => performance.getEntriesByName(`tw:${n}`).at(-1)?.startTime ?? NaN, t = at('travel'); return { loaded: Math.round(at('travel-loaded') - t), lit: Math.round(at('travel-lit') - t), done: Math.round(at('travel-done') - t), prepared: Math.round(at('warm-done') - at('warm')) }; }))} ms`);
+console.log(`dark at the door: ${JSON.stringify(await page.evaluate(() => { const at = (n) => performance.getEntriesByName(`tw:${n}`).at(-1)?.startTime ?? NaN, t = at('travel'); return { loaded: Math.round(at('travel-loaded') - t), done: Math.round(at('travel-done') - t), prepared: Math.round(at('warm-done') - at('warm')) }; }))} ms`);
 await stand('street', [-2.6, -3.8], [-1.2, -4, 1.2]);
 await use('Unlock the door');
 await until('the entrance opens', () => window.director.world.current.doors.entrance.open === 1);

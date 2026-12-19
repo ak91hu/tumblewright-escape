@@ -8,7 +8,7 @@ A helyszíneket a `packages/scene` generátorai építik, a Blender-szkriptek m�
 - **Szintek a generátorból:** a távoli szint letörés nélküli és kevesebb szeletű, nem utólag egyszerűsített háló. Így hibátlanok a normálok, és minden szint ugyanazokból a darabokból áll (egységteszt őrzi).
 - **Váltás:** a játék kamerájának távolsága dönt, 12% hiszterézissel. A three saját `LOD`-ja az árnyék kamerájára is váltana.
 - **Láthatóság:** a csukott tűzajtó mögött az iroda apró tárgyai nem rajzolódnak, a víztükörben csak a nagy felületek jelennek meg.
-- **`desk.glb`:** az önálló `/prompt-injection/` oldal egy székből látszó, 1,2 MB-os irodát kap.
+- **`desk.glb`:** az önálló `/prompt-injection/` és `/robot/` oldal egy helyről látszó, 1,2 MB-os irodát kap (`desk.glb`, `robot.glb`).
 - **Mérve:** a letöltés 4,4 → 18,0 MB, a Standard háromszögszáma az irodában 395 → 164 ezer, a hívásoké 263 → 243. Lite-on az utca WebGL2-n 30 / 14 → 38 / 28 fps. A kódból való felépítés eddig is csak 0,01–0,3 mp volt, tehát a GLB önmagában nem gyorsít; a szintek és a darabolás igen.
 - **Második UV:** a nagy felületek térképét a `tools/assets/lightmap.mjs` teríti ki. Egy térkép síkvetület, ezért a három részletességi szint ugyanazt használja, és a sütés bemenete is ugyanebből jön.
 - **Eltérés:** a GLB-t nem a Blender exportálja, hanem ugyanaz a generátor, amelyik a Cycles bemenetét is adja.
@@ -76,5 +76,5 @@ A felhasználó kérése: sütés, renderelés, kódolás és a jelenetképek is
 | 05 `/robot/` | a flipchart és a székek kisebbek, a cellájukon belül maradnak | a spec szerint egy tárgy sem érhet a szomszéd cellába |
 | 01 iroda | a szoba 36 × 15,4 m, több zónával | a Blender-jelenet csak a kamera előtti részt építi meg |
 | 06 Case file | „Continue on your laptop” a „phone” helyett | a spec kizárja az érintőképernyős vezérlést, a párosítást a laptophoz írja |
-| 08 beállítások | a presetek mellett fps-cél áll, nem letöltési méret | a letöltés minden preseten azonos, kb. 18 MB; a 28/52/86 MB valótlan volna |
+| 08 beállítások | a presetek mellett fps-cél áll, nem letöltési méret | a letöltés minden preseten azonos, kb. 24 MB; a 28/52/86 MB valótlan volna |
 | 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | feladatonként három tipp van, összesen 15 |
