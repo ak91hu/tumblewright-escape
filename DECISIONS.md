@@ -58,7 +58,7 @@ Mérve ezen a gépen, 1080p-n, az utcán (a legdrágább nézet): WebGPU 24 → 
 
 ## ADR-014 – Ellenfél és tárhely
 - **Ellenfél:** a felhasználó döntése szerint a `gpt-6-luna` modell az opencode átjárón át, a Responses protokollal, külön SDK nélkül. `store: false`, 3 próbálkozás, 60 mp-es határ. A nehézség ezzel a modellel **még nincs kalibrálva**: kulcs kell hozzá (`pnpm --filter @tumblewright/api calibrate`).
-- **Aldomain:** a két `onrender.com` cím a böngészőnek két idegen oldal, a munkamenet sütije nem működne köztük. Ezért a statikus oldal átírási szabálya továbbítja a `/v1/*` kéréseket, és a böngésző egyetlen eredetet lát. Az első telepítéskor ellenőrizni kell, hogy a válaszok ezen az úton is folyamatosan érkeznek-e.
+- **Aldomain (elavult, lásd ADR-017):** a két `onrender.com` cím a böngészőnek két idegen oldal, a munkamenet sütije nem működne köztük. Ezért a statikus oldal átírási szabálya továbbítja a `/v1/*` kéréseket, és a böngésző egyetlen eredetet lát. Az első telepítéskor ellenőrizni kell, hogy a válaszok ezen az úton is folyamatosan érkeznek-e.
 
 ## ADR-015 – KTX2-textúrák
 - **Mintás felületek** (szőnyeg, fa, szövet, burkolat…): szín és AO/érdesség/fém ETC1S, normál UASTC. Csempézhetők, ezért nem kerülnek közös atlaszba.
@@ -70,6 +70,21 @@ Mérve ezen a gépen, 1080p-n, az utcán (a legdrágább nézet): WebGPU 24 → 
 ## ADR-016 – Nagy munka csak GitHub Actionsön
 A felhasználó kérése: sütés, renderelés, kódolás és a jelenetképek is a futtatón készülnek (`assets`, `renders`, `shots`). A futtatóban nincs videokártya: a képek szoftveres rajzolással készülnek, a sebességről semmit nem mondanak.
 
+## ADR-017 – Minden ingyenes tárhelyen
+A felhasználó döntése (2026-12-19): „mindenből ingyenes megoldás”, `pages.dev`, ha az jobb. Jobb: a Render ingyenes szervere 15 perc után elalszik és kb. egy perc alatt ébred, havi 5 GB forgalma kb. 200 játékra elég, ingyenes adatbázisa 30 nap után lejár. A Cloudflare Pages statikus forgalma korlátlan, függvénye nem alszik el.
+- **Korlátok naponta:** 100 000 API-kérés, 100 000 adatbázis-írás. Egy játékos óránként kb. 900 kérést küld, tehát napi kb. 110 játékóra fér bele.
+- **Robotkód:** az ingyenes csomag kérésenként 10 ms processzoridőt ad, egy végtelen ciklus ennek többszöröse. Ezért a kódot a **játékos böngészője** futtatja a négy rejtett pályán, a szerver pedig minden lépést újra végigjár a saját pályáin, és csak a lehetséges útvonalat fogadja el. A pályákat csak a kód beküldése után adja ki, próbálkozásonként újakat.
+- **Amit ez felad a specből:** aki a böngészőjét módosítja, kézzel összerakott útvonalat is beküldhet a kiadott pályákra. Ranglista nincs, ezért csak magát csapja be. A kulcs állapotmódosítással továbbra sem szerezhető meg.
+- **Munkamenet:** SQLite-sor verziószámmal; ha két fül egyszerre ír, a lassabb újra lefut a friss állapoton.
+- **Próba:** a végigjátszás, a lapteszt és a terheléses teszt a futtatón a tárhely saját futtatókörnyezetében megy. A 10 ms-os korlátot az nem tartatja be, ezt csak az éles oldal igazolhatja.
+- **Kulcs:** a brief a kulcsot csak a Renderen engedte. A felhasználó a GitHubot kérte, ezért védett környezeti titok (`production`, csak a `main` ágról), és a telepítés a tárhely titkai közé másolja.
+
+## ADR-018 – A titok egy furcsa nap, nyomkártyák, 5 segítség
+A felhasználó kérése (2026-12-19).
+- **Titok:** a PIN egy mókás számítástechnikai esemény dátuma (NNHHÉÉ), munkamenetenként 16 közül sorsolva (`facts.ts`). Megfejtés után a kártyán, a botnál és a Case file-ban is látszik a történet. **Ára:** a hatjegyű véletlen szám helyett 16 lehetőség van; aki a repót olvassa, végigpróbálhatja. A spoilert a brief elfogadja, az ajtóhoz pedig vendégkártya is kell.
+- **Ismertető és nyomkártyák:** külön ablak a gépen, belépés után magától megnyílik. A hat kártya ingyenes.
+- **Segítségek:** az 1. szobában összesen öt, bármikor nyitható: 1 a jelszóhoz, 2 a bothoz, 2 a levélhez; mindegyik +2 perc. A spec időzített, feladatonkénti három tippje csak a robotnál maradt. A tárgyaló ajtajához nincs külön segítség, azt a célok listája vezeti.
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|
@@ -77,4 +92,4 @@ A felhasználó kérése: sütés, renderelés, kódolás és a jelenetképek is
 | 01 iroda | a szoba 36 × 15,4 m, több zónával | a Blender-jelenet csak a kamera előtti részt építi meg |
 | 06 Case file | „Continue on your laptop” a „phone” helyett | a spec kizárja az érintőképernyős vezérlést, a párosítást a laptophoz írja |
 | 08 beállítások | a presetek mellett fps-cél áll, nem letöltési méret | a letöltés minden preseten azonos, kb. 24 MB; a 28/52/86 MB valótlan volna |
-| 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | feladatonként három tipp van, összesen 15 |
+| 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | az 1. szobában öt segítség, a robotnál három tipp van, összesen 8 |

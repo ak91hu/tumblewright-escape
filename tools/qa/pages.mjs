@@ -55,7 +55,9 @@ await page.waitForSelector('.deck');
 await inspect(page, 'clue cards');
 for (let i = 0; i < 6; i++) await page.locator('.deck button').nth(i).click();
 assert.equal(await page.locator('.deck .up').count(), 6);
-for (let i = 5; i > 0; i--) { await page.locator('.helps button').first().click(); await page.waitForFunction((n) => document.querySelectorAll('.helps .used').length === n, 6 - i); }
+assert.equal(await page.locator('.helps li').count(), 5);
+// The computer is unlocked, so the first help is no longer offered.
+for (let i = 1; i < 5; i++) { await page.locator('.helps button').first().click(); await page.waitForFunction((n) => document.querySelectorAll('.helps .used').length === n, i); }
 assert.equal(await page.locator('.helps button').count(), 0);
 await inspect(page, 'clue cards and helps, all open');
 ok('six clue cards turn over, and room 1 offers exactly five helps');

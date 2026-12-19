@@ -43,6 +43,9 @@ export async function open(mode: 'game' | 'standalone', fresh = false) {
 export const ROOM: Task[] = ['unlock', 'helpdesk', 'email'];
 export const helpsOf = (hints: State['hints']) => { const total = ROOM.reduce((n, x) => n + hints[x].total, 0); return { total, left: total - ROOM.reduce((n, x) => n + hints[x].texts.length, 0) }; };
 
+/** A help for a solved task would only cost time. */
+export const solvedTask = ({ solved }: State, task: Task) => (task === 'unlock' ? solved.unlock : task === 'helpdesk' ? solved.pin : task === 'email' && solved.badge);
+
 /** Changes in this browser arrive through the channel; the server is asked for those of a paired device. */
 export function poll(ms: number) {
   const id = setInterval(() => { if (!document.hidden) void refresh(); }, ms);

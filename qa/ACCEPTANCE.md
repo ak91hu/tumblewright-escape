@@ -17,10 +17,10 @@
 | 11 | A beágyazott és a külön fül ugyanazt a haladást mutatja | igen | `pnpm test:pages` |
 | 12 | A kódkerítéssel bemásolt referenciamegoldás mind a négy rejtett pályán sikeres | igen | `pnpm e2e`, robot-sim egységteszt (100 × 4 pálya) |
 | 13 | Egy fix lépéssor legalább három rejtett pályán elbukik | igen | robot-sim egységteszt |
-| 14 | Kliens és szerver azonos lépéslistát ad | igen | API-teszt |
-| 15 | A sikert a szerver igazolja | igen | hamisított token tesztje |
+| 14 | Kliens és szerver azonos lépéslistát ad | igen | robot-sim egységteszt: a böngésző futását a szerver lépésről lépésre újra végigjárja |
+| 15 | A sikert a szerver igazolja | részben | hamisított token és lehetetlen útvonal tesztje. Az ingyenes tárhely miatt a kódot a böngésző futtatja, ezért egy módosított böngésző kézzel összerakott, de érvényes útvonalat is beküldhet (ADR-017) |
 | 16 | A kültéri jelenet betöltési szünet nélkül következik | részben | nincs töltőképernyő, de az ajtónál a kép ezen a gépen 1,0–1,7 mp-re elsötétül. A shaderek akkor fordulnak, amikor a játékos leül a géphez; aki 13–39 mp-en belül továbbmenne, hosszabban vár |
-| 17 | Üres Render-munkaterületre egy lépésben települ, a backend nem alszik el | nincs igazolva | a `render.yaml` kész, ingyenes aldomainre és 20 játékosra méretezve; a telepítéshez a felhasználó Render-fiókja kell |
+| 17 | Egy lépésben települ, a backend nem alszik el | nincs igazolva | a tárhely a felhasználó döntése szerint `pages.dev`, ingyenes; a `deploy` workflow kész, de éles fiókkal **még nem futott**: három GitHub-titok kell hozzá |
 | 18 | A teljesítménycélok a célhardvereken teljesülnek | nincs igazolva | csak ezen a gépen mértünk, lásd lent |
 | 19 | Vakteszt: 10 nézőből legalább 6 fotónak gondolja a képeket | nincs igazolva | emberek kellenek hozzá |
 
@@ -51,4 +51,5 @@ Mérés: 2026-12-19, sütött fénnyel és KTX2-textúrákkal. A High az új fé
 
 - **Teljes végigjátszás** a kezdőképernyőtől a végképernyőig, Lite, WebGL2, szoftveres rajzolással: hibátlan (50456201514).
 - **Lapteszt:** minden cím, megosztott haladás, párosítás, robotfeladat, axe-core 0 hiba, legfeljebb 2 villanás másodpercenként.
-- **Terhelés:** 20 játékos egyszerre, egy címről, 1 processzorra és 2 GB-ra korlátozott API-val végigjátssza a szerveroldalt 21,5 mp alatt. Üzenetek 95%-a 1,1 mp alatt (modell nélkül), a robotprogram értékelése 15,4 mp alatt. Fél processzoron ez 22,8 mp volt, ezért nagyobb a csomag.
+- **Terhelés:** 20 játékos egyszerre, egy címről végigjátssza a szerveroldalt; minden kérésfajta 95%-a 2,5 mp alatt. Ezen a laptopon 3,1 mp az egész (modell nélkül), korábban, szerveroldali robotfuttatással 21,5 mp volt.
+- A futtatón a végigjátszás, a lapteszt és a terhelés a tárhely saját futtatókörnyezetében fut. Az ingyenes csomag kérésenkénti 10 ms-os processzorkorlátját az nem tartatja be.

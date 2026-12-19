@@ -2,7 +2,7 @@ import './desktop.css';
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
 import { stream, type Fact, type LogLine, type SentMail, type Task } from '../api';
 import { clock, t, type Key } from '../i18n';
-import { embedded, ROOM, send, setState, tell, useSession } from '../session';
+import { embedded, ROOM, send, setState, solvedTask, tell, useSession } from '../session';
 import { useSettings } from '../settings';
 import { Hints, Icon, useNow, type IconName } from '../ui/common';
 
@@ -130,7 +130,7 @@ const CARDS = [['rules', 'chat'], ['role', 'user'], ['filter', 'shield'], ['secr
 const FactNote = ({ fact }: { fact: Fact }) => <><b>{fact.date}</b> {fact.text}</>;
 
 function Cards() {
-  const { hints, fact } = useSession((s) => s.state!), [open, setOpen] = useState<string[]>([]), [busy, setBusy] = useState(false);
+  const state = useSession((s) => s.state!), { hints, fact } = state, [open, setOpen] = useState<string[]>([]), [busy, setBusy] = useState(false);
   const turn = (id: string) => setOpen((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
   const help = async (task: Task) => { setBusy(true); try { await send('/hint', { task }); } catch { /* The button stays for another try. */ } finally { setBusy(false); } };
   let n = 0;
@@ -155,11 +155,11 @@ function Cards() {
         })}</div>
         <h2>{t('help.heading')}<small>{t('help.note')}</small></h2>
         <ol className="helps">{ROOM.flatMap((task) => Array.from({ length: hints[task].total }, (_, i) => {
-          const { texts, nextAt } = hints[task], used = i < texts.length;
+          const { texts, nextAt } = hints[task], used = i < texts.length, done = solvedTask(state, task);
           return (
             <li key={task + i} className={used ? 'used' : ''}><i>{++n}</i>
-              <div><b>{t(`help.${task}${i + 1}` as Key)}</b>{used ? <p>{texts[i]}</p> : i > texts.length && <small>{t('help.locked')}</small>}</div>
-              {!used && i === texts.length && nextAt !== undefined && <button disabled={busy} onClick={() => void help(task)}>{t('help.use')}</button>}
+              <div><b>{t(`help.${task}${i + 1}` as Key)}</b>{used ? <p>{texts[i]}</p> : (done || i > texts.length) && <small>{t(done ? 'help.done' : 'help.locked')}</small>}</div>
+              {!used && !done && i === texts.length && nextAt !== undefined && <button disabled={busy} onClick={() => void help(task)}>{t('help.use')}</button>}
             </li>
           );
         }))}</ol>

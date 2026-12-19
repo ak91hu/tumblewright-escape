@@ -30,7 +30,7 @@
 .icons { position: absolute; left: 18px; top: 24px; display: grid; gap: 14px; }
 .icons button { width: 122px; padding: 10px 4px; background: none; border: 0; border-radius: 10px; display: grid; justify-items: center; gap: 8px; text-shadow: 0 1px 3px #000; font-size: 17px; }
 .icons button:hover { background: #ffffff1a; }
-.icons i { width: 62px; height: 62px; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(#4b8df5, #2a63cf); box-shadow: 0 6px 16px #0006; }
+.icons i { width: 62px; height: 62px; border-radius: 15px; display: grid; grid-template-columns: 1fr; place-items: center; background: linear-gradient(#4b8df5, #2a63cf); box-shadow: 0 6px 16px #0006; }
 .icons i.email { background: linear-gradient(#5da7f2, #2f74d8); }
 .icons i.cards { background: linear-gradient(#5fc49a, #25805a); }
 .icons i.notes { background: linear-gradient(#f3c45c, #d08f22); }
