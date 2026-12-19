@@ -31,7 +31,7 @@ i5-8250U, UHD 620, 6 GB RAM, Chrome, 1920×1080, vsync nélkül, dinamikus felbo
 | Nézet | Backend | Preset | fps átlag / 1% low | Felbontás | Draw call | Háromszög |
 |---|---|---|---|---|---|---|
 | prológus | WebGPU | Lite | 43 / 18 | 60% | 156 | 92 ezer |
-| iroda | WebGPU | Lite | 39 / 12 | 60% | 184 | 107 ezer |
+| iroda | WebGPU | Lite | 47–51 / 19–31 (3 futás) | 60% | 184 | 107 ezer |
 | utca | WebGPU | Lite | 48 / 30 | 62% | 159 | 124 ezer |
 | prológus | WebGL2 | Lite | 40 / 20 | 60% | 160 | 92 ezer |
 | iroda | WebGL2 | Lite | 42 / 28 | 60% | 188 | 107 ezer |
@@ -43,7 +43,7 @@ i5-8250U, UHD 620, 6 GB RAM, Chrome, 1920×1080, vsync nélkül, dinamikus felbo
 Mérés: 2026-12-19, sütött fénnyel és KTX2-textúrákkal. A High az új fénnyel nincs újramérve; előtte 4–8 fps volt.
 
 - **A Lite célja (≥ 30 fps) átlagban minden nézetben és mindkét backenden teljesül.** Az 1%-os mélypont több nézetben 30 alatt marad.
-- A mérések szórnak, minden sor egyetlen futás. Az iroda WebGPU-n a sütött fény előtt 72 / 32 volt, most 39 / 12; az okát nem vizsgáltuk, a különbség a szórásnál nagyobb lehet.
+- A mérések szórnak; az iroda WebGPU-sora három futás, a többi egyetlen. Az iroda a sütött fény előtt 72 / 32 volt 78%-os felbontáson, tehát Lite-on **lassabb lett**. A 30 fps-es cél átlagban így is teljesül; az okát még nem kerestük meg.
 - Standardon ez a gép 8–11 fps-t ad. A Standard és a High sebességcélja csak a spec célhardverén ellenőrizhető.
 - Draw call: a korlát 300 jelenetenként. A fotópontok 156–243 között vannak; az áttörés pillanata Standardon 312.
 
