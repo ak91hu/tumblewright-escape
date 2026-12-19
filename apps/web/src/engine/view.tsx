@@ -118,9 +118,7 @@ function Scene({ stages, office = 'office', onReady, onFrame, onError, running =
       const post = new Post(renderer, scene as never, camera as never, quality);
       await onReady(frame(w, post, 0));
       setMade({ world: w, post });
-      // The rooms are lit by their probes from the start; their captured reflections follow while the menu is open.
-      await w.light();
-      qa.mark('reflections');
+      qa.mark('shown');
     })().catch(onError);
   }, []);
   // A priority above zero hands the drawing to the pipeline.

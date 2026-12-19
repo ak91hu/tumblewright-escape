@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { PATTERNED } from '../../packages/scene/src/index.ts';
 
 const root = new URL('../../', import.meta.url), at = (p) => fileURLToPath(new URL(p, root));
 const lock = JSON.parse(readFileSync(at('assets.lock.json'), 'utf8')), cache = at('assets-cache/'), out = at('apps/web/public/baked/');
@@ -34,6 +35,13 @@ for (const stage of STAGES) {
 const missing = [...STAGES, 'desk'].filter((stage) => !names[`${stage}.glb`]);
 if (missing.length) execFileSync(process.execPath, [at('tools/assets/models.mjs'), ...missing], { stdio: 'inherit' });
 for (const stage of missing) place(`${stage}.glb`, `${cache}${stage}.glb`, sha(readFileSync(`${cache}${stage}.glb`)));
+// Baked light and encoded textures need Blender and the encoder, so they only come from the workflow: from a release, or
+// from a trial run whose files were put into assets-cache/ by hand (gh run download <id> -p 'baked-*').
+for (const name of [...STAGES.flatMap((s) => [`${s}.light.ktx2`, `${s}.pano.ktx2`]), ...Object.values(PATTERNED).flat().flatMap((s) => [`${s}.color.ktx2`, `${s}.normal.ktx2`, `${s}.orm.ktx2`])]) {
+  if (names[name]) continue;
+  if (!existsSync(cache + name)) throw new Error(`${name} is neither in assets.lock.json nor in assets-cache/. The workflow "assets" makes it.`);
+  place(name, cache + name, sha(readFileSync(cache + name)));
+}
 for (const f of readdirSync(out)) if (!Object.values(names).includes(f)) rmSync(out + f);
 writeFileSync(at('apps/web/src/engine/baked.gen.json'), `${JSON.stringify(names, null, 2)}\n`);
 console.log(`${Object.keys(names).length} assets in place`);

@@ -427,8 +427,6 @@ export class Director {
     if (name === 'street') await this.world.warm(this.post);
     this.world.activate(name);
     qa.mark('travel-loaded');
-    await this.world.light();
-    qa.mark('travel-lit');
     this.player.enter(name === 'street' ? 'street' : 'building', v3(at), yaw);
     sound.ambience(name === 'street' ? 'lobby' : 'office');
     if (this.camera) { this.player.placeCamera(this.camera); await this.post.compile(); }

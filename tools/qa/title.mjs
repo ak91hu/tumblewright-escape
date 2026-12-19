@@ -11,7 +11,7 @@ const browser = await chromium.launch({ channel: 'chrome', headless: false, args
 const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
 await page.addInitScript(() => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: 'high', volume: 0, voices: false }, version: 2 })));
 await page.goto(`${base}/?qa=1`);
-await page.waitForFunction(() => window.game?.get().ready && performance.getEntriesByName('tw:reflections').length, null, { timeout: 240000 });
+await page.waitForFunction(() => window.game?.get().ready && performance.getEntriesByName('tw:shown').length, null, { timeout: 240000 });
 await page.screenshot({ path: process.argv[2] + '/title-hud.png' });
 await page.addStyleTag({ content: 'body > :not(#root), .overlay { visibility: hidden !important }' });
 await page.evaluate(() => new Promise((r) => { let n = 6; const f = () => (n-- ? requestAnimationFrame(f) : r()); f(); }));

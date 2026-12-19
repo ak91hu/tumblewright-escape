@@ -5,7 +5,8 @@ import {
 } from 'three/tsl';
 import { SOAKED, STAGES, skyRadiance, surface, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
 import { bakedUrl } from './baked';
-import { leafTexture, noiseTexture, slopeTexture, surfaceTextures } from './textures';
+import { surfaceTextures } from './ktx';
+import { leafTexture, noiseTexture, slopeTexture } from './textures';
 
 // The node graph is dynamic; its public typings do not describe swizzles and operators completely.
 type N = any;
@@ -28,7 +29,7 @@ const half = (data: Uint16Array<ArrayBuffer>, x: number, y: number, z: number) =
 const EMPTY = half(new Uint16Array(4), 1, 1, 1);
 
 /**
- * The light of one place: baked probes for diffuse light and a captured reflection. All values are uniforms, so a
+ * The light of one place: a baked picture for the large surfaces, baked probes for everything else, and a baked reflection. All values are uniforms, so a
  * moving object can walk from one room into another without a new shader.
  */
 export class Room {
@@ -43,6 +44,8 @@ export class Room {
   #environment?: THREE.Texture;
   #nodes: N[] = [];
   readonly probes: boolean;
+  /** Irradiance on the large surfaces, over their second texture coordinates. Set before the materials are made. */
+  lightmap?: THREE.Texture;
   constructor(probes: boolean) { this.probes = probes; }
 
   setProbes(stage: StageName, { textures, mean }: ProbeSet) {
@@ -97,6 +100,10 @@ export class Room {
     const d: N = min(p, p.oneMinus()).mul(this.#size), weight: N = mix(1, smoothstep(-0.3, 0.5, min(d.x, min(d.y, d.z))), this.#fade);
     return vec4(light, weight);
   }
+  /** The same from the baked picture. It knows no direction, so bumps only darken a little. */
+  mapped(normal: N): N {
+    return vec4(texture(this.lightmap!, uv(1)).rgb.mul(this.gain).mul(dot(normal, normalWorldGeometry).clamp(0.4, 1)), 1);
+  }
   /** Reflections fade where little light arrives; this stands in for specular occlusion. */
   shade(light: N): N { return this.probes ? dot(light, vec3(0.3, 0.5, 0.2)).div(this.#mean).clamp(0.12, 1.25) : float(1); }
 }
@@ -104,11 +111,11 @@ export class Room {
 /** Feeds the light of a room into the lighting model of a material. */
 class RoomLightNode extends (THREE as N).LightingNode {
   static get type() { return 'RoomLightNode'; }
-  room: Room; outside?: Room; reflection: number; diffuseOnly: boolean;
-  constructor(room: Room, outside?: Room, reflection = 1, diffuseOnly = false) { super(); this.room = room; this.outside = outside; this.reflection = reflection; this.diffuseOnly = diffuseOnly; }
+  room: Room; outside?: Room; reflection: number; diffuseOnly: boolean; mapped: boolean;
+  constructor(room: Room, outside?: Room, reflection = 1, diffuseOnly = false, mapped = false) { super(); this.mapped = mapped; this.room = room; this.outside = outside; this.reflection = reflection; this.diffuseOnly = diffuseOnly; }
   setup(builder: N) {
-    const { context } = builder, light: N = this.room.irradiance(normalWorld).toVar();
-    const diffuse: N = this.outside ? mix(this.outside.irradiance(normalWorld).rgb, light.rgb, light.w) : light.rgb;
+    const { context } = builder, light: N = (this.mapped ? this.room.mapped(normalWorld) : this.room.irradiance(normalWorld)).toVar();
+    const diffuse: N = this.outside && !this.mapped ? mix(this.outside.irradiance(normalWorld).rgb, light.rgb, light.w) : light.rgb;
     if (this.diffuseOnly) { context.irradiance.addAssign(diffuse); return; }
     context.iblIrradiance.addAssign(diffuse);
     const shade: N = this.room.shade(light.rgb).mul(own(this.reflection)).toVar();
@@ -117,8 +124,8 @@ class RoomLightNode extends (THREE as N).LightingNode {
     if (coat) coat.addAssign(this.room.radiance(normalWorldGeometry, clearcoatRoughness).mul(shade));
   }
 }
-export function lit<M extends THREE.NodeMaterial>(material: M, room: Room, outside?: Room, reflection = 1, diffuseOnly = false): M {
-  (material as N).setupLightMap = () => new RoomLightNode(room, outside, reflection, diffuseOnly);
+export function lit<M extends THREE.NodeMaterial>(material: M, room: Room, outside?: Room, reflection = 1, diffuseOnly = false, mapped = false): M {
+  (material as N).setupLightMap = () => new RoomLightNode(room, outside, reflection, diffuseOnly, mapped);
   return material;
 }
 
@@ -128,12 +135,12 @@ export const skies = { day: new Room(false), storm: new Room(false) };
 /** Follows the robot and other moving things. */
 export const moving = new Room(true);
 
-/** Edge length of the captured reflections. */
-export const CUBE = 512;
+/** Edge length of a face of the prefiltered reflections: a quarter of the width of the panoramas. */
+const CUBE = 512;
 let placeholder: THREE.Texture | undefined;
 let filter: N;
 /**
- * Prefilters a sky or a captured room for reflections. The generator of this three.js version switches the renderer to
+ * Prefilters a sky or the panorama of a room for reflections. The generator of this three.js version switches the renderer to
  * its own target and leaves it there; without the restore every later frame would miss the canvas.
  */
 export function prefilter(renderer: THREE.WebGPURenderer, source: THREE.Texture): THREE.Texture {
@@ -197,14 +204,15 @@ export const PLACES: Record<StageName | 'moving', Place> = {
   office: { id: 'office', room: rooms.office, sky: skies.day }, stairs: { id: 'stairs', room: rooms.stairs, sky: skies.day },
   street: { id: 'street', room: rooms.street, sky: skies.storm }, moving: { id: 'moving', room: moving, sky: skies.day },
 };
-export function material(name: MaterialName, place: Place): THREE.NodeMaterial {
-  const id = `${place.id}/${name}`;
+/** `mapped`: for geometry whose indirect light is in the baked picture of its place. */
+export function material(name: MaterialName, place: Place, mapped = false): THREE.NodeMaterial {
+  const id = `${place.id}/${name}${mapped ? '/mapped' : ''}`;
   let m = cache.get(id);
-  if (!m) cache.set(id, (m = create(name, surface(name), place)));
+  if (!m) cache.set(id, (m = create(name, surface(name), place, mapped)));
   return m;
 }
 
-function create(name: MaterialName, s: Surface, { id, room, sky }: Place): THREE.NodeMaterial {
+function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped: boolean): THREE.NodeMaterial {
   if (name === 'leaves') return foliage(sky);
   const soaked = id === 'office' && name === 'carpet', physical = Boolean(s.coat || s.rain || soaked);
   const m: N = physical ? new THREE.MeshPhysicalNodeMaterial() : new THREE.MeshStandardNodeMaterial();
@@ -213,7 +221,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place): THREE
   m.metalness = s.metal ?? 0;
   m.color.setRGB(...s.c, THREE.LinearSRGBColorSpace);
   const plain = s.tex?.kind === 'noise';
-  if (s.tex && !plain) { m.setValues(surfaceTextures(s, anisotropy)); m.color.set(0xffffff); m.roughness = 1; }
+  if (s.tex && !plain) { m.setValues(surfaceTextures(name)); m.color.set(0xffffff); m.roughness = 1; }
   if (s.emit) { m.emissive.setRGB(...s.emit, THREE.LinearSRGBColorSpace); m.emissiveIntensity = s.emitPower ?? 0; }
   if (s.doubleSide) m.side = THREE.DoubleSide;
   if (s.coat) { m.clearcoat = s.coat; m.clearcoatRoughness = 0.08; }
@@ -266,7 +274,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place): THREE
   }
   // Fibres scatter the reflection that the standard model would show at flat angles.
   const cloth = s.rough > 0.9 || s.tex?.kind === 'weave';
-  return lit(m, s.outdoor ? sky : room, id === 'street' && !s.outdoor ? sky : undefined, name === 'glass' ? 0.8 : s.glass ? 0.4 : soaked ? 0.75 : cloth ? 0.35 : 1);
+  return lit(m, s.outdoor ? sky : room, id === 'street' && !s.outdoor ? sky : undefined, name === 'glass' ? 0.8 : s.glass ? 0.4 : soaked ? 0.75 : cloth ? 0.35 : 1, false, mapped);
 }
 
 /** Dark glass with a fracture: radial and ring cracks catch the light as thin pale lines around a hole with jagged edges. */

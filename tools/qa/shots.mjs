@@ -11,36 +11,38 @@ const only = arg('only', '')?.toString().split(',').filter(Boolean), qualities =
 mkdirSync(out, { recursive: true });
 
 const server = spawn(process.execPath, [fileURLToPath(new URL('apps/api/dist/server.js', root))], { env: { ...process.env, PORT: String(port), STATIC_DIR: fileURLToPath(new URL('apps/web/dist', root)), HINT_MINUTES: '0,0,0' }, stdio: ['ignore', 'ignore', 'inherit'] });
+// Without a window the pictures are drawn in software, e.g. on a runner without a graphics card: slow, but the same.
+const headless = process.env.E2E_HEADLESS === '1', limit = headless ? 1200000 : 180000;
 const ready = async () => { for (;;) { try { if ((await fetch(`${base}/health`)).ok) return; } catch { await new Promise((r) => setTimeout(r, 100)); } } };
 await ready();
-const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', `--window-size=${width + 40},${height + 130}`, ...(perf ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
+const browser = await chromium.launch(headless ? { headless, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : { channel: 'chrome', headless: false, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', `--window-size=${width + 40},${height + 130}`, ...(perf ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
 const results = [];
 
 /** Every photo point prepares the page and returns when the picture is worth taking. */
 const CAMS = ['camP1', 'camP2', 'camP3', 'camA', 'camD'];
 const settle = (page, frames = 12) => page.evaluate((n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), frames);
-/** Metal is black until the room has been captured once. */
-const reflected = (p) => p.waitForFunction(() => performance.getEntriesByName('tw:reflections').length, null, { timeout: 180000 });
+const shown = (p) => p.waitForFunction(() => performance.getEntriesByName('tw:shown').length, null, { timeout: limit });
 const points = {
-  title: { path: '/?', run: async (p) => { await p.waitForFunction(() => window.game?.get().ready, null, { timeout: 180000 }); } },
+  title: { path: '/?', run: async (p) => { await p.waitForFunction(() => window.game?.get().ready, null, { timeout: limit }); } },
   ...Object.fromEntries(CAMS.map((id) => [id, {
     path: `/?qa=1&shot=${id}`,
     run: async (p) => {
-      await p.waitForFunction(() => window.game?.get().ready, null, { timeout: 180000 });
+      await p.waitForFunction(() => window.game?.get().ready, null, { timeout: limit });
       await p.evaluate(async (street) => {
         const d = window.director;
-        if (street) { await d.world.load('street'); d.world.activate('street'); await d.world.light(); d.robot.place(11.2, -19.6, 0, (-62 * Math.PI) / 180); d.world.storm.strike(1); d.world.storm.update(0.05, 1); await d.post.compile(); }
+        if (street) { await d.world.load('street'); d.world.activate('street'); d.robot.place(11.2, -19.6, 0, (-62 * Math.PI) / 180); d.world.storm.strike(1); d.world.storm.update(0.05, 1); await d.post.compile(); }
         window.game.set({ menu: '', started: false });
       }, id === 'camD');
     },
   }])),
-  workstation: { path: '/prompt-injection/?qa=1', run: (p) => p.waitForSelector('.overlay:not(.hidden) .lock', { timeout: 180000 }).then(() => reflected(p)) },
-  robot: { path: '/robot/?qa=1', run: (p) => p.waitForSelector('.rb .view:not(:has(.veil))', { timeout: 180000 }).then(() => reflected(p)) },
+  workstation: { path: '/prompt-injection/?qa=1', run: (p) => p.waitForSelector('.overlay:not(.hidden) .lock', { timeout: limit }).then(() => shown(p)) },
+  robot: { path: '/robot/?qa=1', run: (p) => p.waitForSelector('.rb .view:not(:has(.veil))', { timeout: limit }).then(() => shown(p)) },
 };
 
 for (const quality of qualities) for (const [id, point] of Object.entries(points)) {
   if (only.length && !only.includes(id)) continue;
   const context = await browser.newContext({ viewport: { width, height } });
+  context.setDefaultTimeout(limit);
   await context.addInitScript((q) => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: q, volume: 0, voices: false }, version: 2 })), quality);
   const page = await context.newPage(), errors = [];
   page.on('console', (m) => { if (m.type() === 'error' || /TSL|shader|THREE/.test(m.text()) && m.type() === 'warning') errors.push(m.text().slice(0, 600)); });
@@ -53,7 +55,7 @@ for (const quality of qualities) for (const [id, point] of Object.entries(points
     const row = { name, secondsToReady: (Date.now() - t) / 1000 };
     if (perf) {
       // Nothing may load, bake or compile in the background while the frames are timed, and the dynamic resolution has to settle.
-      await page.waitForFunction(() => performance.getEntriesByName('tw:reflections').length > 0 && (!window.director || window.director.world.stages.has('street')), null, { timeout: 180000 });
+      await page.waitForFunction(() => performance.getEntriesByName('tw:shown').length > 0 && (!window.director || window.director.world.stages.has('street')), null, { timeout: limit });
       for (let last = -1, calm = 0; calm < 4;) { await settle(page, 60); const now = await page.evaluate(() => window.__qa.scale); calm = now === last ? calm + 1 : 0; last = now; }
       await page.evaluate(() => { window.__qa.times.length = 0; });
       await settle(page, 150);
@@ -64,7 +66,7 @@ for (const quality of qualities) for (const [id, point] of Object.entries(points
     results.push(row);
     console.log(JSON.stringify(row));
   } catch (e) { errors.push(e.message.split('\n')[0]); }
-  await page.screenshot({ path: `${out}${name}.png` }).catch((e) => errors.push(e.message));
+  await page.screenshot({ timeout: limit, path: `${out}${name}.png` }).catch((e) => errors.push(e.message));
   if (errors.length) console.log(`${name}: ${[...new Set(errors)].slice(0, 6).join('\n  ')}`);
   await context.close();
 }

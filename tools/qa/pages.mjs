@@ -16,7 +16,7 @@ let gone;
 server.on('exit', (c) => { gone = c ?? -1; });
 for (const end = Date.now() + 60000; ;) { if (gone !== undefined || Date.now() > end) throw new Error('The server did not start'); try { if ((await fetch(`${base}/health`)).ok) break; } catch { await new Promise((r) => setTimeout(r, 50)); } }
 const browser = await chromium.launch({ ...(headless ? {} : { channel: 'chrome' }), headless, args: headless ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] : ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] });
-const open = async () => { const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' }); await c.addInitScript(() => { if (!localStorage.getItem('tw-settings')) localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: 'lite', volume: 0, voices: false, reduceMotion: true }, version: 2 })); }); return c; };
+const open = async () => { const c = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' }); c.setDefaultTimeout(30000 * slow); await c.addInitScript(() => { if (!localStorage.getItem('tw-settings')) localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: 'lite', volume: 0, voices: false, reduceMotion: true }, version: 2 })); }); return c; };
 const violations = [], blocked = [], ok = (what) => console.log(`ok   ${what}`);
 const watch = (page) => page.on('console', (m) => { if (m.type() === 'error' && /Content Security Policy|Refused to/.test(m.text())) blocked.push(m.text().slice(0, 300)); });
 /** Pictures that the 3D scene shows behind a text cannot be judged by axe; their contrast is checked on the boards. */

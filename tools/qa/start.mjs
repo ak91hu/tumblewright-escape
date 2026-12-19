@@ -16,7 +16,7 @@ for (let i = 0; i < Number(runs); i++) {
   const title = await page.evaluate(() => performance.now());
   await page.waitForFunction(() => window.game?.get().ready, null, { timeout: 180000 });
   const ready = await page.evaluate(() => performance.now());
-  await page.waitForFunction(() => performance.getEntriesByName('tw:reflections').length, null, { timeout: 180000 });
+  await page.waitForFunction(() => performance.getEntriesByName('tw:shown').length, null, { timeout: 180000 });
   const marks = await page.evaluate(() => performance.getEntriesByType('mark').filter((m) => m.name.startsWith('tw:')).map((m) => `${m.name.slice(3)} ${(m.startTime / 1000).toFixed(1)}`));
   console.log(`${quality} #${i + 1}: title ${(title / 1000).toFixed(2)} s, playable ${(ready / 1000).toFixed(1)} s | ${marks.join(' | ')}`);
   await browser.close();

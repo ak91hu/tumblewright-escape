@@ -51,12 +51,12 @@ const MIRRORED = new Set(['panel', 'ceiling', 'carpet', 'wall', 'laminate']);
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
-/** Loads the static geometry of a stage (tools/assets/models.mjs) and gives it the materials of its place. */
-export async function loadModel(stage: StageName, place: Place, skip: number, file: string = stage): Promise<Model> {
-  const { scene } = await loader.loadAsync(bakedUrl(`${file}.glb`)), group = new THREE.Group(), detail = new Detail(skip);
+/** Loads the static geometry of a stage (tools/assets/models.mjs) and, once the light of the place is `ready`, gives it the materials. */
+export async function loadModel(stage: StageName, place: Place, skip: number, file: string, ready: Promise<unknown>): Promise<Model> {
+  const [{ scene }] = await Promise.all([loader.loadAsync(bakedUrl(`${file}.glb`)), ready]), group = new THREE.Group(), detail = new Detail(skip);
   scene.updateMatrixWorld(true);
   for (const node of scene.children) {
-    const { material: name, far, small } = node.userData as { material: MaterialName; far: number[]; small: boolean }, m = material(name, place);
+    const { material: name, far, small } = node.userData as { material: MaterialName; far: number[]; small: boolean }, m = material(name, place, 'uv1' in ((node.children[0] as THREE.Mesh).geometry?.attributes ?? {}));
     const levels = [...node.children].sort((a, b) => a.userData.level - b.userData.level) as THREE.Mesh[];
     for (const mesh of detail.add(levels, far, node.position.clone())) {
       mesh.applyMatrix4(node.matrix);

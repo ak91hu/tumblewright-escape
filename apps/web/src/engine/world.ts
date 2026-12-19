@@ -1,8 +1,9 @@
 import * as THREE from 'three/webgpu';
-import { buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
-import { CUBE, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, setAnisotropy, skies, skyTexture, type Place } from './materials';
-import { loadModel, seeAll, SMALL, type Detail } from './models';
+import { loadLightmap, loadPanorama, loadSurfaces, prepareTextures } from './ktx';
+import { loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, setAnisotropy, skies, skyTexture, type Place } from './materials';
+import { loadModel, SMALL, type Detail } from './models';
 import { part, signs } from './parts';
 import { GRADES, PRESETS, type Grade, type Post } from './post';
 import { Storm } from './storm';
@@ -31,13 +32,6 @@ export class Door {
 
 /** One object for the whole game: the compiled shaders of the street belong to it. */
 const STORM_FOG = new THREE.FogExp2(0x15181b, 0.0052);
-/** Capture point and walls of the reflection of each stage, Blender axes. */
-const PROBES: Record<StageName, { at: V3; lo: V3; hi: V3 }> = {
-  office: { at: [0.2, -5.2, 1.35], lo: [-8.2, -12, 0], hi: [7.2, 9, 3] },
-  stairs: { at: [WELL.x0 + 1.3, WELL.y1 - 1.6, 1.5], lo: [WELL.x0, WELL.y0, -9.9], hi: [WELL.x1, WELL.y1, 3] },
-  street: { at: [9, -14, 1.9], lo: [-0.3, -90, 0], hi: [60, 80, 60] },
-};
-
 export class World {
   renderer: THREE.WebGPURenderer;
   scene: THREE.Scene;
@@ -59,15 +53,16 @@ export class World {
   officeFile: 'office' | 'desk' = 'office';
   #loading = new Map<StageName, Promise<LoadedStage>>();
   #password: string;
-  #captured = new Set<StageName>();
+  #anisotropy: number;
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, password: string, quality: Quality) {
     this.renderer = renderer;
     this.scene = scene;
     this.quality = quality;
     this.#password = password;
+    prepareTextures(renderer);
     prepareRooms(renderer);
-    setAnisotropy(quality === 'lite' ? 4 : 8);
+    setAnisotropy(this.#anisotropy = quality === 'lite' ? 4 : 8);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     this.sun.castShadow = true;
@@ -89,9 +84,17 @@ export class World {
   }
 
   async #build(name: StageName): Promise<LoadedStage> {
-    const place = PLACES[name], lite = this.quality === 'lite', [probes, model] = await Promise.all([loadProbes(name), loadModel(name, place, lite ? 1 : 0, name === 'office' ? this.officeFile : name), fontsReady()]), root = model.group;
-    rooms[name].setProbes(name, probes);
-    const pictures = signs(model.labels, root, place, lite ? 4 : 8, this.#password), loaded: LoadedStage = { name, root, pictures, anchors: model.anchors, solids: model.solids, doors: {}, detail: model.detail };
+    const place = PLACES[name], room = rooms[name], file = name === 'office' ? this.officeFile : name;
+    const light = Promise.all([loadProbes(name), loadPanorama(name), file === 'desk' ? undefined : loadLightmap(name), loadSurfaces(name, this.#anisotropy), fontsReady()]);
+    const model = await loadModel(name, place, this.quality === 'lite' ? 1 : 0, file, light.then(([probes, panorama, lightmap]) => {
+      room.setProbes(name, probes);
+      room.lightmap = lightmap;
+      room.environment = prefilter(this.renderer, panorama);
+      panorama.dispose();
+      const { at, lo, hi } = PROBES[name];
+      room.setBox(at, lo, hi);
+    })), root = model.group;
+    const pictures = signs(model.labels, root, place, this.#anisotropy, this.#password), loaded: LoadedStage = { name, root, pictures, anchors: model.anchors, solids: model.solids, doors: {}, detail: model.detail };
     if (name === 'office') for (const o of root.children) if (o instanceof Picture) o.layers.set(SMALL);
     if (name === 'office') {
       this.targetChair = part(buildTargetChair, place);
@@ -155,19 +158,6 @@ export class World {
     (outside ? skies.storm : skies.day).environment = prefilter(this.renderer, skyTexture(outside ? STORM : OFFICE_SUN));
   }
 
-  #lighting: Promise<void> = Promise.resolve();
-  /** Captures the reflections of the active stages once. Its shaders compile in parallel instead of one by one. */
-  light(): Promise<void> { return (this.#lighting = this.#lighting.then(() => this.#light())); }
-  async #light() {
-    for (const s of this.current!.name === 'street' ? ['street' as const] : ['stairs' as const, 'office' as const]) {
-      if (!this.stages.has(s) || this.#captured.has(s)) continue;
-      this.#captured.add(s);
-      await this.#capture(s);
-    }
-    moving.copy(rooms[this.current!.name]);
-  }
-
-
   #fitShadow(name: StageName) {
     const outside = name === 'street', dir = new THREE.Vector3(...toWorld((outside ? STORM : OFFICE_SUN).dir)).normalize(), size = PRESETS[this.quality].shadow;
     const box = outside ? new THREE.Box3(new THREE.Vector3(-3, 0, -20), new THREE.Vector3(26, 9, 32)) : new THREE.Box3(new THREE.Vector3(-8.4, 0, -15.2), new THREE.Vector3(7.3, 3, 21.5));
@@ -185,74 +175,38 @@ export class World {
     shadow.radius = 1.6;
   }
 
-  /** The room as seen from its middle. */
-  async #capture(name: StageName) {
-    const { at, lo, hi } = PROBES[name], room = rooms[name], target = new (THREE as any).CubeRenderTarget(CUBE, { type: THREE.HalfFloatType }), camera = new THREE.CubeCamera(0.1, 1000, target);
-    seeAll(camera);
-    camera.position.set(...toWorld(at));
-    camera.updateMatrixWorld(true);
-    room.setBox(at, lo, hi);
-    const { renderer, scene } = this, hidden = () => [this.water?.group, this.surge?.mesh, this.storm?.group].filter((o) => o?.visible) as THREE.Object3D[];
-    // The renderer reads its state when the call starts. Everything is put back before the first await, because the
-    // game goes on drawing while the shaders compile.
-    const away = hidden(), culled: THREE.Object3D[] = [];
-    for (const o of away) o.visible = false;
-    scene.traverseVisible((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-    renderer.setRenderTarget(target as never, 0);
-    const compiled = renderer.compileAsync(scene, camera.children[0] as THREE.Camera);
-    renderer.setRenderTarget(null);
-    for (const o of culled) o.frustumCulled = true;
-    for (const o of away) o.visible = true;
-    await compiled;
-    renderer.setRenderTarget(null);
-    const now = hidden(), shown = [...this.stages.values()].map((s) => [s.root, s.root.visible] as const);
-    for (const o of now) o.visible = false;
-    for (const [root] of shown) root.visible = (root === this.stages.get('street')?.root) === (name === 'street');
-    for (const s of this.stages.values()) s.detail.look(camera.position, true);
-    camera.update(renderer as never, scene);
-    room.environment = prefilter(renderer, target.texture);
-    for (const o of now) o.visible = true;
-    for (const [root, on] of shown) root.visible = on;
-    target.dispose();
-  }
-
   #warm?: Promise<void>;
   /**
    * Compiles the street while the player is still inside. A scene of its own lends the compiler the lights and the fog
    * of the street, so the visible scene keeps its state and the finished shaders are found again at the door.
    */
-  warm(post: Post): Promise<void> { return (this.#warm ??= this.#lighting.then(() => this.#compileStreet(post))); }
+  warm(post: Post): Promise<void> { return (this.#warm ??= this.#compileStreet(post)); }
   async #compileStreet(post: Post) {
     const { renderer } = this, root = this.stages.get('street')!.root, inside = [this.stages.get('office')?.root, this.stages.get('stairs')?.root];
-    const scene = new THREE.Scene(), target = new (THREE as any).CubeRenderTarget(CUBE, { type: THREE.HalfFloatType }), cube = new THREE.CubeCamera(0.1, 1000, target);
+    const scene = new THREE.Scene();
     // The objects stay children of the real scene; this one only lists them, in the same order.
     scene.children = this.scene.children.filter((o) => !inside.includes(o as THREE.Group));
     scene.fog = STORM_FOG;
     scene.background = skyTexture(STORM);
-    seeAll(cube);
-    cube.updateMatrixWorld(true);
     // The compiler merges textures that are the same object. The sky must differ from the empty reflection of the street
     // by now, or wet ground would show the sky for ever.
     this.#reflectSky(true);
-    /** Both calls collect their work before the first pause, so visibility and culling change only for that moment. */
-    const collect = (start: () => Promise<void>) => {
-      const before = root.visible, culled: THREE.Object3D[] = [];
-      root.visible = true;
-      this.stages.get('street')!.detail.all();
-      this.#lamps(true);
-      scene.traverseVisible((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-      try { return start(); }
-      finally {
-        for (const o of culled) o.frustumCulled = true;
-        root.visible = before;
-        this.#lamps(this.current?.name === 'street');
-        renderer.setRenderTarget(null);
-        renderer.setMRT(null);
-      }
-    };
-    await collect(() => post.compile(scene));
-    await collect(() => { renderer.setRenderTarget(target as never, 0); return renderer.compileAsync(scene, cube.children[0] as THREE.Camera); });
-    target.dispose();
+    // The call collects its work before the first pause, so visibility and culling change only for that moment.
+    const before = root.visible, culled: THREE.Object3D[] = [];
+    let compiled: Promise<void>;
+    root.visible = true;
+    this.stages.get('street')!.detail.all();
+    this.#lamps(true);
+    scene.traverseVisible((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
+    try { compiled = post.compile(scene); }
+    finally {
+      for (const o of culled) o.frustumCulled = true;
+      root.visible = before;
+      this.#lamps(this.current?.name === 'street');
+      renderer.setRenderTarget(null);
+      renderer.setMRT(null);
+    }
+    await compiled;
   }
 
   /** Whether the closed fire door separates the eye from the office. */

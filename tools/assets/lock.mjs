@@ -1,17 +1,18 @@
-// Adds the files of a release to assets.lock.json: node tools/assets/lock.mjs <tag> <chapter=regex>...
+// Makes assets.lock.json point at the files of a release: node tools/assets/lock.mjs <tag>
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-const [tag, ...rules] = process.argv.slice(2), path = new URL('../../assets.lock.json', import.meta.url), lock = JSON.parse(readFileSync(path, 'utf8'));
-const { assets } = JSON.parse(execFileSync('gh', ['release', 'view', tag, '--repo', lock.repository, '--json', 'assets'], { encoding: 'utf8' }));
-for (const rule of rules) {
-  const [chapter, pattern] = rule.split('=');
-  for (const a of assets.filter((x) => new RegExp(pattern).test(x.name))) {
-    const b = Buffer.from(await (await fetch(a.url)).arrayBuffer());
-    lock.files = lock.files.filter((f) => f.name !== a.name);
-    lock.files.push({ name: a.name, chapter, size: b.length, sha256: createHash('sha256').update(b).digest('hex'), tag });
-    console.log(chapter, a.name, b.length);
-  }
+import { PATTERNED } from '../../packages/scene/src/index.ts';
+const [tag] = process.argv.slice(2), path = new URL('../../assets.lock.json', import.meta.url), { repository } = JSON.parse(readFileSync(path, 'utf8'));
+const CHAPTERS = { stairs: 'prologue', office: 'room1', desk: 'room1', street: 'exit' };
+const chapterOf = (name) => { const key = name.split('.')[0]; return CHAPTERS[key] ?? CHAPTERS[Object.keys(PATTERNED).find((s) => PATTERNED[s].includes(key))]; };
+const { assets } = JSON.parse(execFileSync('gh', ['release', 'view', tag, '--repo', repository, '--json', 'assets'], { encoding: 'utf8' })), files = [];
+for (const a of assets) {
+  const chapter = chapterOf(a.name);
+  if (!chapter) continue;
+  const b = Buffer.from(await (await fetch(a.url)).arrayBuffer());
+  files.push({ name: a.name, chapter, size: b.length, sha256: createHash('sha256').update(b).digest('hex'), tag });
 }
-lock.files.sort((a, b) => a.name.localeCompare(b.name));
-writeFileSync(path, `${JSON.stringify(lock, null, 2)}\n`);
+files.sort((a, b) => (a.name < b.name ? -1 : 1));
+writeFileSync(path, `${JSON.stringify({ repository, files }, null, 2)}\n`);
+for (const c of new Set(files.map((f) => f.chapter))) console.log(c.padEnd(10), (files.filter((f) => f.chapter === c).reduce((n, f) => n + f.size, 0) / 1e6).toFixed(2), 'MB');
