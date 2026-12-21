@@ -59,7 +59,17 @@ const points = {
     },
   }])),
   workstation: { path: '/prompt-injection/?qa=1', run: (p) => p.waitForSelector('.overlay:not(.hidden) .lock', { timeout: limit }).then(() => shown(p)) },
-  robot: { path: '/robot/?qa=1', run: (p) => p.waitForSelector('.rb .view:not(:has(.veil))', { timeout: limit }).then(() => shown(p)) },
+  robot: {
+    path: '/robot/?qa=1',
+    run: async (p) => {
+      const { progress } = await import('../../packages/vault/src/checks/progress.mjs');
+      await p.waitForSelector('.locked-room', { timeout: limit });
+      await progress(p.context().request, base, 'robot');
+      await p.reload();
+      await p.waitForSelector('.rb .view:not(:has(.veil))', { timeout: limit });
+      await shown(p);
+    },
+  },
 };
 
 for (const quality of qualities) for (const [id, point] of Object.entries(points)) {
