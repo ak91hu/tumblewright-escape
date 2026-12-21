@@ -138,12 +138,14 @@ export function plant(b: Builder, x: number, y: number, z = 0, { h = 0.9, s = 1,
 /** Leaf cards around crown centres; normals point away from the crown, which gives the soft shading of real foliage. */
 export function foliage(b: Builder, centre: V3, radius: V3, cards: number, size: number, tone: V3[], seed: number, crown?: { centre: V3; radius: V3 }) {
   const r = rng(seed), pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], color: number[] = [];
-  const v = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3(), n = new THREE.Vector3();
+  const v = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3(), n = new THREE.Vector3(), own = r() * (tone.length - 1);
   for (let i = 0; i < cards; i++) {
     do v.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); while (v.lengthSq() > 1);
     v.setLength(v.length() ** 0.5);
     q.setFromEuler(new THREE.Euler(r() * 6.3, r() * 6.3, r() * 6.3));
-    const s = size * (0.6 + 0.7 * r()), c = tone[Math.floor(r() * tone.length)], base = pos.length / 3;
+    const s = size * (0.6 + 0.7 * r()), hue = Math.min(tone.length - 1.001, Math.max(0, own + (r() - 0.5) * 1.3)), from = tone[Math.floor(hue)], to = tone[Math.floor(hue) + 1], base = pos.length / 3;
+    // The leaves of one tuft are of nearly the same colour; the tufts differ.
+    const c = from.map((x, k) => x + (to[k] - x) * (hue % 1));
     // Leaves deep inside a tree get little light; its outline as a whole, not every tuft alone, shapes the shading.
     let depth = v.length();
     n.set(v.x, v.y, v.z + 0.25).normalize();
@@ -166,7 +168,7 @@ export function foliage(b: Builder, centre: V3, radius: V3, cards: number, size:
   b.mesh('leaves', pos, uv, idx, centre, [0, 0, 0], nor, color);
 }
 
-export const GREEN: V3[] = [[0.1, 0.17, 0.04], [0.16, 0.23, 0.05], [0.24, 0.29, 0.07], [0.3, 0.32, 0.08]];
+export const GREEN: V3[] = [[0.08, 0.14, 0.036], [0.12, 0.185, 0.045], [0.17, 0.225, 0.056], [0.22, 0.255, 0.07]];
 export const AUTUMN: V3[] = [[0.35, 0.3, 0.06], [0.45, 0.33, 0.07], [0.55, 0.36, 0.08], [0.3, 0.28, 0.07]];
 export const SHRUB: V3[] = [[0.06, 0.12, 0.04], [0.1, 0.16, 0.05], [0.14, 0.2, 0.06]];
 

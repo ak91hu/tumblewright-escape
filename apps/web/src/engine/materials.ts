@@ -308,7 +308,7 @@ function foliage(sky: Room): THREE.NodeMaterial {
     // Seen against the sun, leaves glow: light comes through them, greener and warmer than what they reflect.
     const { dir, color, energy } = OFFICE_SUN, travel = vec3(...new THREE.Vector3(...toWorld(dir)).normalize().toArray()), through: N = dot(normalWorld, travel).mul(0.6).add(0.4).clamp(0, 1);
     const against: N = pow(dot(normalize(cameraPosition.sub(positionWorld)), travel).clamp(0, 1), 5).mul(1.4).add(0.7);
-    m.emissiveNode = albedo.mul(vec3(1.35, 1.25, 0.42)).mul(vec3(...color.map((c) => (c * energy * 0.42) / Math.PI) as RGB)).mul(through).mul(against);
+    m.emissiveNode = albedo.mul(vec3(1.2, 1.28, 0.4)).mul(vec3(...color.map((c) => (c * energy * 0.42) / Math.PI) as RGB)).mul(through).mul(against);
   }
   return lit(m, sky, undefined, 1, true);
 }

@@ -1,7 +1,7 @@
 """Renders the small pictures of the game with Cycles on transparent film.
 
 Run: python export/pictures.py -- out=<folder> key=<folder written by bake-input.mjs key> spp=128
-  leaves.leafcolor.png   four twigs with real, curled leaves, seen from above; grey, the game tints them per plant
+  leaves.leafcolor.png   four sprays of twigs with real, curled leaves, seen from above; grey, the game tints them per plant
   leaves.leafnormal.png  the surface of the same leaves, so that a flat card catches the light like a twig
   key.png                the building key for the case file
 """
@@ -93,28 +93,37 @@ def branch(a, b, thick):
 
 
 # One unit is a quarter of the picture. Nothing may cross its edge: the neighbour is another card.
-REACH = 0.34
+EDGE = 0.4
+
+
+def twig(middle, at, heading, length, thick, z):
+    """A stick that bends a little, with a leaf on either side of every joint and one at its tip. Returns its joints."""
+    turn, joints, step = r.uniform(-0.12, 0.12), [], 0.036
+    for k in range(max(2, round(length / step))):
+        heading += turn + r.uniform(-0.12, 0.12)
+        to = at + Vector((-math.sin(heading) * step, math.cos(heading) * step, r.uniform(-0.008, 0.012) + z))
+        if max(abs(to.x - middle.x), abs(to.y - middle.y)) > EDGE:
+            break
+        branch(at, to, thick * (1 - 0.6 * k * step / length))
+        at = to
+        joints.append((at.copy(), heading))
+        for side in (-1, 1):
+            if k and r.random() < 0.86:
+                add_leaf(at, heading + side * r.uniform(0.6, 1.2), r.uniform(0.05, 0.085), r.uniform(-0.15, 0.55), r.uniform(-0.6, 0.6))
+    add_leaf(at, heading, r.uniform(0.06, 0.085), r.uniform(0, 0.4), r.uniform(-0.4, 0.4))
+    return joints
+
+
+# A spray of a real tree: a stem from the edge to the tip, with side twigs that get shorter. The gaps between them
+# matter as much as the leaves, or a card looks like one huge leaf from afar.
 for quarter in range(4):
     middle = Vector((quarter % 2 - 0.5, quarter // 2 - 0.5, 0))
-    for arm in range(9):
-        # Twigs start beside each other, not in one point, and bend.
-        heading, turn = arm / 9 * math.tau + r.uniform(-0.5, 0.5), r.uniform(-0.3, 0.3)
-        at, step = middle + Vector((r.uniform(-0.16, 0.16), r.uniform(-0.16, 0.16), r.uniform(-0.05, 0.05))), 0.036
-        for k in range(10):
-            heading += turn + r.uniform(-0.2, 0.2)
-            to = at + Vector((-math.sin(heading) * step, math.cos(heading) * step, r.uniform(-0.01, 0.028)))
-            branch(at, to, 0.0045 * (1 - k / 13))
-            at = to
-            if (at - middle).length > REACH - 0.03:
-                break
-            if k:
-                for side in (-1, 1):
-                    add_leaf(at, heading + side * r.uniform(0.6, 1.25), r.uniform(0.055, 0.09), r.uniform(-0.15, 0.55), r.uniform(-0.6, 0.6))
-        add_leaf(at, heading, r.uniform(0.06, 0.085), r.uniform(0, 0.4), r.uniform(-0.4, 0.4))
-    # Leaves of the twigs behind close most of the gaps.
-    for _ in range(105):
-        a, d = r.uniform(0, math.tau), REACH * math.sqrt(r.random())
-        add_leaf(middle + Vector((math.cos(a) * d, math.sin(a) * d, r.uniform(-0.25, -0.08))), r.uniform(0, math.tau), r.uniform(0.055, 0.085), r.uniform(-0.3, 0.5), r.uniform(-0.7, 0.7))
+    for lean, depth, share in ((r.uniform(-0.15, 0.15), 0, 1), (r.choice((-1, 1)) * r.uniform(0.45, 0.6), -0.12, 0.8)):
+        stem = twig(middle, middle + Vector((-0.36 * math.sin(-lean), -EDGE + 0.01, depth)), lean, 0.78 * share, 0.0065, 0)
+        for k, (at, heading) in enumerate(stem[2:], 2):
+            if k % 2 == 0:
+                side = 1 if k % 4 else -1
+                twig(middle, at, heading + side * r.uniform(0.65, 1), (0.36 - 0.28 * k / len(stem)) * r.uniform(0.75, 1.1) * share, 0.0036, 0)
 leaves = mesh("leaves", co, faces, leaf)
 leaves.data.attributes.new("tone", "FLOAT_COLOR", "POINT").data.foreach_set("color", np.array(tone, np.float32).ravel())
 cam = bpy.data.cameras.new("top"); cam.type, cam.ortho_scale = "ORTHO", 2

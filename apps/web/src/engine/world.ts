@@ -71,7 +71,8 @@ export class World {
     this.#anisotropy = quality === 'lite' ? 4 : 8;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.sun.castShadow = true;
+    this.sun.castShadow = this.#roof.castShadow = true;
+    this.scene.add(this.#roof);
     this.sun.shadow.autoUpdate = false;
     this.lamp.position.set(...toWorld([FIRE_DOOR.x - 1.05, WELL.y1 - 0.16, 2.43]));
     this.lamp.target.position.set(...toWorld([FIRE_DOOR.x - 0.85, WELL.y1 - 1.1, 0]));
@@ -148,7 +149,10 @@ export class World {
   }
 
   /** Shows stages together; the stairwell and the office are seen through the fire door. */
-  show(...names: StageName[]) { for (const [name, s] of this.stages) s.root.visible = names.includes(name); }
+  show(...names: StageName[]) { for (const [name, s] of this.stages) s.root.visible = names.includes(name); this.#roof.visible = !names.includes('street'); }
+
+  /** Lies on the ceilings and is never drawn. The ceilings alone touch the walls, and the bias of the sun map would let a line of sun through there. */
+  #roof = new THREE.Mesh(new THREE.BoxGeometry(15.67, 0.1, 53.1).translate(-0.565, 3.12, -2.05), new THREE.MeshBasicNodeMaterial({ colorWrite: false, depthWrite: false }));
 
   /** Switches sky, sun and reflections to the place of a stage. */
   activate(name: StageName) {

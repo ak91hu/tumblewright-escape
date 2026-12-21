@@ -3,7 +3,7 @@ import { Builder, type Label } from '@tumblewright/scene';
 import { picture, type Picture } from './labels';
 import { material, PLACES, type Place } from './materials';
 
-const NO_SHADOW = new Set(['panel', 'downlight', 'carpet', 'paving', 'sidewalk', 'asphalt', 'mud', 'grass', 'weeds', 'bulkheadLit', 'duskGlass', 'ember', 'fireWindow', 'farWindow', 'farBuilding']);
+const NO_SHADOW = new Set(['panel', 'downlight', 'guardYellow', 'carpet', 'paving', 'sidewalk', 'asphalt', 'mud', 'grass', 'weeds', 'bulkheadLit', 'duskGlass', 'ember', 'fireWindow', 'farWindow', 'farBuilding']);
 
 /** Large and expensive to shade. Drawn after the things that stand on it, so that covered pixels are never shaded. */
 const GROUND = new Set(['carpet', 'lobbyFloor', 'paving', 'sidewalk', 'asphalt', 'mud', 'grass']);

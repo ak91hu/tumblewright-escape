@@ -21,11 +21,11 @@ for (const p of Object.values(PRESETS)) Object.assign(p, qa.override);
 /** Look of a place, applied after tone mapping. */
 export interface Grade { exposure: number; contrast: number; saturation: number; tint: [number, number, number] }
 export const GRADES: Record<'office' | 'stairs' | 'sorting' | 'suite' | 'street', Grade> = {
-  office: { exposure: 0.76, contrast: 1.34, saturation: 1.06, tint: [0.992, 1, 1.008] },
+  office: { exposure: 0.92, contrast: 1.24, saturation: 1.06, tint: [0.992, 1, 1.008] },
   stairs: { exposure: 0.8, contrast: 1.2, saturation: 0.96, tint: [1, 1, 1] },
-  sorting: { exposure: 0.9, contrast: 1.32, saturation: 1.05, tint: [0.988, 1, 1.01] },
-  suite: { exposure: 0.86, contrast: 1.34, saturation: 1.08, tint: [1.006, 1, 0.99] },
-  street: { exposure: 1.5, contrast: 1.22, saturation: 0.86, tint: [0.985, 1.012, 0.985] },
+  sorting: { exposure: 1.16, contrast: 1.22, saturation: 1.05, tint: [0.988, 1, 1.01] },
+  suite: { exposure: 0.9, contrast: 1.28, saturation: 1.08, tint: [1.006, 1, 0.99] },
+  street: { exposure: 1.75, contrast: 1.2, saturation: 0.86, tint: [0.985, 1.012, 0.985] },
 };
 
 const hash = (p: N): N => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
