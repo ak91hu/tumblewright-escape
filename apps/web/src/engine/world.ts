@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { buildDirectorChair, buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
-import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineLightmap, useSmallPictures } from './ktx';
+import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
 import { loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
 import { loadModel, SMALL, type Detail } from './models';
 import { Papers } from './papers';
@@ -146,9 +146,9 @@ export class World {
       if (this.quality !== 'lite') root.add(this.storm.beacon);
     }
     for (const d of Object.values(loaded.doors)) root.add(d.group);
-    // The place can be played with the small picture of its light; the fine one follows when everything else is there.
+    // The place can be played with the small pictures; the fine ones follow when everything else is there.
     if (this.quality !== 'lite' && this.page === 'game' && FINE.includes(name)) {
-      const fine = refineLightmap(name, room.lightmap!);
+      const fine = refineStage(name, room.lightmap!);
       if (qa.on) await fine; else void fine.catch(() => {});
     }
     root.visible = false;

@@ -259,6 +259,8 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     m.alphaTest = 0.5;
   }
   else if (!s.emit) ({ color, rough } = wear(s, color, rough));
+  // Wiped with a sleeve, never cleaned.
+  if (name === 'screenOff') color = color.add(smoothstep(0.42, 0.85, noise(uv().mul(vec2(1.1, 2.3)).add(positionWorld.xz.mul(0.4).floor().mul(0.31))).r).mul(0.012).add(0.003));
   if (s.wet !== undefined) {
     // Everything that stood in the flood is dark and glossy up to an uneven tide mark.
     const tide: N = noise(positionWorld.xz.add(positionWorld.y.mul(0.3)).mul(0.6)).r.mul(0.14).add(own(s.wet - 0.05)), wet: N = smoothstep(-0.015, 0.16, tide.sub(positionWorld.y)).toVar();

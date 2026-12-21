@@ -259,6 +259,9 @@ function islands(b: Builder) {
   [-6, -1.5, 3].forEach((cy, iy) => {
     for (const [side, xs] of [['R', [1.8, 3.4, 5]], ['L', [-6.6, -5, -3.4]]] as const) {
       b.box('felt', [xs[1], cy, 0.908], [4.8, 0.03, 0.4], { bevel: 0.01 });
+      // Three panels in a slim frame.
+      for (const s of [-0.5, 0.5]) b.box('anthracite', [xs[1] + s * 1.6, cy, 0.908], [0.006, 0.0312, 0.401], { bevel: 0 });
+      b.box('alu', [xs[1], cy, 1.1095], [4.79, 0.016, 0.004], { bevel: 0 });
       b.box('anthracite', [xs[1], cy, 0.69], [4.7, 0.05, 0.06]);
       b.cyl('plastic', [xs[1] + 0.6, cy, 0.33], 0.025, 0.66, { segs: 12 });
       xs.forEach((x, ix) => {

@@ -19,6 +19,9 @@ export interface Surface {
 const WET_WALL = 0.96;
 const n = (m: number, cells: number, bump: number): Surface['tex'] => ({ kind: 'noise', m, cells, bump });
 
+/** Patterns that the player sees from close by: Standard and High load them once more in twice the detail. */
+export const SHARP: MaterialName[] = ['carpet', 'oak', 'parquet', 'tileDark'];
+
 /** Colours and roughness come from the reference Blender scripts of the specification. */
 export const PALETTE = {
   carpet: { c: [0.155, 0.165, 0.18], c2: [0.11, 0.12, 0.135], rough: 0.95, tex: { kind: 'tiles', m: 1, n: 2, cells: 512, bump: 0.3, seam: [0.09, 0.096, 0.108] } },

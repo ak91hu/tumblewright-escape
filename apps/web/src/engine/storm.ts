@@ -100,8 +100,8 @@ export function dust(count: number, drift: N) {
   const view: N = normalize(cameraPosition.sub(p)), side: N = normalize((vec3(0, 1, 0) as N).cross(view)) as N, size: N = a.w.mul(a.w).mul(0.0022).add(0.0012).add(away.mul(0.0006));
   m.positionNode = p.add(side.mul(positionGeometry.x.mul(size))).add(view.cross(side).mul(positionGeometry.y.mul(size)));
   m.normalNode = cameraViewMatrix.mul(vec4(...new THREE.Vector3(...toWorld(OFFICE_SUN.dir)).normalize().negate().toArray(), 0)).xyz;
-  m.colorNode = vec3(0.75, 0.7, 0.62);
-  m.opacityNode = smoothstep(0.5, 0.1, length(uv().sub(0.5))).mul(smoothstep(3.5, 2, away)).mul(smoothstep(0.25, 0.7, away)).mul(0.5);
+  m.colorNode = vec3(4.5, 4.2, 3.7);
+  m.opacityNode = smoothstep(0.5, 0.1, length(uv().sub(0.5))).mul(smoothstep(3.5, 2, away)).mul(smoothstep(0.25, 0.7, away)).mul(0.08);
   mesh.receiveShadow = true;
   mesh.renderOrder = 6;
   return mesh;

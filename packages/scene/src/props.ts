@@ -71,7 +71,7 @@ export function monitor(b: Builder, x: number, y: number, facing: number, screen
   b.item('monitor', () => {
     b.in([x, y, 0], facing < 0 ? 0 : Math.PI, () => {
       b.box('plastic', [0, 0, 1.06], [0.62, 0.028, 0.37]);
-      b.box('plastic', [0, 0.024, 1.06], [0.3, 0.03, 0.2], { bevel: 0.01 });
+      cushion(b, 'plastic', [0, 0.014, 1.06], [0.52, 0.29, 0.055], () => 0, [rad(-90), 0, 0]);
       b.box('alu', [0, 0.045, 0.9], [0.06, 0.03, 0.3], { rot: [rad(-4), 0, 0] });
       b.box('alu', [0, 0.06, 0.755], [0.24, 0.19, 0.012]);
       if (screen === 'off') b.wall('screenOff', [0, -0.0145, 1.063], [0.598, 0.337]);
@@ -87,6 +87,7 @@ export function desk(b: Builder, x: number, y: number, facing: number) {
       b.box('anthracite', [x + s, y, 0.375], [0.06, 0.06, 0.69]);
       b.box('anthracite', [x + s, y, 0.015], [0.07, 0.72, 0.03]);
     }
+    b.cyl('plastic', [x - 0.36, y - facing * 0.31, 0.7495], 0.034, 0.004, { segs: 24 });
     b.box('anthracite', [x, y, 0.7], [1.42, 0.05, 0.04]);
     b.box('anthracite', [x, y - facing * 0.28, 0.64], [1.1, 0.12, 0.05], { bevel: 0.01 });
     b.solid([x, y, 0.4], [1.6, 0.8, 0.8]);

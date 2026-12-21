@@ -22,7 +22,7 @@ for (const p of Object.values(PRESETS)) Object.assign(p, qa.override);
 /** Look of a place, applied after tone mapping. */
 export interface Grade { exposure: number; contrast: number; saturation: number; tint: [number, number, number] }
 export const GRADES: Record<'office' | 'stairs' | 'sorting' | 'suite' | 'street', Grade> = {
-  office: { exposure: 0.92, contrast: 1.24, saturation: 1.06, tint: [0.992, 1, 1.008] },
+  office: { exposure: 1.04, contrast: 1.24, saturation: 1.06, tint: [0.992, 1, 1.008] },
   stairs: { exposure: 0.8, contrast: 1.2, saturation: 0.96, tint: [1, 1, 1] },
   sorting: { exposure: 1.16, contrast: 1.22, saturation: 1.05, tint: [0.988, 1, 1.01] },
   suite: { exposure: 0.9, contrast: 1.28, saturation: 1.08, tint: [1.006, 1, 0.99] },
@@ -108,27 +108,26 @@ class Eyes {
 function mirrored(color: N, depth: N, normals: N, camera: THREE.Camera): N {
   const proj: N = uniform(camera.projectionMatrix), inverse: N = uniform(camera.projectionMatrixInverse), place = (at: N): N => getViewPosition(at, depth.sample(at).r, inverse);
   return Fn(([base]: N[]) => {
-    const out: N = base.toVar(), at: N = screenUV, n: N = normals.sample(at).toVar();
-    If(n.a.greaterThan(0.05), () => {
-      const p: N = place(at).toVar(), view: N = normalize(p).toVar(), normal: N = normalize(n.xyz).toVar(), ray: N = reflect(view, normal).toVar(), shift: N = interleavedGradientNoise(screenCoordinate).toVar();
+    const out: N = base.toVar(), at: N = screenUV, n: N = normals.sample(at).rgb.toVar(), share: N = length(n).sub(1).clamp(0, 1).toVar();
+    If(share.greaterThan(0.1), () => {
+      const p: N = place(at).toVar(), view: N = normalize(p).toVar(), normal: N = normalize(n).toVar(), ray: N = reflect(view, normal).toVar(), shift: N = interleavedGradientNoise(screenCoordinate).toVar();
       const before: N = float(0).toVar(), found: N = float(0).toVar(), s: N = vec2(0).toVar();
       const gap = (t: N): N => { const q: N = p.add(ray.mul(t)).toVar(); s.assign(getScreenPosition(q, proj)); return place(s).z.sub(q.z); };
-      Loop(26, ({ i }: N) => {
-        const k: N = float(i).add(shift).add(0.4).div(26).toVar(), t: N = k.mul(k).mul(22).toVar(), g: N = gap(t).toVar();
+      Loop(32, ({ i }: N) => {
+        const k: N = float(i).add(shift).add(0.4).div(32).toVar(), t: N = k.mul(k).mul(22).toVar(), g: N = gap(t).toVar();
         If(min(min(s.x, s.y), min(s.x.oneMinus(), s.y.oneMinus())).lessThan(0).or(p.z.add(ray.z.mul(t)).greaterThan(-0.05)), () => { Break(); });
-        If(g.greaterThan(0.004).and(g.lessThan(t.mul(0.16).add(0.12))), () => {
+        If(g.greaterThan(0.004).and(g.lessThan(t.mul(0.3).add(0.15))), () => {
           const lo: N = before.toVar(), hi: N = t.toVar();
-          for (let r = 0; r < 4; r++) { const half: N = lo.add(hi).mul(0.5).toVar(), inside: N = step(0, gap(half)).toVar(); hi.assign(mix(hi, half, inside)); lo.assign(mix(half, lo, inside)); }
-          gap(hi);
-          found.assign(1);
-          Break();
+          for (let r = 0; r < 5; r++) { const half: N = lo.add(hi).mul(0.5).toVar(), inside: N = step(0, gap(half)).toVar(); hi.assign(mix(hi, half, inside)); lo.assign(mix(half, lo, inside)); }
+          // On a real surface the gap closes; behind the edge of something nearer it stays open, and the ray goes on.
+          If(gap(hi).lessThan(t.mul(0.03).add(0.03)), () => { found.assign(1); Break(); });
         });
         before.assign(t);
       });
-      const edge: N = min(min(s.x, s.y), min(s.x.oneMinus(), s.y.oneMinus())), share: N = pow(dot(view, normal).negate().clamp(0, 1).oneMinus(), 5).mul(0.96).add(0.04);
-      const seen: N = min(color.sample(s.clamp(0.001, 0.999)).rgb, 12).mul(share);
-      const k: N = found.mul(smoothstep(0, 0.07, edge)).mul(n.a).toVar();
-      out.assign(base.mul(k.mul(n.a).mul(0.75).oneMinus()).add(seen.mul(k)));
+      const edge: N = min(min(s.x, s.y), min(s.x.oneMinus(), s.y.oneMinus())), fresnel: N = pow(dot(view, normal).negate().clamp(0, 1).oneMinus(), 5).mul(0.96).add(0.04);
+      const seen: N = min(color.sample(s.clamp(0.001, 0.999)).rgb, 12).mul(fresnel);
+      const k: N = found.mul(smoothstep(0, 0.07, edge)).mul(share).toVar();
+      out.assign(base.mul(k.mul(share).mul(0.75).oneMinus()).add(seen.mul(k)));
     });
     return out;
   });
@@ -189,7 +188,8 @@ export class Post {
     const bend: N = this.eyes.bend();
     let color: N;
     if (p.ao) {
-      scenePass.setMRT(mrt({ output, normal: vec4(mix(normalView, facet, step(0.05, gloss)), gloss) }));
+      // The length of a normal says how much of a mirror the pixel is. What is transparent blends in like its colour, or a drop of rain would leave a hole in a puddle.
+      scenePass.setMRT(mrt({ output, normal: vec4(mix(normalView, facet, step(0.05, gloss)).mul(gloss.add(1)), output.a) }).setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)));
       color = scenePass.getTextureNode('output');
       const gtao: N = ao(scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera);
       gtao.resolutionScale = p.ao;
