@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       cams: { description: "Cameras: A,B,C,D,E,P1,P2,P3", default: "A,B,C,D,E,P1,P2,P3" }
-      spp: { description: "Samples per pixel", default: "80" }
+      spp: { description: "Samples per pixel", default: "320" }
+      size: { description: "Size of the pictures", default: "2560x1440" }
       release: { description: "Publish the result as a release", type: boolean, default: true }
 permissions: { contents: read }
 concurrency: { group: renders, cancel-in-progress: false }
@@ -33,17 +34,18 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-inter fonts-dejavu-core libegl1 libgl1 libsm6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1
       - run: pip install -r tools/blender/requirements.txt && playwright install --with-deps chromium
       - name: Render
-        env: { CAM: "${{ matrix.cam }}", SPP: "${{ inputs.spp }}" }
+        env: { CAM: "${{ matrix.cam }}", SPP: "${{ inputs.spp }}", SIZE: "${{ inputs.size }}" }
         working-directory: tools/blender
         run: |
-          [[ "$SPP" =~ ^[0-9]{1,4}$ ]]
+          [[ "$SPP" =~ ^[0-9]{1,4}$ && "$SIZE" =~ ^[0-9]{3,4}x[0-9]{3,4}$ ]]
+          W=${SIZE%x*} H=${SIZE#*x}
           python -c "import bpy; print('bpy', bpy.app.version_string)"; cat /etc/os-release | grep PRETTY; nproc
           python render_ui.py
           case "$CAM" in
-            C) python scenes/scene_meeting.py -- w=1920 h=1080 spp=$SPP ;;
-            D) python scenes/scene_street.py -- w=1920 h=1080 spp=$SPP ;;
+            C) python scenes/scene_meeting.py -- w=$W h=$H spp=$SPP ;;
+            D) python scenes/scene_street.py -- w=$W h=$H spp=$SPP ;;
             B) python scenes/scene_office.py -- cam=B w=2400 h=1350 spp=$SPP ;;
-            *) python scenes/scene_office.py -- cam=$CAM w=1920 h=1080 spp=$SPP ;;
+            *) python scenes/scene_office.py -- cam=$CAM w=$W h=$H spp=$SPP ;;
           esac
           python post.py "$CAM"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

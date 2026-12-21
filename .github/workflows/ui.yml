@@ -3,7 +3,7 @@ name: ui
 # from the reference stills of the workflow "renders".
 on:
   workflow_dispatch:
-  push: { branches: [main], paths: ["tools/blender/export/ui.py", "tools/blender/ui/suite.jpg", ".github/workflows/ui.yml"] }
+  push: { branches: [main], paths: ["tools/blender/export/ui.py", "tools/blender/ui/*.jpg", ".github/workflows/ui.yml"] }
 permissions: { contents: read }
 concurrency: { group: "ui-${{ github.ref }}", cancel-in-progress: true }
 jobs:
@@ -28,8 +28,9 @@ jobs:
           still office officeA ""
           still meeting meeting "crop=1280:720:200:260,"
           still street street ""
-          # Room 3 as the game draws it.
-          cp tools/blender/ui/suite.jpg stills/suite.jpg
+          # Rooms 3 and 4 as the game draws them.
+          cp tools/blender/ui/sorting.jpg tools/blender/ui/suite.jpg stills/
+          still sorting sorting ""
           still suite suite ""
           ls -l out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

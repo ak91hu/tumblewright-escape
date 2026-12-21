@@ -40,7 +40,7 @@ def storm_grade(img):
     out = (out - 5.0) * 1.035                                                   # deeper blacks
     return out.clip(0, 255).astype(np.uint8)
 
-def save(img, name, q=90):
+def save(img, name, q=95):
     cv2.imwrite(os.path.join(O, name + ".jpg"), img, [cv2.IMWRITE_JPEG_QUALITY, q])
     print("saved", name, img.shape)
 
