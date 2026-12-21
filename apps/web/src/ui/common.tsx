@@ -1,6 +1,8 @@
 import '@fontsource-variable/caveat/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import './common.css';
+// Sets the wishes of the player on the page, such as reduced motion.
+import '../settings';
 import { iconPath, type IconName } from '@tumblewright/hud';
 import { useEffect, useState } from 'react';
 import type { Task } from '../api';
