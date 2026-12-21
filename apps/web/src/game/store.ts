@@ -8,8 +8,8 @@ import { sound } from './audio';
  * float, swim, push, cutscene: the prologue. walk: free movement. rest: sitting on a sofa. The other modes fix the
  * camera on one object.
  */
-export type Mode = 'float' | 'swim' | 'push' | 'cutscene' | 'walk' | 'rest' | 'seat' | 'note' | 'tv' | 'watch' | 'keypad' | 'zoom' | 'desk' | 'board' | 'reveal';
-export type Place = 'prologue' | 'office' | 'meeting' | 'suite' | 'stairs' | 'lobby' | 'street';
+export type Mode = 'float' | 'swim' | 'push' | 'cutscene' | 'walk' | 'rest' | 'seat' | 'note' | 'tv' | 'watch' | 'keypad' | 'zoom' | 'sorter' | 'line' | 'desk' | 'board' | 'reveal';
+export type Place = 'prologue' | 'office' | 'meeting' | 'sorting' | 'suite' | 'stairs' | 'lobby' | 'street';
 export type Menu = '' | 'title' | 'pause' | 'settings' | 'chapters' | 'credits' | 'casefile' | 'end';
 export interface Prompt { key: 'E' | 'Q'; label: Key; detail?: Key }
 
@@ -63,11 +63,10 @@ export function goal(): Goal {
   if (place === 'street') return { kicker: 'room.street', title: 'goal.street', steps: [] };
   if (place === 'lobby') return { kicker: 'room.lobby', title: unlockedEntrance ? 'goal.out' : 'goal.exit', steps: steps(['step.down', true], ['step.unlockDoor', unlockedEntrance], ['step.outside', false]) };
   if (solved.report) return { kicker: place === 'stairs' ? 'room.stairs' : 'room.suite', title: hasKey ? 'goal.follow' : 'goal.key', steps: steps(['step.takeKey', hasKey], ['step.stairwell', place === 'stairs'], ['step.down', false]) };
-  if (solved.robot) {
-    const b = useSession.getState().state!.briefing;
-    return place === 'suite' || b ? { kicker: 'room.suite', title: 'goal.briefing', steps: steps(['step.pile', Boolean(b)], ['step.results', Boolean(b?.ready)], ['step.file', false]) } : { kicker: 'room.meeting', title: 'goal.suite', steps: steps(['step.courses', true], ['step.enter', false]) };
-  }
-  if (solved.door) return { kicker: 'room.meeting', title: 'goal.robot', steps: steps(['step.prompt', Boolean(useSession.getState().state!.submission)], ['step.courses', false]) };
+  const { briefing: b, sorting: m, submission } = useSession.getState().state!;
+  if (solved.sorting) return place === 'suite' || b ? { kicker: 'room.suite', title: 'goal.briefing', steps: steps(['step.pile', Boolean(b)], ['step.results', Boolean(b?.ready)], ['step.file', false]) } : { kicker: 'room.sorting', title: 'goal.suite', steps: steps(['step.release', true], ['step.enter', false]) };
+  if (solved.robot) return place === 'sorting' || m ? { kicker: 'room.sorting', title: 'goal.sorting', steps: steps(['step.console', mode === 'sorter' || Boolean(m?.attempts)], ['step.teach', Boolean(m?.attempts)], ['step.release', false]) } : { kicker: 'room.meeting', title: 'goal.enterSorting', steps: steps(['step.courses', true], ['step.enterSorting', false]) };
+  if (solved.door) return { kicker: 'room.meeting', title: 'goal.robot', steps: steps(['step.prompt', Boolean(submission)], ['step.courses', false]) };
   if (!solved.unlock) return { kicker: 'room.office', title: 'goal.unlock', steps: steps(['step.water', true], ['step.voicemail', solved.voicemail], ['step.computer', false]) };
   return { kicker: 'room.office', title: solved.badge && !solved.badgePicked ? 'goal.pickup' : solved.pin && solved.badge ? 'goal.meeting' : 'goal.ai', steps: [['step.pin', solved.pin ? 'done' : 'now'], ['step.pass', solved.badge ? 'done' : 'now'], ...(solved.badge && !solved.badgePicked ? [['step.pickup', 'now'] as Goal['steps'][number]] : []), ['step.keypad', solved.pin && solved.badgePicked ? 'now' : 'todo']] };
 }

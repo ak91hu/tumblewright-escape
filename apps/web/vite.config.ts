@@ -23,6 +23,7 @@ export default defineConfig(({ command, mode }) => ({
         helpdesk: page('./prompt-injection/helpdesk/index.html'),
         email: page('./prompt-injection/email/index.html'),
         robot: page('./robot/index.html'),
+        sorting: page('./sorting/index.html'),
         briefing: page('./briefing/index.html'),
       },
     },

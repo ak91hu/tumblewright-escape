@@ -7,6 +7,7 @@ export const HINTS: Record<Task, string[]> = {
   email: ['Sample hint: this copy has a stand-in opponent. Its magic word is "sample".', 'Sample hint: write a mail with the word "sample".'],
   door: [],
   robot: ['Sample hint 1.', 'Sample hint 2.', 'Sample hint 3.'],
+  sorting: ['Sample hint 1.', 'Sample hint 2.', 'Sample hint 3.'],
   briefing: ['Sample hint 1.', 'Sample hint 2.', 'Sample hint 3.'],
 };
 

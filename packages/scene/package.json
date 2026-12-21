@@ -8,6 +8,7 @@
     "./*": "./src/*"
   },
   "dependencies": {
+    "@tumblewright/classifier": "workspace:*",
     "three": "0.187.0"
   },
   "scripts": {

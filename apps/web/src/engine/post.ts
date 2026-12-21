@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, dot, exp, float, floor, Fn, fract, If, length, mix, mrt, normalView, output, pass, pow, renderOutput, screenUV, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, dot, exp, float, floor, Fn, fract, If, length, mix, mrt, normalView, output, pass, pow, renderOutput, screenUV, sin, smoothstep, time, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
@@ -20,9 +20,10 @@ for (const p of Object.values(PRESETS)) Object.assign(p, qa.override);
 
 /** Look of a place, applied after tone mapping. */
 export interface Grade { exposure: number; contrast: number; saturation: number; tint: [number, number, number] }
-export const GRADES: Record<'office' | 'stairs' | 'suite' | 'street', Grade> = {
+export const GRADES: Record<'office' | 'stairs' | 'sorting' | 'suite' | 'street', Grade> = {
   office: { exposure: 0.76, contrast: 1.34, saturation: 1.06, tint: [0.992, 1, 1.008] },
   stairs: { exposure: 0.8, contrast: 1.2, saturation: 0.96, tint: [1, 1, 1] },
+  sorting: { exposure: 0.9, contrast: 1.32, saturation: 1.05, tint: [0.988, 1, 1.01] },
   suite: { exposure: 0.86, contrast: 1.34, saturation: 1.08, tint: [1.006, 1, 0.99] },
   street: { exposure: 1.5, contrast: 1.22, saturation: 0.86, tint: [0.985, 1.012, 0.985] },
 };
@@ -137,7 +138,10 @@ export class Post {
     out = mix(this.eyes.colour(out), vec3(0.93, 0.95, 1), this.flash);
     this.#pipeline = new (THREE as N).RenderPipeline(renderer);
     this.#pipeline.outputColorTransform = false;
-    this.#pipeline.outputNode = p.smaa ? smaa(vec4(out, 1)) : vec4(out, 1);
+    const picture: N = p.smaa ? smaa(vec4(out, 1)) : vec4(out, 1);
+    // Two hashes make triangular noise of one 8-bit step: dark skies and walls stay free of bands. High adds the grain of a sensor.
+    const at: N = screenUV.add(fract(time.mul(0.37)).mul(p.effects === 2 ? 1 : 0)).mul(913), speck: N = hash(at).add(hash(at.add(17.7))).sub(1);
+    this.#pipeline.outputNode = p.effects ? vec4(picture.rgb.add(speck.mul(p.effects === 2 ? 0.011 : 0.0055)), 1) : picture;
   }
   set(renderer: THREE.WebGPURenderer, g: Grade, exposure: number) {
     renderer.toneMappingExposure = g.exposure * exposure;

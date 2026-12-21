@@ -5,6 +5,7 @@ import type { Label } from '@tumblewright/scene';
 import { SIGNS } from '@tumblewright/vault/clues';
 import type { State } from '../api';
 import { lit, PLACES, type Place } from './materials';
+import { drawConsole, drawEye, drawInterlock, drawMark, drawPhotos } from './parcel-art';
 
 type Ctx = CanvasRenderingContext2D;
 interface Art {
@@ -147,6 +148,15 @@ function spray(c: Ctx, w: number, h: number, lines: string[], rgb: string) {
   for (let i = 0; i < 9; i++) c.fillRect(w * (0.1 + 0.8 * r()), h * (0.4 + 0.5 * r()), 2 + r() * 2, 12 + r() * 46);
 }
 
+/** Plates and posters of the sorting room. */
+const bin = (kind: 'fragile' | 'sturdy', text: string, color: string): Art => ({ ppm: 1500, rough: 0.5, draw(c, w, h) {
+  fill(c, w, h, '#f3f1ea'); c.fillStyle = color; c.fillRect(0, 0, w * 0.34, h); drawMark(c, kind === 'fragile' ? 'glass' : 'weight', w * 0.17, h / 2, h * 0.72); write(c, text, w * 0.67, h * 0.54, `700 ${h * 0.36}px 'Barlow Condensed', ${INTER}`, '#17191c');
+} });
+const poster = (mark: 'glass' | 'weight', title: string, line: string, color: string): Art => ({ ppm: 1100, rough: 0.7, draw(c, w, h) {
+  paperTexture(c, w, h, [241, 238, 229], 5); c.fillStyle = color; c.fillRect(w * 0.07, h * 0.06, w * 0.86, h * 0.62); drawMark(c, mark, w / 2, h * 0.37, w * 0.6);
+  write(c, title, w / 2, h * 0.8, `700 ${h * 0.14}px 'Barlow Condensed', ${INTER}`, '#17191c'); write(c, line, w / 2, h * 0.915, `500 ${h * 0.034}px ${INTER}`, '#33363b');
+} });
+
 const ART: Record<string, Art> = {
   lockscreen: { ppm: 3210, glow: 1.25, draw: drawLockscreen },
   desktop: { ppm: 2400, glow: 1.25, draw: drawDesktop },
@@ -206,6 +216,16 @@ const ART: Record<string, Art> = {
     write(c, 'EVACUATION ZONE', w / 2, h * 0.47, `700 ${h * 0.145}px ${INTER}`, '#17191c'); write(c, 'NO ENTRY BEYOND THIS POINT', w / 2, h * 0.68, `600 ${h * 0.085}px ${INTER}`, '#17191c');
     c.globalAlpha = 0.2; for (let i = 0; i < 26; i++) { c.fillStyle = i % 3 ? '#4a3a28' : '#1d1f1c'; c.fillRect((i * 97) % w, (i * 53) % h, 3 + (i % 5) * 3, 30 + (i % 7) * 26); } c.globalAlpha = 1;
   }, { transparent: false }),
+  sortingSign: plain(900, (c, w, h) => write(c, 'Sorting room', w / 2, h / 2, `600 ${h * 0.62}px ${INTER}`, '#e9e6dd')),
+  rackSign: plain(2200, (c, w, h) => { fill(c, w, h, '#f1f0ea'); write(c, 'INCOMING · NOT SORTED', w / 2, h * 0.54, `700 ${h * 0.66}px 'Barlow Condensed', ${INTER}`, '#1b1e22'); }, { transparent: false }),
+  hatchSign: plain(900, (c, w, h) => write(c, 'PARCELS IN', w / 2, h / 2, `700 ${h * 0.72}px 'Barlow Condensed', ${INTER}`, '#23272d')),
+  binFragile: bin('fragile', 'FRAGILE', '#e08a2a'), binSturdy: bin('sturdy', 'STURDY', '#3f86c4'),
+  posterFragile: poster('glass', 'FRAGILE', 'Glass sign: handle with care', '#e6a04a'), posterSturdy: poster('weight', 'STURDY', 'Weight sign: anything goes', '#5c9fd6'),
+  consoleNote: sticky(SIGNS.sorter, YELLOW, 0.2),
+  sorter: { ppm: 1333, glow: 1.2, draw: (c, w, h) => drawConsole(c, w, h) },
+  eye: { ppm: 900, glow: 1.2, draw: (c, w, h) => drawEye(c, w, h) },
+  interlock: { ppm: 1300, glow: 1.1, draw: (c, w, h) => drawInterlock(c, w, h, ['LOCKED', 'Sorting line not released'], false) },
+  photos: plain(760, (c, w, h) => drawPhotos(c, w, h, [])),
   suiteSign: plain(900, (c, w, h) => write(c, 'Director', w / 2, h / 2, `600 ${h * 0.62}px ${INTER}`, '#e9e6dd')),
   briefing: { ppm: 2400, glow: 1.25, draw: drawBriefing },
   board: { ppm: 560, glow: 1.15, draw: (c, w, h) => drawBoard(c, w, h) },
@@ -300,7 +320,7 @@ export function picture(label: Label, place: Place, anisotropy: number, note = '
 }
 export const desktopArt = drawDesktop;
 
-// ------------------------------------------------------------------ room 3
+// ------------------------------------------------------------------ room 4
 function drawBriefing(c: Ctx, w: number, h: number) {
   const g = c.createRadialGradient(w * 0.2, h * 0.5, 0, w * 0.2, h * 0.5, w * 0.8), k = w / 1440;
   g.addColorStop(0, '#2c2721'); g.addColorStop(1, '#10141a'); c.fillStyle = g; c.fillRect(0, 0, w, h);
@@ -355,7 +375,7 @@ export function drawCountdown(c: Ctx, w: number, h: number, text: string, tone: 
   write(c, tone === 'done' ? 'SUMMARY FILED' : 'BOARD CALL', w * 0.05, h / 2, `600 ${h * 0.42}px 'Barlow Condensed', ${INTER}`, '#cfcabf', 'left');
   write(c, text, w * 0.95, h / 2, `600 ${h * 0.78}px 'Barlow Condensed', ${INTER}`, color, 'right');
 }
-/** Eight papers that fly about in room 3: letters, notes, a table, a chart, a bill, a form, a flyer and a drawing. */
+/** Eight papers that fly about in room 4: letters, notes, a table, a chart, a bill, a form, a flyer and a drawing. */
 export function drawPapers(c: Ctx, w: number, h: number) {
   const cw = w / 4, ch = h / 2, line = (x: number, y: number, l: number, color = '#4a4a4c', t = 2.4) => { c.fillStyle = color; c.fillRect(x, y, l, t); };
   for (let p = 0; p < 8; p++) {

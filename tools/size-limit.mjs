@@ -27,7 +27,7 @@ const pictures = (name) => PATTERNED[name].reduce((n, s) => n + weigh(s), 0), st
 
 const page = (html) => Object.keys(manifest).find((k) => k === html), physics = Object.keys(manifest).find((k) => /rapier/.test(k)), notPhysics = (k) => !/rapier/.test(k);
 const core = used(files(page('index.html'), notPhysics)), own = core.filter((f) => f.endsWith('.js') && !/view-/.test(f)), hud = core.filter((f) => /hud|barlow|instrument|inter-/.test(f));
-const workstation = used(files(page('prompt-injection/index.html'))), briefing = used(files(page('briefing/index.html'))), robot = used(files(page('robot/index.html'), () => true)).concat(readdirSync(`${dist}assets`).filter((f) => /worker/.test(f)).map((f) => `assets/${f}`));
+const workstation = used(files(page('prompt-injection/index.html'))), sorting = used(files(page('sorting/index.html'))), briefing = used(files(page('briefing/index.html'))), robot = used(files(page('robot/index.html'), () => true)).concat(readdirSync(`${dist}assets`).filter((f) => /worker/.test(f)).map((f) => `assets/${f}`));
 const gzipOwn = own.reduce((n, f) => n + gzipSync(readFileSync(dist + f)).length, 0), rapier = physics ? brotli(manifest[physics].file) : 0;
 
 const transcoder = baked.filter((f) => f.startsWith('basis_transcoder')).reduce((n, f) => n + brotli(`baked/${f}`), 0);
@@ -37,11 +37,12 @@ const rows = [
   ['room 1 (with the physics engine)', stage('office') + weigh('leaves') + weigh('rooms') + weigh('clue') + weigh('chapter') + rapier, 18 * MB],
   ['room 2', weigh('key'), 11 * MB],
   // Not in the specification, which knows two rooms.
-  ['room 3', weigh('suite') + weigh('parquet'), 4 * MB],
+  ['room 3', weigh('sorting'), 4 * MB],
+  ['room 4', weigh('suite') + weigh('parquet'), 4 * MB],
   ['exit', stage('street'), 12 * MB],
 ];
 const total = rows.reduce((n, r) => n + r[1], 0);
-rows.push(['everything, Standard', total, 56 * MB], ['everything, Lite', total, 32 * MB], ['first playable state', rows[0][1] + rows[1][1] + stage('office'), 12 * MB], ['/prompt-injection/', sum(workstation) + weigh('clue') + weigh('desk') + weigh('office.probes') + transcoder, 3 * MB], ['/robot/', sum(robot) + ['robot', 'office.probes', 'office.light', 'office.pano', 'basis_transcoder'].reduce((n, x) => n + weigh(x), 0) + [...PATTERNED.office, 'leaves'].reduce((n, x) => n + weigh(`desk.${x}`), 0), 8 * MB], ['/briefing/', sum(briefing), 1 * MB], ['own code of the game, gzip', gzipOwn, 0.28 * MB], ['HUD with fonts', sum(hud), 0.12 * MB]);
+rows.push(['everything, Standard', total, 56 * MB], ['everything, Lite', total, 32 * MB], ['first playable state', rows[0][1] + rows[1][1] + stage('office'), 12 * MB], ['/prompt-injection/', sum(workstation) + weigh('clue') + weigh('desk') + weigh('office.probes') + transcoder, 3 * MB], ['/sorting/', sum(sorting), 1 * MB], ['/robot/', sum(robot) + ['robot', 'office.probes', 'office.light', 'office.pano', 'basis_transcoder'].reduce((n, x) => n + weigh(x), 0) + [...PATTERNED.office, 'leaves'].reduce((n, x) => n + weigh(`desk.${x}`), 0), 8 * MB], ['/briefing/', sum(briefing), 1 * MB], ['own code of the game, gzip', gzipOwn, 0.28 * MB], ['HUD with fonts', sum(hud), 0.12 * MB]);
 let failed = false;
 for (const [name, size, limit] of rows) { const bad = size > limit; failed ||= bad; console.log(`${bad ? 'OVER' : 'ok  '} ${name.padEnd(36)} ${(size / MB).toFixed(3).padStart(7)} MB of ${(limit / MB).toFixed(2)} MB`); }
 process.exit(failed ? 1 : 0);

@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { ConvexGeometry } from 'three/addons/geometries/ConvexGeometry.js';
 import { rng, type Builder, type V3 } from './builder.ts';
 import type { MaterialName } from './palette.ts';
 
 const vec = (p: V3) => new THREE.Vector3(...p);
 
-/** Round beam or cable along a polyline. */
-export function tube(b: Builder, m: MaterialName, pts: V3[], r: number, segs = 6) {
+/** Round beam or cable along a polyline; `taper` scales its radius from 0 at the start to 1 at the end. */
+export function tube(b: Builder, m: MaterialName, pts: V3[], r: number, segs = 6, taper: (t: number) => number = () => 1) {
   const pos: number[] = [], uv: number[] = [], idx: number[] = [], nor: number[] = [], side = new THREE.Vector3(), up = new THREE.Vector3(), dir = new THREE.Vector3();
   let length = 0;
   pts.forEach((p, i) => {
@@ -14,9 +15,10 @@ export function tube(b: Builder, m: MaterialName, pts: V3[], r: number, segs = 6
     side.crossVectors(dir, Math.abs(dir.z) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 0, 1)).normalize();
     up.crossVectors(side, dir);
     if (i) length += vec(p).distanceTo(vec(pts[i - 1]));
+    const w = r * taper(i / (pts.length - 1));
     for (let k = 0; k <= segs; k++) {
       const t = (k / segs) * Math.PI * 2, n = side.clone().multiplyScalar(Math.cos(t)).addScaledVector(up, Math.sin(t));
-      pos.push(p[0] + n.x * r, p[1] + n.y * r, p[2] + n.z * r); nor.push(n.x, n.y, n.z); uv.push((k / segs) * r * 6.28, length);
+      pos.push(p[0] + n.x * w, p[1] + n.y * w, p[2] + n.z * w); nor.push(n.x, n.y, n.z); uv.push((k / segs) * r * 6.28, length);
       if (i && k < segs) { const q = (i - 1) * (segs + 1) + k; idx.push(q, q + segs + 1, q + 1, q + 1, q + segs + 1, q + segs + 2); }
     }
   });
@@ -43,20 +45,32 @@ export function extrude(b: Builder, m: MaterialName, pts: [number, number][], wi
   b.add(m, g, at, [0, 0, yaw]);
 }
 
-/** Broken concrete resting on the ground: [x, y, size]. */
+/** Broken slabs resting on the ground: [x, y, size]. Flat faces, sheared corners, and steel that sticks out of the large ones. */
 export function rocks(b: Builder, m: MaterialName, pts: V3[], seed: number, z = 0) {
-  const r = rng(seed);
+  const r = rng(seed), turn = new THREE.Matrix4(), normal = new THREE.Vector3();
   for (const [x, y, s] of pts) {
-    const g = new THREE.IcosahedronGeometry(s, 1), p = g.attributes.position, squash = 0.45 + 0.35 * r(), moved = new Map<string, V3>();
-    for (let i = 0; i < p.count; i++) {
-      const id = `${p.getX(i).toFixed(4)},${p.getY(i).toFixed(4)},${p.getZ(i).toFixed(4)}`;
-      if (!moved.has(id)) moved.set(id, [0.75 + 0.5 * r(), 0.75 + 0.5 * r(), squash * (0.8 + 0.4 * r())]);
-      const k = moved.get(id)!;
-      p.setXYZ(i, p.getX(i) * k[0], p.getY(i) * k[1], p.getZ(i) * k[2]);
+    const half = [s * (0.8 + 0.5 * r()), s * (0.55 + 0.4 * r()), s * (0.2 + 0.3 * r())], cut: THREE.Vector3[] = [];
+    for (const i of [-1, 1]) for (const j of [-1, 1]) for (const k of [-1, 1]) {
+      // One corner in three has broken off and leaves an edge along each axis.
+      const lost = r() < 0.34 ? 0.35 + 0.4 * r() : 0.06 + 0.1 * r();
+      for (let c = 0; c < 3; c++) cut.push(new THREE.Vector3(...[i, j, k].map((v, d) => v * half[d] * (d === c ? 1 - lost * (0.6 + 0.8 * r()) : 1 - 0.05 * r())) as V3));
     }
-    g.computeVertexNormals();
+    const g = new ConvexGeometry(cut).applyMatrix4(turn.makeRotationFromEuler(new THREE.Euler((r() - 0.5) * 0.7, (r() - 0.5) * 0.7, r() * 6.3)));
+    const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2);
+    for (let i = 0; i < p.count; i++) {
+      normal.fromBufferAttribute(n, i);
+      const [a, c, d] = [Math.abs(normal.x), Math.abs(normal.y), Math.abs(normal.z)], flat = d >= a && d >= c;
+      uv.set([x + (flat || c > a ? p.getX(i) : p.getY(i)), y + (flat ? p.getY(i) : p.getZ(i))], i * 2);
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex([...Array(p.count).keys()]);
-    b.add(m, g, [x, y, z + s * squash * 0.7]);
+    g.computeBoundingBox();
+    const low = z - g.boundingBox!.min.z - s * 0.08;
+    b.add(m, g, [x, y, low]);
+    if (s > 0.24 && m !== 'gutted') for (let k = 0; k < 3; k++) {
+      const a = r() * 6.3, l = s * (0.7 + 0.8 * r()), h = low + (r() - 0.4) * half[2], c = [Math.cos(a), Math.sin(a)], bend = (r() - 0.3) * l * 0.7;
+      tube(b, 'rust', [[x + c[0] * s * 0.3, y + c[1] * s * 0.3, h], [x + c[0] * (s * 0.5 + l * 0.5), y + c[1] * (s * 0.5 + l * 0.5), h + bend * 0.25], [x + c[0] * (s * 0.5 + l), y + c[1] * (s * 0.5 + l), h + bend]], 0.007 + s * 0.004, 4);
+    }
   }
 }
 

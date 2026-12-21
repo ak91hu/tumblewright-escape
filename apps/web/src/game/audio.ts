@@ -1,17 +1,17 @@
 import type * as THREE from 'three/webgpu';
-import { BEACON, FIRE_DOOR, TARGET, toWorld, type V3 } from '@tumblewright/scene';
+import { BEACON, BELT, CONSOLE, FIRE_DOOR, SUITE, TARGET, toWorld, type V3 } from '@tumblewright/scene';
 import { bakedUrl } from '../engine/baked';
 import { useSettings } from '../settings';
 
 export type Floor = 'carpet' | 'wood' | 'tile' | 'stone' | 'wet';
-export type Ambience = 'flood' | 'office' | 'suite' | 'stairs' | 'lobby' | 'street';
+export type Ambience = 'flood' | 'office' | 'sorting' | 'suite' | 'stairs' | 'lobby' | 'street';
 type File = 'water' | 'rooms';
 interface Cue { file: File; loop: boolean; takes: [number, number][] }
 interface Options { gain?: number; /** Place in Blender axes; without one the sound is heard everywhere. */ at?: V3; rate?: number; delay?: number; /** Share that goes to the echo of the room. */ echo?: number }
 export interface Loop { level(gain: number, seconds?: number): void; stop(seconds?: number): void }
 
 /** Length of the echo and share of each place. */
-const ROOMS: Record<Ambience, [number, number]> = { flood: [2.4, 0.5], office: [0.5, 0.2], suite: [0.42, 0.16], stairs: [2.6, 0.6], lobby: [1.5, 0.45], street: [0.35, 0.12] };
+const ROOMS: Record<Ambience, [number, number]> = { flood: [2.4, 0.5], office: [0.5, 0.2], sorting: [0.9, 0.3], suite: [0.42, 0.16], stairs: [2.6, 0.6], lobby: [1.5, 0.45], street: [0.35, 0.12] };
 const random = (a: number, b: number) => a + Math.random() * (b - a);
 
 /**
@@ -218,13 +218,21 @@ class Sound {
       every(2.5, 8, () => drip([FIRE_DOOR.x, FIRE_DOOR.y + 1, 0.2], 1.4));
       every(24, 55, () => this.play('settle', { at: [random(-8, 8), random(-18, 8), 3], gain: 2 }));
     }
+    if (kind === 'sorting') {
+      bed('air', { gain: 1.1 });
+      bed('fan', { at: [CONSOLE.x, CONSOLE.y, 0.6], gain: 1.8 });
+      bed('tube', { at: [2.4, BELT.y, 2.7], gain: 1.8 });
+      // The compressor of the arm lets off air, and somewhere a parcel shifts.
+      every(9, 21, () => this.play('hiss', { at: [3.3, BELT.y - 0.4, 0.6], gain: 0.9, rate: random(0.9, 1.1) }));
+      every(20, 45, () => this.play('parcel', { at: [random(0, 4), BELT.y + 1.6, 1], gain: 0.5, rate: random(0.8, 1) }));
+    }
     if (kind === 'suite') {
       bed('air', { gain: 0.7 });
       // An old clock on the sideboard, the fan of the computer, and paper that will not lie still.
-      bed('clock', { at: [1.9, 21.9, 0.9], gain: 1.6 });
-      bed('fan', { at: [3.5, 19.3, 0.5], gain: 1.5 });
-      every(6, 15, () => this.play('rustle', { at: [random(0, 6.5), random(16, 21.5), 0.1], gain: 0.8, rate: random(0.8, 1) }));
-      every(26, 60, () => this.play('settle', { at: [random(0, 7), random(16, 22), 3], gain: 2 }));
+      bed('clock', { at: [1.9, SUITE.y0 + 6.7, 0.9], gain: 1.6 });
+      bed('fan', { at: [3.5, SUITE.y0 + 4.1, 0.5], gain: 1.5 });
+      every(6, 15, () => this.play('rustle', { at: [random(0, 6.5), random(SUITE.y0 + 0.8, SUITE.y0 + 6.3), 0.1], gain: 0.8, rate: random(0.8, 1) }));
+      every(26, 60, () => this.play('settle', { at: [random(0, 7), random(SUITE.y0 + 0.8, SUITE.y0 + 6.8), 3], gain: 2 }));
     }
     if (kind === 'stairs') {
       bed('shaft');

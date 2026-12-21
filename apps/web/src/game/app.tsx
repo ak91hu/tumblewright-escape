@@ -58,6 +58,7 @@ function controls(d: Director, host: HTMLElement): () => void {
       document.exitPointerLock();
     } else if (e.code === 'Escape') {
       if (g.mode === 'watch') d.skip();
+      else if (g.mode === 'line') d.skipLine();
       else if (g.mode === 'reveal') d.skipReveal();
       else if (closeUp()) { d.use('Q'); lock(); }
       else if (g.mode === 'cutscene') return;
@@ -74,7 +75,7 @@ function controls(d: Director, host: HTMLElement): () => void {
     else if (e.code === 'KeyE' && g.mode !== 'keypad') { d.use('E'); if (['seat', 'desk', 'board'].includes(g.mode)) lock(); }
     else if (e.code === 'KeyQ') { const close = closeUp(); d.use('Q'); if (close) lock(); else if (g.mode === 'seat') d.setMode('note'); }
     else if (e.code === 'KeyV' && FREE.includes(g.mode) && useSession.getState().state!.solved.voicemail) d.playVoicemail();
-    else if (e.code === 'KeyF' && g.mode === 'walk') { const b = ['office', 'meeting', 'suite'].includes(g.place) ? beacon(d) : undefined; if (b && !d.player.walkTo(d.player.position.clone().set(...toWorld(b.at)))) sound.bad(); }
+    else if (e.code === 'KeyF' && g.mode === 'walk') { const b = ['office', 'meeting', 'sorting', 'suite'].includes(g.place) ? beacon(d) : undefined; if (b && !d.player.walkTo(d.player.position.clone().set(...toWorld(b.at)))) sound.bad(); }
     else if (g.mode === 'walk') { d.player.keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); }
   }, { signal });
   addEventListener('keyup', (e) => { d.player.keys.delete(e.code); if (PROLOGUE.includes(game().mode) || game().mode === 'cutscene') d.prologue.key(e.code, false); }, { signal });
@@ -105,14 +106,15 @@ function controls(d: Director, host: HTMLElement): () => void {
 
 function Game() {
   const { ready, mode, fade, started, menu } = useGame(), state = useSession((s) => s.state!), [notes, setNotes] = useState<{ note: string; standup: string }>();
-  const host = useRef<HTMLDivElement>(null), monitor = useRef<HTMLIFrameElement>(null), tv = useRef<HTMLIFrameElement>(null), desk = useRef<HTMLIFrameElement>(null), board = useRef<HTMLIFrameElement>(null), opened = useRef({ seat: false, tv: false, desk: false, board: false });
+  const host = useRef<HTMLDivElement>(null), monitor = useRef<HTMLIFrameElement>(null), tv = useRef<HTMLIFrameElement>(null), sorter = useRef<HTMLIFrameElement>(null), desk = useRef<HTMLIFrameElement>(null), board = useRef<HTMLIFrameElement>(null), opened = useRef({ seat: false, tv: false, sorter: false, desk: false, board: false });
   if (mode === 'seat') opened.current.seat = true;
   if (mode === 'tv') opened.current.tv = true;
+  if (mode === 'sorter') opened.current.sorter = true;
   if (mode === 'desk') opened.current.desk = true;
   // The comparison is ready when the papers have landed.
   if ((mode === 'reveal' && state.solved.report) || mode === 'board') opened.current.board = true;
 
-  useEffect(() => { director?.stateChanged(); }, [JSON.stringify([state.solved, state.hints.robot.texts.length, state.submission?.at, state.briefing?.parts, state.briefing?.filedAt])]);
+  useEffect(() => { director?.stateChanged(); }, [JSON.stringify([state.solved, state.hints.robot.texts.length, state.submission?.at, state.sorting?.startedAt, state.sorting?.attempts, state.briefing?.parts, state.briefing?.filedAt])]);
   useEffect(() => {
     if (!ready) return;
     stage = host.current!;
@@ -120,6 +122,7 @@ function Game() {
       if (m.type === 'tw:leave') { d.setMode('walk'); if (m.payload === 'e') lock(); }
       else if (m.type === 'tw:note') d.setMode('note');
       else if (m.type === 'tw:progress') void refresh();
+      else if (m.type === 'tw:sorted') void d.playLine().then(() => { const w = sorter.current?.contentWindow; if (w) tell(w, { type: 'tw:run-done' }); });
       else if (m.type === 'tw:filed') void d.reveal();
       else if (m.type === 'tw:popout') { d.setMode('walk'); pause(); }
       else if (m.type === 'tw:run' && m.payload) void d.playRuns(m.payload, m.kind).then(() => { const w = tv.current?.contentWindow; if (w) tell(w, { type: 'tw:run-done' }); });
@@ -130,6 +133,7 @@ function Game() {
   useEffect(() => {
     if (mode === 'seat') monitor.current?.focus();
     else if (mode === 'tv') tv.current?.focus();
+    else if (mode === 'sorter') sorter.current?.focus();
     else if (mode === 'desk') desk.current?.focus();
     else if (mode === 'board') board.current?.focus();
     else if (document.activeElement instanceof HTMLIFrameElement) { document.activeElement.blur(); window.focus(); }
@@ -171,6 +175,9 @@ function Game() {
       </div>
       <div className={`overlay ${mode === 'tv' && !menu ? '' : 'hidden'}`}>
         {opened.current.tv && <iframe className="quad" title={t('rb.title')} width={1440} height={811} src="/robot/?embed=1" allow="clipboard-write; clipboard-read" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { tv.current = el; screens({ tv: el }); }} />}
+      </div>
+      <div className={`overlay ${mode === 'sorter' && !menu ? '' : 'hidden'}`}>
+        {opened.current.sorter && <iframe className="quad" title={t('so.title')} width={1440} height={812} src="/sorting/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { sorter.current = el; screens({ sorter: el }); }} />}
       </div>
       <div className={`overlay ${mode === 'desk' && !menu ? '' : 'hidden'}`}>
         {opened.current.desk && <iframe className="quad" title={t('bf.title')} width={1440} height={812} src="/briefing/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { desk.current = el; screens({ desk: el }); }} />}

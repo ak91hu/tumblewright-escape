@@ -1,9 +1,9 @@
 import * as THREE from 'three/webgpu';
 import {
-  abs, atan, cameraPosition, clearcoatRoughness, dot, float, floor, Fn, fract, length, materialColor, materialRoughness, max, min, mix, normalize, normalWorld, normalMap, normalWorldGeometry,
+  abs, atan, cameraPosition, clearcoatRoughness, dot, float, floor, Fn, fract, length, materialColor, materialRoughness, max, min, mix, normalize, normalViewGeometry, normalWorld, normalMap, normalWorldGeometry,
   pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
-import { SOAKED, STAGES, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
+import { OFFICE_SUN, SOAKED, STAGES, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
 import { bakedUrl } from './baked';
 import { leafTextures, surfaceTextures } from './ktx';
 import { noiseTexture, slopeTexture } from './textures';
@@ -130,7 +130,7 @@ export function lit<M extends THREE.NodeMaterial>(material: M, room: Room, outsi
 }
 
 // ------------------------------------------------------------------ rooms
-export const rooms = { office: new Room(true), stairs: new Room(true), suite: new Room(true), street: new Room(true) } satisfies Record<StageName, Room>;
+export const rooms = { office: new Room(true), stairs: new Room(true), sorting: new Room(true), suite: new Room(true), street: new Room(true) } satisfies Record<StageName, Room>;
 export const skies = { day: new Room(false), storm: new Room(false) };
 /** Follows the robot and other moving things. */
 export const moving = new Room(true);
@@ -200,7 +200,7 @@ const cache = new Map<string, THREE.NodeMaterial>();
 export interface Place { id: string; room: Room; sky: Room }
 export const PLACES: Record<StageName | 'moving', Place> = {
   office: { id: 'office', room: rooms.office, sky: skies.day }, stairs: { id: 'stairs', room: rooms.stairs, sky: skies.day },
-  suite: { id: 'suite', room: rooms.suite, sky: skies.day }, street: { id: 'street', room: rooms.street, sky: skies.storm }, moving: { id: 'moving', room: moving, sky: skies.day },
+  sorting: { id: 'sorting', room: rooms.sorting, sky: skies.day }, suite: { id: 'suite', room: rooms.suite, sky: skies.day }, street: { id: 'street', room: rooms.street, sky: skies.storm }, moving: { id: 'moving', room: moving, sky: skies.day },
 };
 /** `mapped`: for geometry whose indirect light is in the baked picture of its place. */
 export function material(name: MaterialName, place: Place, mapped = false): THREE.NodeMaterial {
@@ -297,9 +297,19 @@ function cracked(): { color: N; rough: N; solid: N } {
 const tint = (): N => { const c: N = (vertexColor() as N).rgb; return c.mul(c); };
 
 function foliage(sky: Room): THREE.NodeMaterial {
-  const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTextures[0], normalMap: leafTextures[1], alphaTest: 0.42, side: THREE.DoubleSide });
+  const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTextures[0], alphaTest: 0.42, side: THREE.DoubleSide }), day = sky === skies.day;
   m.name = 'leaves';
-  m.colorNode = vec4((materialColor as N).rgb.mul(tint()).mul(vec3(0.62, 0.74, 0.6)), (materialColor as N).a);
+  const albedo: N = (materialColor as N).rgb.mul(tint()).mul(day ? vec3(0.62, 0.74, 0.6) : vec3(0.78, 0.86, 0.72)).toVar();
+  m.colorNode = vec4(albedo, (materialColor as N).a);
+  // Both sides of a card take the normal of the crown, or every second leaf would face away from the light; the picture only ruffles it.
+  const ruffle: N = texture(leafTextures[1]).xy.mul(2).sub(1).mul(0.55);
+  m.normalNode = normalize((normalViewGeometry as N).add(vec3(ruffle, 0)));
+  if (day) {
+    // Seen against the sun, leaves glow: light comes through them, greener and warmer than what they reflect.
+    const { dir, color, energy } = OFFICE_SUN, travel = vec3(...new THREE.Vector3(...toWorld(dir)).normalize().toArray()), through: N = dot(normalWorld, travel).mul(0.6).add(0.4).clamp(0, 1);
+    const against: N = pow(dot(normalize(cameraPosition.sub(positionWorld)), travel).clamp(0, 1), 5).mul(1.4).add(0.7);
+    m.emissiveNode = albedo.mul(vec3(1.35, 1.25, 0.42)).mul(vec3(...color.map((c) => (c * energy * 0.42) / Math.PI) as RGB)).mul(through).mul(against);
+  }
   return lit(m, sky, undefined, 1, true);
 }
 

@@ -1,6 +1,6 @@
 import type { Solid } from '@tumblewright/scene';
 
-const CELL = 0.15, X0 = -19, Y0 = -22, W = 254, H = 300, BODY = 0.26;
+const CELL = 0.15, X0 = -19, Y0 = -22, W = 254, H = 345, BODY = 0.26;
 
 /**
  * Finds the way over the office floor. `solids` are the colliders that block the way now; places are [x, y] in Blender

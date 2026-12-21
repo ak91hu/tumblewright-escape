@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = new URL('../../', import.meta.url), read = (p) => readFileSync(fileURLToPath(new URL(p, root)), 'utf8');
 const SOURCES = [
   'apps/web/src/i18n/en.ts', 'apps/web/src/engine/labels.ts', 'apps/web/src/workstation/desktop.tsx', 'apps/web/src/game/director.ts', 'apps/api/src/texts.ts', 'apps/api/src/llm.ts', 'apps/api/src/session.ts',
-  ...['facts', 'hints', 'prompts', 'guard', 'opponent', 'briefing', 'clues', 'solutions'].map((f) => `packages/vault/src/${f}.ts`), 'packages/robot-sim/src/source.ts', 'tools/blender/ui/lockscreen.html', 'tools/blender/ui/tvpanel.html', 'tools/blender/scenes/flood.py', 'tools/blender/scenes/scene_office.py', 'tools/blender/scenes/scene_street.py', 'tools/blender/scenes/scene_meeting.py',
+  ...['facts', 'hints', 'prompts', 'guard', 'opponent', 'briefing', 'clues', 'solutions', 'parcels'].map((f) => `packages/vault/src/${f}.ts`), 'packages/robot-sim/src/source.ts', 'tools/blender/ui/lockscreen.html', 'tools/blender/ui/tvpanel.html', 'tools/blender/scenes/flood.py', 'tools/blender/scenes/scene_office.py', 'tools/blender/scenes/scene_street.py', 'tools/blender/scenes/scene_meeting.py',
 ];
 /** Text inside of quotes; code around it is not checked. HTML files count completely, without their tags. */
 function strings(path) {

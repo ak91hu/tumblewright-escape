@@ -11,6 +11,7 @@
     "calibrate": "node src/checks/calibrate.ts"
   },
   "dependencies": {
+    "@tumblewright/classifier": "workspace:*",
     "@tumblewright/robot-sim": "workspace:*"
   }
 }

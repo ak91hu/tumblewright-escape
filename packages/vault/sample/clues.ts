@@ -63,6 +63,8 @@ export const CLUES = {
   'help.helpdesk2': 'Sample text',
   'help.email1': 'Sample text',
   'help.email2': 'Sample text',
+  'end.l5': 'Sample text',
+  'so.lesson': 'Sample text',
   'end.l4': 'Sample text',
 };
 
@@ -77,5 +79,6 @@ export const SIGNS = {
   locker: ['A sample note.'],
   office: 'sample',
   robot: 'sample hint',
+  sorter: ['a sample', 'note'],
   transcript: (text: string) => text,
 };

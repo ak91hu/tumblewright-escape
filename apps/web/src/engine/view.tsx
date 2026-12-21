@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three/webgpu';
-import { BOARD, DIRECTOR, MEETING, TARGET, toWorld, type StageName, type V3 } from '@tumblewright/scene';
+import { BELT, BOARD, CONSOLE, DIRECTOR, MEETING, SORTING, SUITE, TARGET, toWorld, type StageName, type V3 } from '@tumblewright/scene';
 import { qa } from '../qa';
 import { useSession } from '../session';
 import { useSettings } from '../settings';
@@ -28,11 +28,17 @@ export const POSES = {
   overview: { at: m(0.62, 0.62, 2.62), look: m(3.85, 2.55, 0), fov: 64 },
   ceiling: { at: m(4, 3, 2.58), look: m(4, 3.0001, 0), fov: 88 },
   tv: { at: m(4, 4.72, 1.62), look: m(4, 5.95, 1.62), fov: 45 },
-  // Room 3: the screen on the desk, the big one on the wall, the look from the corner, and the safe.
+  // Room 3: the console, the machine while it runs, and the look from the door.
+  sorter: { at: [CONSOLE.x, CONSOLE.y - 0.98, CONSOLE.z + 0.02], look: [CONSOLE.x, CONSOLE.y, CONSOLE.z], fov: 38 },
+  line: { at: [4.95, SORTING.y0 + 1.75, 1.98], look: [2.55, BELT.y + 0.1, 0.98], fov: 58 },
+  sorting: { at: [6.55, SORTING.y0 + 0.55, 1.7], look: [1.9, SORTING.y0 + 3.7, 0.95], fov: lens(20) },
+  belt: { at: [0.1, SORTING.y0 + 2.2, 1.5], look: [3.1, BELT.y + 0.25, 0.95], fov: lens(24) },
+  // Room 4: the screen on the desk, the big one on the wall, the look from the corner, and the safe.
   briefing: { at: [DIRECTOR.x + 0.02, DIRECTOR.y - 0.41, 1.1], look: [DIRECTOR.x + 0.02, DIRECTOR.monitorY, 1.055], fov: 33 },
+  meeting: { at: [0.75, MEETING.y + 0.75, 1.68], look: [4.7, MEETING.y + 4.2, 0.72], fov: lens(20) },
   board: { at: [BOARD.x, BOARD.y - 2.15, BOARD.z], look: [BOARD.x, BOARD.y, BOARD.z], fov: 44 },
-  suite: { at: [6.2, 15.75, 1.72], look: [2.2, 20.4, 0.95], fov: lens(21) },
-  chaos: { at: [-0.35, 15.75, 2.5], look: [3.7, 20.3, 0.85], fov: lens(20) },
+  suite: { at: [6.2, SUITE.y0 + 0.55, 1.72], look: [2.2, SUITE.y0 + 5.2, 0.95], fov: lens(21) },
+  chaos: { at: [-0.35, SUITE.y0 + 0.55, 2.5], look: [3.7, SUITE.y0 + 5.1, 0.85], fov: lens(20) },
 } satisfies Record<string, Pose>;
 
 export class CameraRig {

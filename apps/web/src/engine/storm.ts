@@ -67,6 +67,22 @@ function smoke(at: [number, number, number], count: number, height: number, lean
   return mesh;
 }
 
+/** Sparks that the draught carries out of the burning car: they rise in spirals, cool from yellow to red and go out. */
+function sparks(count: number) {
+  const g = new THREE.PlaneGeometry(1, 1), r = rng(29), m: N = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), mesh = new THREE.InstancedMesh(g, m, count);
+  for (let i = 0; i < count; i++) mesh.setMatrixAt(i, new THREE.Matrix4());
+  g.setAttribute('spark', new THREE.InstancedBufferAttribute(Float32Array.from({ length: count * 4 }, () => r()), 4));
+  const a: N = attribute('spark', 'vec4'), age: N = fract(time.mul(a.w.mul(0.14).add(0.13)).add(a.x)).toVar(), turn: N = a.y.mul(6.3).add(age.mul(a.z.mul(9).add(3))), reach: N = age.mul(a.z.mul(1.5).add(0.5)).add(0.35);
+  const p: N = (vec3(...toWorld([FIRE[0], FIRE[1], FIRE[2] + 0.5])) as N).add(vec3((sin(turn) as N).mul(reach).add(age.mul(age).mul(5.5)), age.mul(a.w.mul(5.5).add(3.5)), (sin(turn.add(1.57)) as N).mul(reach).sub(age.mul(age).mul(1.6)))).toVar();
+  const view: N = normalize(cameraPosition.sub(p)), side: N = normalize((vec3(0, 1, 0) as N).cross(view) as N), size: N = a.y.mul(0.012).add(0.012).mul(length(cameraPosition.sub(p)).mul(0.02).add(0.85));
+  m.positionNode = p.add(side.mul(positionGeometry.x.mul(size))).add(view.cross(side).mul(positionGeometry.y.mul(size).mul(1.8)));
+  m.colorNode = mix(vec3(1, 0.62, 0.2), vec3(1, 0.16, 0.02), smoothstep(0.1, 0.8, age)).mul(sin(time.mul(a.z.mul(14).add(9)).add(a.x.mul(40))).mul(0.35).add(0.9)).mul(7);
+  m.opacityNode = smoothstep(0.5, 0.1, length(uv().sub(0.5))).mul(smoothstep(0, 0.04, age)).mul(smoothstep(1, 0.55, age));
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 4;
+  return mesh;
+}
+
 /** Streaks of rain in a box that follows the camera; they never fall inside the building. */
 function rain(count: number) {
   const g = new THREE.PlaneGeometry(1, 1), r = rng(5), m: N = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), mesh = new THREE.InstancedMesh(g, m, count);
@@ -123,9 +139,12 @@ export class Storm {
     this.#bolts = [23, 41, 67].map((seed) => { const mesh = new THREE.Mesh(bolt(seed), m); mesh.visible = false; return mesh; });
     this.fire.position.set(...toWorld([FIRE[0] - 0.3, FIRE[1] - 0.3, 1.7]));
     this.beacon.position.set(...toWorld([BEACON[0], BEACON[1] - 0.3, BEACON[2] + 0.1]));
-    this.group.add(...this.#bolts, flames([14, 20, 28][level]), rain([2600, 7000, 14000][level]),
+    this.group.add(...this.#bolts, flames([14, 20, 28][level]), sparks([60, 140, 240][level]), rain([2600, 7000, 14000][level]),
       smoke([FIRE[0], FIRE[1], 2.2], [14, 26, 40][level], 15, [14, 5], [1.3, 7.5], 0.055, [0.03, 0.028, 0.027], 0.62),
-      smoke([50, 215, 4], [10, 16, 22][level], 110, [105, 40], [22, 74], 0.008, [0.028, 0.028, 0.03], 0.5));
+      smoke([50, 215, 4], [10, 16, 22][level], 110, [105, 40], [22, 74], 0.008, [0.028, 0.028, 0.03], 0.5),
+      smoke([4, 66, 38], [8, 12, 18][level], 60, [55, 22], [7, 34], 0.013, [0.026, 0.026, 0.028], 0.55),
+      // Haze over the wet road between the wrecks and the ruins.
+      smoke([16, 40, 0.5], [6, 9, 14][level], 7, [16, 4], [15, 26], 0.018, [0.075, 0.082, 0.09], 0.3));
   }
 
   /** The first strike comes as the player steps outside. */

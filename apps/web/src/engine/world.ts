@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { buildDirectorChair, buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, SAFE, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { buildDirectorChair, buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, useSmallPictures } from './ktx';
 import { loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
@@ -7,11 +7,12 @@ import { loadModel, SMALL, type Detail } from './models';
 import { Papers } from './papers';
 import { part, signs } from './parts';
 import { GRADES, PRESETS, type Grade, type Post } from './post';
+import { Sorter } from './sorter';
 import { Storm } from './storm';
 import { StairWater, streetWater, Surge } from './water';
 import type { Quality } from '../settings';
 
-type Region = 'office' | 'floor' | 'suite' | 'street';
+type Region = 'office' | 'floor' | 'sorting' | 'suite' | 'street';
 export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail }
 
 /** Hinged or sliding leaf with a collider that follows its state. */
@@ -47,6 +48,7 @@ export class World {
   targetChair?: THREE.Group;
   directorChair?: THREE.Group;
   papers?: Papers;
+  sorter?: Sorter;
   water?: StairWater;
   surge?: Surge;
   storm?: Storm;
@@ -110,7 +112,12 @@ export class World {
         this.surge.update(99);
         root.add(this.surge.mesh, this.surge.spray, this.surge.mist, this.surge.cargo);
       }
-      loaded.doors = { meeting: meetingDoor(place), suite: suiteDoor(place) };
+      loaded.doors = { meeting: meetingDoor(place), sorting: innerDoor(SORTING_DOOR, place) };
+    }
+    if (name === 'sorting') {
+      this.sorter = new Sorter(model.anchors.signal);
+      root.add(this.sorter.group);
+      loaded.doors = { suite: innerDoor(SUITE_DOOR, place) };
     }
     if (name === 'suite') {
       this.directorChair = part(buildDirectorChair, place);
@@ -174,12 +181,12 @@ export class World {
   }
 
   #region?: Region;
-  /** Which part of the floor the sun map covers: the office, all of it once room 3 is open, or only room 3, which is then sharper. */
+  /** Which part of the floor the sun map covers: the office, all of it once room 3 is open, or only one of the rooms behind it, which is then sharper. */
   shade(region: Region) { if (region !== this.#region) { this.#fitShadow(region); this.sun.shadow.needsUpdate = true; } }
   #fitShadow(name: Region) {
     this.#region = name;
     const outside = name === 'street', dir = new THREE.Vector3(...toWorld((outside ? STORM : OFFICE_SUN).dir)).normalize(), size = PRESETS[this.quality].shadow;
-    const box = outside ? new THREE.Box3(new THREE.Vector3(-3, 0, -20), new THREE.Vector3(26, 9, 32)) : new THREE.Box3(new THREE.Vector3(name === 'suite' ? -1 : -8.4, 0, name === 'office' ? -15.2 : -22.4), new THREE.Vector3(7.3, 3, name === 'suite' ? -8.8 : 21.5));
+    const box = outside ? new THREE.Box3(new THREE.Vector3(-3, 0, -20), new THREE.Vector3(26, 9, 32)) : new THREE.Box3(new THREE.Vector3(name === 'suite' || name === 'sorting' ? -1 : -8.4, 0, { office: -15.2, sorting: -22.4, suite: -28.6, floor: -28.6 }[name as Exclude<Region, 'street'>]), new THREE.Vector3(7.3, 3, name === 'suite' ? -15 : name === 'sorting' ? -8.8 : 21.5));
     const centre = box.getCenter(new THREE.Vector3()), shadow = this.sun.shadow, cam = shadow.camera;
     this.sun.position.copy(centre).addScaledVector(dir, -90);
     this.sun.target.position.copy(centre);
@@ -191,7 +198,8 @@ export class World {
     if (shadow.mapSize.x !== size) shadow.mapSize.set(size, size);
     shadow.bias = outside ? -0.0004 : -0.00012;
     shadow.normalBias = outside ? 0.04 : 0.014;
-    shadow.radius = 1.6;
+    // The coarse map of Lite shows its texels along slanted edges of light; a wider filter hides them.
+    shadow.radius = size < 4096 ? 2.8 : 1.6;
   }
 
   /** Compiles what a stage inside the building needs while it is still out of sight. */
@@ -212,7 +220,7 @@ export class World {
    */
   warm(post: Post): Promise<void> { return (this.#warm ??= this.#compileStreet(post)); }
   async #compileStreet(post: Post) {
-    const { renderer } = this, root = this.stages.get('street')!.root, inside = (['office', 'stairs', 'suite'] as const).map((n) => this.stages.get(n)?.root);
+    const { renderer } = this, root = this.stages.get('street')!.root, inside = (['office', 'stairs', 'sorting', 'suite'] as const).map((n) => this.stages.get(n)?.root);
     const scene = new THREE.Scene();
     // The objects stay children of the real scene; this one only lists them, in the same order.
     scene.children = this.scene.children.filter((o) => !inside.includes(o as THREE.Group));
@@ -277,13 +285,14 @@ function meetingDoor(place: Place) {
   group.position.set(...toWorld([x - w / 2, y, 0]));
   return new Door(group, solidAt([x, y, 1], [w, 0.1, 2.1]), (o) => { group.rotation.y = o * 1.75; });
 }
-function suiteDoor(place: Place) {
-  const { x, y, w, h } = SUITE_DOOR, group = part((b) => {
+/** The oak doors of rooms 3 and 4. */
+function innerDoor({ x, y, w, h }: typeof SUITE_DOOR, place: Place) {
+  const group = part((b) => {
     b.box('oak', [-w / 2, 0, h / 2 + 0.008], [w - 0.012, 0.045, h - 0.018], { bevel: 0.003 });
     for (const s of [-1, 1]) { b.box('alu', [0.09 - w, s * 0.03, 1.02], [0.045, 0.014, 0.17], { bevel: 0.003 }); b.cyl('alu', [0.09 - w, s * 0.05, 1.05], 0.009, 0.04, { segs: 12, rot: [Math.PI / 2, 0, 0] }); b.box('alu', [0.15 - w, s * 0.068, 1.05], [0.14, 0.014, 0.02], { bevel: 0.004 }); }
   }, place);
   group.position.set(...toWorld([x + w / 2, y, 0]));
-  // It swings into the room of the director, towards the window, and leaves the view free.
+  // It swings into the room behind it, towards the window, and leaves the view free.
   return new Door(group, solidAt([x, y, 1], [w, 0.1, h]), (o) => { group.rotation.y = -o * 1.6; }, 1.5);
 }
 function safeDoor(place: Place) {

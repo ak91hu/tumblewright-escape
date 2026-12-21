@@ -1,22 +1,35 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import type { Parcel, Photo } from '@tumblewright/classifier';
 import type { Course, RunResult } from '@tumblewright/robot-sim/course';
 import { choicesOf, makeCase, nextSteps, tasksOf } from '@tumblewright/vault/briefing';
 import { factOf, FACTS } from '@tumblewright/vault/facts';
 import { createPassword } from '@tumblewright/vault/guard';
 import { HINTS } from '@tumblewright/vault/hints';
+import { makePool } from '@tumblewright/vault/parcels';
 import type { BriefingAnswer, FinalReport } from './briefing.ts';
 import { LIMITS, type Config } from './config.ts';
 
-export type Task = 'unlock' | 'helpdesk' | 'email' | 'door' | 'robot' | 'briefing';
-/** Each room needs the reward of the one before: door opens room 2, robot room 3, and the report releases the key. */
-export type Reward = 'unlock' | 'pin' | 'badge' | 'door' | 'robot' | 'report' | 'key';
+export type Task = 'unlock' | 'helpdesk' | 'email' | 'door' | 'robot' | 'sorting' | 'briefing';
+/** Each room needs the reward of the one before: door opens room 2, robot room 3, sorting room 4, and the report releases the key. */
+export type Reward = 'unlock' | 'pin' | 'badge' | 'door' | 'robot' | 'sorting' | 'report' | 'key';
 export interface ChatMessage { role: 'user' | 'assistant'; text: string; redacted?: boolean; warned?: boolean }
 export interface LogLine { at: string; kind: 'info' | 'tool' | 'reasoning'; text: string }
 export interface SentMail { at: string; to: string; subject: string; body: string; log: LogLine[] }
 export interface CourseResult { course: Course; result: RunResult }
 export interface Submission { at: number; results: CourseResult[]; fixedSequence: boolean; passed: boolean }
 
-/** Room 3. The papers follow from the seed of the session, so they are not stored. */
+/** Room 3. The photos follow from the seed of the session, so only the choice of the player is stored. */
+export interface Sorting {
+  startedAt: number;
+  /** The photos in the machine. */
+  chosen: string[];
+  attempts: number;
+  /** How many parcels of the last exam took the wrong chute, and some of them in their order: the player watches these. */
+  last?: { wrong: number; run: Parcel[] };
+  passedAt?: number;
+}
+
+/** Room 4. The papers follow from the seed of the session, so they are not stored. */
 export interface Briefing {
   startedAt: number;
   /** Documents that the assistant has read so far. */
@@ -57,11 +70,13 @@ export interface Session {
   started: Partial<Record<Task, number>>;
   submission?: Submission;
   bonus: boolean;
+  sorting?: Sorting;
   briefing?: Briefing;
   /** Checkpoints of the story; they also split the total time into chapters. */
   prologueAt?: number;
   doorAt?: number;
   robotAt?: number;
+  sortingAt?: number;
   voicemail?: boolean;
   finishedAt?: number;
 }
@@ -96,13 +111,19 @@ export const anonymous = (sid: string, secret: string) =>
   createHmac('sha256', secret).update(`log.${sid}`).digest('hex').slice(0, 16);
 
 /** The specification shows a rank but does not define it; see QUESTIONS.md, number 12. */
-export const rank = (seconds: number, hints: number) => (seconds <= 2100 && !hints ? 'S' : seconds <= 2400 ? 'A' : seconds <= 3600 ? 'B' : 'C');
+export const rank = (seconds: number, hints: number) => (seconds <= 2700 && !hints ? 'S' : seconds <= 3000 ? 'A' : seconds <= 4200 ? 'B' : 'C');
 
 /** When the next hint of a task may be opened: at any time, only for the robot one after the other. */
 export function nextHint(s: Session, task: Task, config: Config): number | undefined {
   const n = s.hints[task] ?? 0, started = s.started[task];
   return started && n < HINTS[task].length ? started + (task === 'robot' ? config.hintMinutes[n] * 60_000 : 0) : undefined;
 }
+
+export const poolOf = (s: Session) => makePool(s.courseSeed);
+export const photosOf = (s: Session, ids: string[]): Photo[] => { const { photos } = poolOf(s); return ids.flatMap((id) => photos.find((p) => p.id === id) ?? []); };
+/** An exam that the machine fails holds up the parcels for a minute. */
+const sortingPenalty = (b?: Sorting) => (b ? (b.attempts - (b.passedAt ? 1 : 0)) * 60 : 0);
+const sortingState = (s: Session) => { const { chosen, ...rest } = s.sorting!; return { ...rest, photos: photosOf(s, chosen) }; };
 
 export const caseOf = (s: Session) => makeCase(s.courseSeed);
 export const deadline = (b: Briefing) => b.startedAt + LIMITS.briefingMinutes * 60_000;
@@ -123,10 +144,10 @@ function briefingState(s: Session) {
 export function publicState(s: Session, rewards: Rewards, config: Config, now: number) {
   const solved = {
     unlock: rewards.has(s, 'unlock'), pin: rewards.has(s, 'pin'), badge: rewards.has(s, 'badge'),
-    badgePicked: s.badgePicked, door: rewards.has(s, 'door'), robot: rewards.has(s, 'robot'), report: rewards.has(s, 'report'), key: rewards.has(s, 'key'), prologue: Boolean(s.prologueAt) || s.mode === 'standalone', voicemail: Boolean(s.voicemail), finished: Boolean(s.finishedAt),
+    badgePicked: s.badgePicked, door: rewards.has(s, 'door'), robot: rewards.has(s, 'robot'), sorting: rewards.has(s, 'sorting'), report: rewards.has(s, 'report'), key: rewards.has(s, 'key'), prologue: Boolean(s.prologueAt) || s.mode === 'standalone', voicemail: Boolean(s.voicemail), finished: Boolean(s.finishedAt),
   };
   const opened = Object.values(s.hints).reduce((a, b) => a + b, 0);
-  const penalty = opened * LIMITS.hintPenaltySec + briefingPenalty(s.briefing), total = Math.round(((s.finishedAt ?? now) - s.createdAt) / 1000) + penalty;
+  const penalty = opened * LIMITS.hintPenaltySec + sortingPenalty(s.sorting) + briefingPenalty(s.briefing), total = Math.round(((s.finishedAt ?? now) - s.createdAt) / 1000) + penalty;
   const seconds = (from?: number, to?: number) => (from ? Math.max(0, Math.round(((to ?? now) - from) / 1000)) : 0);
   return {
     mode: s.mode, solved, now,
@@ -140,8 +161,8 @@ export function publicState(s: Session, rewards: Rewards, config: Config, now: n
     })) as Record<Task, { texts: string[]; total: number; nextAt?: number }>,
     hintsOpened: opened, penalty, createdAt: s.createdAt,
     elapsed: total, rank: rank(total, opened),
-    parts: { prologue: seconds(s.createdAt, s.prologueAt ?? s.finishedAt), chapter1: seconds(s.prologueAt, s.doorAt ?? s.finishedAt), chapter2: seconds(s.doorAt, s.robotAt ?? s.finishedAt), chapter3: seconds(s.robotAt, s.finishedAt) },
-    submission: s.submission, bonus: s.bonus, briefing: s.briefing && briefingState(s),
+    parts: { prologue: seconds(s.createdAt, s.prologueAt ?? s.finishedAt), chapter1: seconds(s.prologueAt, s.doorAt ?? s.finishedAt), chapter2: seconds(s.doorAt, s.robotAt ?? s.finishedAt), chapter3: seconds(s.robotAt, s.sortingAt ?? s.finishedAt), chapter4: seconds(s.sortingAt, s.finishedAt) },
+    submission: s.submission, bonus: s.bonus, sorting: s.sorting && sortingState(s), briefing: s.briefing && briefingState(s),
   };
 }
 export type PublicState = ReturnType<typeof publicState>;

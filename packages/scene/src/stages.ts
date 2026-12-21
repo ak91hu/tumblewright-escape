@@ -4,15 +4,17 @@ import { OFFICE_SUN, STORM, type SunSetup } from './sky.ts';
 import { buildStairs, STAIRS_VOLUME } from './stairs.ts';
 import type { MaterialName } from './palette.ts';
 import { buildStreet, STREET_VOLUME } from './street.ts';
+import { buildSorting, SORTING_VOLUME } from './sorting.ts';
 import { buildSuite, SUITE_VOLUME } from './suite.ts';
 
 /** `res` is the number of light probes along the Blender axes. */
 export interface Volume { min: V3; max: V3; res: V3 }
 export interface Stage { build(b: Builder): void; outside?(b: Builder): void; /** Belongs to another stage, but shades this one: only the light baker sees it here. */ around?(b: Builder): void; volume: Volume; sun?: SunSetup }
-export type StageName = 'office' | 'stairs' | 'suite' | 'street';
+export type StageName = 'office' | 'stairs' | 'sorting' | 'suite' | 'street';
 /** Surfaces with a pattern of their own in each stage, its doors and movable things included. Their pictures are loaded with the stage. */
 export const PATTERNED: Record<StageName, MaterialName[]> = {
   office: ['carpet', 'ceiling', 'tileDark', 'oak', 'fabric', 'fabricBlue', 'keys'], stairs: ['brushed'],
+  sorting: ['ceiling', 'oak', 'keys', 'brushed'],
   suite: ['parquet', 'ceiling', 'oak', 'fabric', 'fabricBlue', 'keys'],
   street: ['lobbyFloor', 'benchWood', 'plywood', 'paving', 'sidewalk', 'sandbag', 'tarp'],
 };
@@ -20,6 +22,7 @@ export const PATTERNED: Record<StageName, MaterialName[]> = {
 export const STAGES: Record<StageName, Stage> = {
   office: { build: buildOffice, outside: buildOutside, volume: OFFICE_VOLUME, sun: OFFICE_SUN },
   stairs: { build: buildStairs, volume: STAIRS_VOLUME },
+  sorting: { build: buildSorting, around: buildOutside, volume: SORTING_VOLUME, sun: OFFICE_SUN },
   suite: { build: buildSuite, around: buildOutside, volume: SUITE_VOLUME, sun: OFFICE_SUN },
   street: { build: buildStreet, volume: STREET_VOLUME, sun: STORM },
 };

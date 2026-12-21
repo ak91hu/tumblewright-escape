@@ -6,6 +6,7 @@ import * as THREE from 'three';
 export const LIGHTMAPS = {
   office: { size: [2048, 1024], texels: { carpet: 20, wall: 16, ceiling: 12, tileDark: 16, accent: 16, laminate: 32, oak: 32 } },
   stairs: { size: [1024, 512], texels: { stairPaint: 14, stairConcrete: 14 } },
+  sorting: { size: [1024, 512], texels: { epoxy: 46, wall: 26, accent: 26, ceiling: 20 } },
   suite: { size: [1024, 512], texels: { parquet: 50, wall: 26, accent: 26, ceiling: 20, laminate: 30 } },
   street: { size: [1024, 1024], texels: { asphalt: 8, paving: 8, sidewalk: 10, mud: 6, curb: 8, lobbyWall: 10, lobbyFloor: 12, lobbyCeiling: 8, plywood: 12 } },
 };

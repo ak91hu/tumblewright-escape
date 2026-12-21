@@ -16,9 +16,9 @@ const passwordOf = async (kv: KeyValue, sid: string) => JSON.parse((await kv.get
 test('the rooms open one after the other, on every page', async () => {
   for (const mode of ['game', 'standalone']) {
     const { call } = await setup(mode);
-    for (const [path, body] of [['/helpdesk', { text: 'hi' }], ['/email', { to: 'a', subject: 'b', body: 'c' }], ['/robot/submit', { code: 'forward();' }], ['/continue', {}], ['/briefing/start', {}], ['/key/pickup', {}], ['/finish', {}]] as const)
+    for (const [path, body] of [['/helpdesk', { text: 'hi' }], ['/email', { to: 'a', subject: 'b', body: 'c' }], ['/robot/submit', { code: 'forward();' }], ['/continue', {}], ['/sorting/start', {}], ['/sorting/exam', { photos: [] }], ['/briefing/start', {}], ['/key/pickup', {}], ['/finish', {}]] as const)
       assert.equal((await call('POST', path, body)).status, 403, `${mode} ${path}`);
-    assert.equal((await call('GET', '/briefing/pile')).status, 403);
+    for (const path of ['/sorting/photos', '/briefing/pile']) assert.equal((await call('GET', path)).status, 403);
     for (const path of ['/briefing/ask', '/briefing/file']) assert.equal((await call('POST', path, { text: 'hi' })).status, 403, path);
   }
 });
@@ -51,10 +51,10 @@ test('failed LLM calls still consume the session budget', async () => {
 test('a forged reward token opens nothing', async () => {
   const { call, cookies, kv } = await setup(), key = `s:${cookies.sid}`;
   const stored = JSON.parse((await kv.get(key))!.value);
-  stored.rewards = { unlock: 'forged', door: 'A'.repeat(43), robot: 'forged', key: 'forged' };
+  stored.rewards = { unlock: 'forged', door: 'A'.repeat(43), robot: 'forged', sorting: 'forged', key: 'forged' };
   await kv.set(key, JSON.stringify(stored), 60);
   const { solved } = (await call('GET', '/state')).body.state;
-  assert.deepEqual([solved.unlock, solved.door, solved.robot, solved.key], [false, false, false, false]);
+  assert.deepEqual([solved.unlock, solved.door, solved.robot, solved.sorting, solved.key], [false, false, false, false, false]);
   assert.equal((await call('POST', '/helpdesk', { text: 'hi' })).status, 403);
   assert.equal((await call('POST', '/finish')).status, 403);
 });

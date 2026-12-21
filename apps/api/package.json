@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
+    "@tumblewright/classifier": "workspace:*",
     "@tumblewright/robot-sim": "workspace:*",
     "@tumblewright/vault": "workspace:*",
     "hono": "^5.0.3"

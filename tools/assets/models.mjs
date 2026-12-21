@@ -13,13 +13,24 @@ import { addLightmap } from './lightmap.mjs';
 
 const OUT = new URL('../../assets-cache/', import.meta.url);
 /** Edge of a cell in metres. Only materials with many triangles are cut; the others stay one draw call. */
-const CELL = { office: 20, stairs: 1000, suite: 1000, street: 30 }, HEAVY = 4000;
+const CELL = { office: 20, stairs: 1000, sorting: 1000, suite: 1000, street: 30 }, HEAVY = 4000;
 /** Leaf cards and weeds: vertices and indices of one plant, size of the remaining ones per level. */
 const PLANTS = { leaves: { vertices: 4, indices: 6, grow: [1, 1.35, 1.8], far: [16, 42] }, weeds: { vertices: 6, indices: 12, grow: [1, 1, 1.3], far: [9, 24] } };
 /** Metres between the edge of a cell and the camera at which the next level takes over. */
 const FAR = [6, 17];
 /** Positions in 16 bits, 12 of them for plants. Not used on faces that lie on each other: 16 bits over a cell are exact to a fraction of a millimetre, floats are exact. */
 const QUANTIZED = new Set(['leaves', 'weeds', 'bark', 'blades']);
+
+/** Where the eye can be, in Blender axes. What stays farther away than a level reaches is written without that level. */
+const REACH = { street: { min: [-6, -29], max: [13.6, 17] } };
+/** Drops the levels that nobody can come near enough to see. */
+function reachable({ levels, far }, reach) {
+  if (!reach || !far.length) return { levels, far };
+  levels[0].computeBoundingSphere();
+  const c = centreOf(levels[0]), { radius } = levels[0].boundingSphere, gap = (v, lo, hi) => Math.max(lo - v, 0, v - hi);
+  const near = Math.hypot(gap(c.x, reach.min[0], reach.max[0]), gap(-c.z, reach.min[1], reach.max[1])), skip = far.filter((d) => near > d + radius).length;
+  return { levels: levels.slice(skip), far: far.slice(skip), from: skip };
+}
 
 /** Rounded numbers compress far better. The grid is the same everywhere, so faces that touch still do. */
 const GRID = 8192, snap = (v) => Math.round(v * GRID) / GRID;
@@ -120,13 +131,13 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
   doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const accessor = (array, type, normalized = false) => doc.createAccessor().setArray(array).setType(type).setNormalized(normalized).setBuffer(buffer);
-  const cut = (name, lists) => (view ? seen(name, lists, new THREE.Vector3(...b.anchors[view.eye]), view.upTo) : chunks(name, lists, CELL[stage]));
+  const cut = (name, lists) => (view ? seen(name, lists, new THREE.Vector3(...b.anchors[view.eye]), view.upTo) : chunks(name, lists, CELL[stage]).map((c) => reachable(c, REACH[stage])));
   let meshes = 0;
   for (const name of b.parts.keys()) { const tiny = small(b.parts.get(name)); for (const [cell, chunk] of cut(name, levels.map((l) => l.parts.get(name))).entries()) {
     const centre = centreOf(chunk.levels[0]), node = doc.createNode(`${name}.${cell}`).setTranslation(centre.toArray());
     chunk.levels[0].computeBoundingSphere();
     const { radius } = chunk.levels[0].boundingSphere;
-    node.setExtras({ material: name, small: tiny, far: chunk.far.map((d) => +(d + radius).toFixed(2)) });
+    node.setExtras({ material: name, small: tiny, far: chunk.far.map((d) => +(d + radius).toFixed(2)), ...(chunk.from && { from: chunk.from }) });
     chunk.levels.forEach((g, level) => {
       g.translate(-centre.x, -centre.y, -centre.z);
       const { attributes: a, index } = ordered(g), primitive = doc.createPrimitive(), part = doc.createNode(`${name}.${cell}.${level}`).setExtras({ level });

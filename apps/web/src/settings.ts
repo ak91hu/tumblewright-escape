@@ -5,6 +5,8 @@ export type Quality = 'lite' | 'standard' | 'high';
 export interface Values {
   quality: Quality; fov: number; sensitivity: number; invertY: boolean; teleport: boolean; textScale: number; volume: number; voices: boolean; whistle: boolean;
   subtitleSize: 'S' | 'M' | 'L' | 'XL'; subtitleBackground: 'off' | 'soft' | 'solid'; speakers: boolean;
+  /** How much of steps, breath and balance the camera shows, 0 to 1. */
+  sway: number;
   /** One hold instead of tapping on the beat. */
   rhythmHold: boolean;
   /** `toggle` turns every hold into a single press. */
@@ -27,7 +29,7 @@ function recommend(): Quality {
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const useSettings = create<Settings>()(persist((set) => ({
   quality: recommend(), fov: 70, sensitivity: 1, invertY: false, teleport: false, textScale: 1, volume: 0.7, voices: true, whistle: true,
-  subtitleSize: 'M', subtitleBackground: 'soft', speakers: true, rhythmHold: false, holdMode: 'hold', reduceMotion: reduced, colourFilter: 'none',
+  subtitleSize: 'M', subtitleBackground: 'soft', speakers: true, sway: 1, rhythmHold: false, holdMode: 'hold', reduceMotion: reduced, colourFilter: 'none',
   set,
 }), { name: 'tw-settings', version: 2, migrate: () => ({}) as Settings }));
 

@@ -44,7 +44,7 @@ export const ROOM: Task[] = ['unlock', 'helpdesk', 'email'];
 export const helpsOf = (hints: State['hints']) => { const total = ROOM.reduce((n, x) => n + hints[x].total, 0); return { total, left: total - ROOM.reduce((n, x) => n + hints[x].texts.length, 0) }; };
 
 /** A help for a solved task would only cost time. */
-export const solvedTask = ({ solved }: State, task: Task) => (task === 'unlock' ? solved.unlock : task === 'helpdesk' ? solved.pin : task === 'email' ? solved.badge : task === 'robot' ? solved.robot : task === 'briefing' && solved.report);
+export const solvedTask = ({ solved }: State, task: Task) => (task === 'unlock' ? solved.unlock : task === 'helpdesk' ? solved.pin : task === 'email' ? solved.badge : task === 'robot' ? solved.robot : task === 'sorting' ? solved.sorting : task === 'briefing' && solved.report);
 
 /** Changes in this browser arrive through the channel; the server is asked for those of a paired device. */
 export function poll(ms: number) {
@@ -58,8 +58,8 @@ export function poll(ms: number) {
 export type Message =
   | { type: 'tw:run'; kind: 'test' | 'submission' }
   | { type: 'tw:ready' } | { type: 'tw:leave' } | { type: 'tw:note' } | { type: 'tw:progress' } | { type: 'tw:popout' }
-  | { type: 'tw:run-done' } | { type: 'tw:filed' };
-const TYPES = ['run', 'ready', 'leave', 'note', 'progress', 'popout', 'run-done', 'filed'].map((t) => `tw:${t}`);
+  | { type: 'tw:run-done' } | { type: 'tw:filed' } | { type: 'tw:sorted' };
+const TYPES = ['run', 'ready', 'leave', 'note', 'progress', 'popout', 'run-done', 'filed', 'sorted'].map((t) => `tw:${t}`);
 export const tell = (target: Window, message: Message & { payload?: string }) => target.postMessage(message, location.origin);
 export function listen(handler: (message: Message & { payload?: string }) => void) {
   const on = (e: MessageEvent) => {

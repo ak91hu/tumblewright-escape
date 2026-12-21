@@ -17,8 +17,9 @@ export class Detail {
   /** `skip` leaves out the finest level on slow machines. */
   #skip: number;
   constructor(skip: number) { this.#skip = skip; }
-  add(levels: THREE.Mesh[], far: number[], centre: THREE.Vector3): THREE.Mesh[] {
-    const skip = Math.min(this.#skip, levels.length - 1), used = levels.slice(skip);
+  /** `from` levels were left out of the file because nobody can come that near. */
+  add(levels: THREE.Mesh[], far: number[], centre: THREE.Vector3, from = 0): THREE.Mesh[] {
+    const skip = Math.min(Math.max(0, this.#skip - from), levels.length - 1), used = levels.slice(skip);
     if (used.length > 1) this.#chunks.push({ centre, levels: used, far: far.slice(skip), level: -1 });
     return used;
   }
@@ -56,9 +57,9 @@ export async function loadModel(stage: StageName, place: Place, skip: number, fi
   const [{ scene }] = await Promise.all([loader.loadAsync(bakedUrl(`${file}.glb`)), ready]), group = new THREE.Group(), detail = new Detail(skip);
   scene.updateMatrixWorld(true);
   for (const node of scene.children) {
-    const { material: name, far, small } = node.userData as { material: MaterialName; far: number[]; small: boolean }, m = material(name, place, 'uv1' in ((node.children[0] as THREE.Mesh).geometry?.attributes ?? {}));
+    const { material: name, far, small, from } = node.userData as { material: MaterialName; far: number[]; small: boolean; from?: number }, m = material(name, place, 'uv1' in ((node.children[0] as THREE.Mesh).geometry?.attributes ?? {}));
     const levels = [...node.children].sort((a, b) => a.userData.level - b.userData.level) as THREE.Mesh[];
-    for (const mesh of detail.add(levels, far, node.position.clone())) {
+    for (const mesh of detail.add(levels, far, node.position.clone(), from)) {
       mesh.applyMatrix4(node.matrix);
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();

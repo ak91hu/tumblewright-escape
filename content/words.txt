@@ -212,3 +212,9 @@ invoice
 paid
 forecast
 party
+teach
+choose
+posters
+release
+sorted
+switch

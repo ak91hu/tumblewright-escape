@@ -32,6 +32,7 @@ export function buildStreet(b: Builder) {
   plaza(b);
   boulevard(b);
   checkpoint(b);
+  ruins(b);
   vegetation(b);
 }
 
@@ -184,7 +185,9 @@ function plaza(b: Builder) {
     const [x, z] = ([[13.88, 0], [14.22, 0.12], [17, 0.12], [17.32, 0]] as const)[Math.floor(q() * 4)];
     return [x + (q() - 0.5) * 0.06, -45 + q() * 70, z];
   }, 9000, [0.06, 0.32], 9, 0.011);
-  rocks(b, 'concrete', Array.from({ length: 90 }, (): V3 => [0.3 + r() * 3.2, -18 + r() * 40, 0.05 + r() * 0.23]).filter(([x, y, s]) => clear(x, y, s)), 3);
+  rocks(b, 'rubble', Array.from({ length: 150 }, (): V3 => [0.3 + r() ** 1.5 * 4.4, -18 + r() * 40, 0.03 + r() ** 2.2 * 0.26]).filter(([x, y, s]) => clear(x, y, s)), 3);
+  heap(b, 2.1, -20.5, 2.1, 1.15, 61);
+  heap(b, 2.3, 11.2, 2.3, 1.3, 62);
   shards(b, 'glassShard', [0, 5], [-18, 22], 1500, 5);
   for (let k = 0; k < 24; k++) {
     const x = 1 + r() * 12, y = -22 + r() * 34, rot: V3 = [(r() - 0.5) * 0.06, (r() - 0.5) * 0.06, r() * 3.1];
@@ -197,7 +200,7 @@ function plaza(b: Builder) {
 
 function boulevard(b: Builder) {
   const r = rng(31);
-  rocks(b, 'concrete', Array.from({ length: 40 }, (): V3 => [17.8 + r() * 5.8, -25 + r() * 35, 0.04 + r() * 0.12]).filter(([x, y, s]) => clear(x, y, s)), 4);
+  rocks(b, 'rubble', Array.from({ length: 60 }, (): V3 => [17.8 + r() * 5.8, -25 + r() * 35, 0.04 + r() * 0.12]).filter(([x, y, s]) => clear(x, y, s)), 4);
   // Street lamps are dark; one snapped and lies across the sidewalk.
   for (let y = -75; y < 30; y += 18) {
     if (y === -3) {
@@ -236,6 +239,11 @@ function boulevard(b: Builder) {
   car(b, 20.4, -7, 0.14, 'burnt', true);
   car(b, 21.2, 5, -0.24, 'carBlue');
   car(b, 11, 29, 0.66, 'carWhite');
+  // The queue out of the city never moved again.
+  car(b, 32.6, -13.5, 0.09, 'carWhite');
+  car(b, 34.6, -4.2, -0.05, 'burnt', true);
+  car(b, 33.1, 5.6, 0.31, 'carBlue');
+  car(b, 23.2, -21, -0.5, 'carWhite');
   // Broken skyline; some of its floors burn.
   for (const [k, [x, w, h]] of ([[-30, 40, 22], [18, 26, 15], [52, 34, 19]] as const).entries()) {
     const y = 135 + 6 * k;
@@ -326,15 +334,63 @@ function checkpoint(b: Builder) {
   });
 }
 
+/** Mound of broken slabs, the large ones at the bottom. */
+function heap(b: Builder, x: number, y: number, radius: number, height: number, seed: number) {
+  const r = rng(seed);
+  for (let layer = 0; layer < 4; layer++) {
+    const t = layer / 4;
+    rocks(b, 'rubble', Array.from({ length: 26 - layer * 5 }, (): V3 => {
+      const a = r() * 6.3, d = Math.sqrt(r()) * radius * (1 - t * 0.85);
+      return [x + Math.cos(a) * d, y + Math.sin(a) * d, radius * (0.08 + 0.17 * r()) * (1 - t * 0.35)];
+    }), seed * 10 + layer, t * height * 0.8);
+  }
+  b.solid([x, y, height / 2], [radius * 1.7, radius * 1.7, height]);
+}
+
+/** Frame of an office block after the fires: floors broken off on one side, columns that carry nothing, a few panes and beds of embers. */
+function block(b: Builder, x: number, y: number, [w, d]: [number, number], floors: number, seed: number, yaw: number) {
+  const r = rng(seed), H = 3.7, bays = Math.round(w / 3.6), bay = w / bays;
+  b.in([x, y, 0], yaw, () => {
+    const end = Array.from({ length: floors + 1 }, (_, f) => Math.max(1, bays - Math.max(0, Math.round((f / floors) ** 1.6 * bays * 0.8 + (r() - 0.4) * 1.6))));
+    for (let f = 1; f <= floors; f++) {
+      const z = f * H, last = end[f], width = last * bay - r() * 1.4, floor = -w / 2 + width / 2;
+      b.box('concrete', [floor, 0, z], [width, d, 0.34], { bevel: 0 });
+      b.box('spandrel', [floor, -d / 2 - 0.1, z + 0.12], [width, 0.2, 0.9], { bevel: 0 });
+      // The slab beyond hangs down on its steel.
+      const fall = 0.5 + r() * 0.8, l = 1.6 + r() * 2.2, edge = -w / 2 + width;
+      b.box('concrete', [edge + (Math.cos(fall) * l) / 2, (r() - 0.5) * d * 0.4, z - (Math.sin(fall) * l) / 2], [l, d * (0.25 + 0.3 * r()), 0.3], { bevel: 0, rot: [0, fall, 0] });
+      for (let k = 0; k < 7; k++) {
+        const at = (k / 6 - 0.5) * d * 0.95, q = 0.6 + r() * 1.5, drop = r() * 1.3;
+        tube(b, 'rust', [[edge - 0.1, at, z], [edge + q * 0.6, at + (r() - 0.5) * 0.4, z - drop * 0.25], [edge + q, at + (r() - 0.5) * 0.8, z - drop]], 0.03, 3);
+      }
+      for (let k = 0; k <= bays; k++) {
+        // Beyond the last whole bay some columns still stand, as long as there is a floor under them.
+        const stump = k <= last ? 1 : (f === 1 || k <= end[f - 1]) && r() < 0.6 ? 0.25 + 0.5 * r() : 0;
+        if (stump) for (const s of [-1, 1]) b.box('concrete', [-w / 2 + k * bay, s * (d / 2 - 0.5), (f - 1) * H + (H * stump) / 2], [0.5, 0.5, H * stump], { bevel: 0 });
+        if (k < last - 0.5 && r() < 0.62) b.box(r() < 0.5 ? 'farWindow' : 'gutted', [-w / 2 + (k + 0.5) * bay, -d / 2 + 0.05, z - H / 2 + 0.1], [bay - 0.3, 0.08, H - 1], { bevel: 0 });
+      }
+      b.box('gutted', [-w / 2 + width * 0.4, d * 0.25, z - H / 2], [width * 0.7, 0.3, H], { bevel: 0 });
+      if (r() < 0.4) b.box('ember', [-w / 2 + width * (0.25 + 0.5 * r()), -d * 0.12, z + 0.4], [1.4 + r() * 2.6, 1.2 + r() * 2, 0.5 + r() * 0.5], { bevel: 0 });
+    }
+    for (const s of [-1, 1]) b.box('gutted', [-w / 2 + 0.2, s * d * 0.3, (floors * H) / 2], [0.35, d * 0.35, floors * H], { bevel: 0 });
+    rocks(b, 'rubble', Array.from({ length: 70 }, (): V3 => { const t = r(); return [w / 2 - 5 + (r() - 0.35) * 14, -d / 2 + 1 - (1 - t) * 7 + r() * d * t, 0.4 + r() ** 2 * 1.7]; }), seed + 1);
+  });
+}
+
+function ruins(b: Builder) {
+  block(b, 5, 66, [25, 15], 11, 71, -0.05);
+  block(b, 57, 66, [30, 16], 8, 72, 0.16);
+}
+
 function vegetation(b: Builder) {
   for (const [k, y] of [-46, -8, 6, 20].entries()) {
-    tree(b, 12.2, y, 11, 3.8, { cards: 2400, size: 0.4, seed: 40 + k, crowns: 11, tone: k % 2 ? GREEN : AUTUMN });
+    tree(b, 12.2, y, 11, 3.8, { cards: 3900, size: 0.36, seed: 40 + k, crowns: 11, tone: k % 2 ? GREEN : AUTUMN });
     b.solid([12.2, y, 1], [0.5, 0.5, 2]);
   }
-  for (let k = 0, y = -81; y < 70; k++, y += 9) tree(b, 39.5, y, b.uniform(13, 17), 5, { cards: 1000, size: 0.68, seed: 60 + k, crowns: 9, tone: k % 3 ? GREEN : AUTUMN });
-  for (let k = 0; k < 40; k++) tree(b, b.uniform(45, 95), b.uniform(-40, 85), b.uniform(14, 20), b.uniform(4.5, 6.5), { cards: 300, size: 1.25, seed: 100 + k, crowns: 7, tone: b.random() < 0.65 ? GREEN : AUTUMN });
+  for (let k = 0, y = -81; y < 70; k++, y += 9) tree(b, 39.5, y, b.uniform(13, 17), 5, { cards: 1300, size: 0.62, seed: 60 + k, crowns: 9, tone: k % 3 ? GREEN : AUTUMN });
+  for (let k = 0; k < 40; k++) tree(b, b.uniform(45, 95), b.uniform(-40, 44), b.uniform(14, 20), b.uniform(4.5, 6.5), { cards: 300, size: 1.25, seed: 100 + k, crowns: 7, tone: b.random() < 0.65 ? GREEN : AUTUMN });
   for (let k = 0; k < 26; k++) tree(b, b.uniform(98, 150), b.uniform(-30, 140), b.uniform(18, 24), b.uniform(6, 8), { cards: 160, size: 2.1, seed: 200 + k, crowns: 5, tone: b.random() < 0.6 ? GREEN : AUTUMN });
-  for (let k = 0; k < 14; k++) tree(b, -12 + k * 5.5, b.uniform(70, 96), b.uniform(14, 19), b.uniform(5, 7), { cards: 240, size: 1.5, seed: 300 + k, crowns: 6, tone: b.random() < 0.7 ? GREEN : AUTUMN });
+  for (let k = 0; k < 14; k++) tree(b, -12 + k * 5.5, b.uniform(86, 104), b.uniform(14, 19), b.uniform(5, 7), { cards: 240, size: 1.5, seed: 300 + k, crowns: 6, tone: b.random() < 0.7 ? GREEN : AUTUMN });
 }
 
 /** Branched leader of the lightning: polylines of points with a relative thickness. */

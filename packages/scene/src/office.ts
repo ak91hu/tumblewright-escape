@@ -1,7 +1,7 @@
 import type { Builder, V3 } from './builder.ts';
 import type { MaterialName } from './palette.ts';
 import { FIRE_DOOR, WELL } from './stairs.ts';
-import { SUITE_DOOR } from './suite.ts';
+import { SORTING_DOOR } from './sorting.ts';
 import { AUTUMN, chair, desk, GREEN, headphones, keyboard, laptop, monitor, mug, plant, tree } from './props.ts';
 
 /** Room 1 and the meeting row share one floor. Blender axes: +x is the window side, +y the meeting rooms. */
@@ -376,18 +376,18 @@ function meetingRow(b: Builder) {
   b.box('alu', [(X0 + X1) / 2, Y1, H - 0.06], [X1 - X0, 0.1, 0.12], { bevel: 0.003 });
   b.box('alu', [MEETING_DOOR.x, Y1, 2.13], [MEETING_DOOR.w, 0.08, 0.05], { bevel: 0.003 });
   for (const x of [-0.86, -4.53]) b.box('wall', [x, (Y1 + Y2) / 2 + 0.03, H / 2], [0.12, Y2 - Y1 - 0.06, H], { bevel: 0, solid: true });
-  // The wall to the director's office, with its door; the leaf is a separate object.
-  const { x: sx, w: sw, h: sh } = SUITE_DOOR, s0 = sx - sw / 2, s1 = sx + sw / 2;
+  // The wall to the sorting room, with its door; the leaf is a separate object.
+  const { x: sx, w: sw, h: sh } = SORTING_DOOR, s0 = sx - sw / 2, s1 = sx + sw / 2;
   b.box('accent', [(MEETING.x + s0) / 2, Y2 + 0.1, H / 2], [s0 - MEETING.x, 0.2, H], { bevel: 0, solid: true });
   b.box('accent', [(s1 + X1) / 2, Y2 + 0.1, H / 2], [X1 - s1, 0.2, H], { bevel: 0, solid: true });
   b.box('accent', [sx, Y2 + 0.1, (sh + H) / 2], [sw, 0.2, H - sh], { bevel: 0 });
   for (const s of [-1, 1]) b.box('alu', [sx + s * (sw / 2 + 0.025), Y2 - 0.006, sh / 2 + 0.02], [0.05, 0.014, sh + 0.04], { bevel: 0.003 });
   b.box('alu', [sx, Y2 - 0.006, sh + 0.025], [sw, 0.014, 0.05], { bevel: 0.003 });
   b.box('alu', [sx, Y2 + 0.1, 0.004], [sw, 0.24, 0.008], { bevel: 0.002 });
-  b.label('suiteSign', [sx, Y2 - 0.004, sh + 0.2], [0.75, 0.15]);
+  b.label('sortingSign', [sx, Y2 - 0.004, sh + 0.2], [0.75, 0.15]);
   b.box('plastic', [s0 - 0.16, Y2 - 0.015, 1.12], [0.08, 0.03, 0.13], { bevel: 0.008 });
   b.box('led', [s0 - 0.16, Y2 - 0.031, 1.16], [0.03, 0.003, 0.006], { bevel: 0 });
-  b.anchor('suiteDoor', [sx, Y2 - 0.05, 1.2]);
+  b.anchor('sortingDoor', [sx, Y2 - 0.05, 1.2]);
   // The bake sees a closed door: no light falls in from behind.
   if (b.baking) b.box('door', [sx, Y2 + 0.03, sh / 2], [sw, 0.04, sh], { bevel: 0 });
   b.box('wall', [(X0 - 0.8) / 2, Y2 + 0.1, H / 2], [-0.8 - X0, 0.2, H], { bevel: 0, solid: true });
@@ -409,7 +409,7 @@ function meetingRow(b: Builder) {
 
 function meeting(b: Builder) {
   const { x: mx, y: my, d } = MEETING, at = (x: number, y: number, z: number): V3 => [mx + x, my + y, z];
-  const skirting = SUITE_DOOR.x - SUITE_DOOR.w / 2 - 0.05 - mx;
+  const skirting = SORTING_DOOR.x - SORTING_DOOR.w / 2 - 0.05 - mx;
   b.box('anthracite', at(skirting / 2, d - 0.006, 0.04), [skirting, 0.012, 0.08], { bevel: 0.002 });
   // Course: 10 x 7 cells of masking tape.
   const cs = COURSE.cell, ox = COURSE.x, oy = COURSE.y;
@@ -469,11 +469,16 @@ export function buildOutside(b: Builder) {
   b.plane('grass', [60, 0, -12], [400, 400]);
   for (let k = 0; k < 18; k++) {
     const h = b.uniform(13, 17.5);
-    tree(b, b.uniform(12, 30), -30 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 620, size: 0.75, seed: k + 3, tone: k % 5 === 2 ? AUTUMN : GREEN });
+    tree(b, b.uniform(12, 30), -30 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1080, size: 0.62, seed: k + 3, tone: k % 5 === 2 ? AUTUMN : GREEN });
   }
   for (let k = 0; k < 9; k++) {
     const h = 24 + b.uniform(-6, 12), x = b.uniform(95, 150), y = -80 + k * 22;
     b.box('farBuilding', [x, y, -12 + h / 2], [18, 16, h], { bevel: 0 });
     for (let f = 1; f < h / 3.5 - 1; f++) b.box('facadeGlass', [x - 9, y, -12 + f * 3.5 + 1.2], [0.1, 15, 1.5], { bevel: 0 });
+  }
+  // The trees go on past the rooms in the north.
+  for (let k = 0; k < 3; k++) {
+    const h = b.uniform(13, 17.5);
+    tree(b, b.uniform(12, 30), 24 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1080, size: 0.62, seed: k + 21, tone: k === 1 ? AUTUMN : GREEN });
   }
 }

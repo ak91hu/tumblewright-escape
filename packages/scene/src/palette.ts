@@ -73,6 +73,13 @@ export const PALETTE = {
   downlight: { c: [1, 1, 1], rough: 0.5, emit: [1, 0.95, 0.88], emitPower: 6, bakePower: 0 },
   led: { c: [0, 0, 0], rough: 0.4, emit: [0.2, 0.55, 1], emitPower: 3 },
 
+  // Sorting room
+  epoxy: { c: [0.3, 0.325, 0.335], c2: [0.25, 0.27, 0.28], rough: 0.34, coat: 0.35, tex: n(2.4, 40, 0.03) },
+  guardYellow: { c: [0.8, 0.5, 0.045], c2: [0.7, 0.43, 0.04], rough: 0.42, coat: 0.3, tex: n(0.8, 60, 0.03) },
+  foam: { c: [0.09, 0.1, 0.12], c2: [0.06, 0.066, 0.08], rough: 1, tex: n(0.12, 60, 0.8) },
+  tapeRed: { c: [0.5, 0.02, 0.015], rough: 0.32 }, tapeBlue: { c: [0.012, 0.075, 0.42], rough: 0.32 },
+  boxWhite: { c: [0.68, 0.67, 0.62], c2: [0.6, 0.59, 0.55], rough: 0.85, tex: n(0.5, 60, 0.12) },
+
   // Stairwell (flood.py)
   stairPaint: { c: [0.48, 0.5, 0.47], c2: [0.43, 0.45, 0.42], rough: 0.84, wet: WET_WALL, tex: n(2.4, 24, 0.1) },
   stairConcrete: { c: [0.42, 0.42, 0.41], c2: [0.32, 0.32, 0.31], rough: 0.85, tex: n(1.2, 60, 0.3) },
@@ -125,6 +132,7 @@ export const PALETTE = {
   lanePaint: { c: [0.5, 0.5, 0.47], c2: [0.3, 0.3, 0.28], rough: 0.7, outdoor: true, tex: n(0.8, 40, 0.2) },
   mud: { c: [0.07, 0.06, 0.045], c2: [0.11, 0.095, 0.07], rough: 0.9, rain: 0.7, tex: n(3, 40, 0.8) },
   jersey: { c: [0.5, 0.49, 0.46], c2: [0.34, 0.33, 0.31], rough: 0.85, tex: n(1.2, 40, 0.25) },
+  rubble: { c: [0.33, 0.32, 0.3], c2: [0.21, 0.205, 0.19], rough: 0.88, rain: 0.12, tex: n(0.9, 60, 0.7) },
   stripeRed: { c: [0.4, 0.03, 0.02], rough: 0.6 },
   sandbag: { c: [0.28, 0.25, 0.18], c2: [0.18, 0.16, 0.12], rough: 0.95, tex: { kind: 'weave', m: 0.14, n: 24, bump: 0.5 } },
   beacon: { c: [0.3, 0.12, 0], rough: 0.2, emit: [1, 0.45, 0.05], emitPower: 8, bakePower: 0 },

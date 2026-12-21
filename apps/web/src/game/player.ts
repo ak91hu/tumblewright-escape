@@ -7,9 +7,17 @@ import { useSettings } from '../settings';
 import { route } from './route';
 
 let RAPIER: typeof Rapier;
+const UP = new THREE.Vector3(0, 1, 0);
 const RADIUS = 0.2, HALF = 0.6, FOOT = RADIUS + HALF, EYE = 1.68;
 // Quicker than a real stroll: the office is 36 m long.
 const WALK = 2.3, RUN = 4.2;
+/** Nobody walks backwards or sideways as fast as ahead. */
+const BACK = 0.72, SIDE = 0.86;
+/** Metres per second squared: a body needs a moment to start, and less to stop. */
+const START = 9.5, BRAKE = 13;
+const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+/** Length of one step at a speed. */
+const stride = (speed: number) => 0.5 + speed * 0.2;
 
 /** First-person body: a kinematic capsule in a world of box colliders. */
 export class Player {
@@ -19,10 +27,28 @@ export class Player {
   eye = EYE;
   keys = new Set<string>();
   moving = 0;
+  /** Weight of wet clothes, 0 to 1. */
+  soaked = 0;
+  /** A foot touches the ground; `force` is 1 at a walk. */
+  onStep?: (force: number) => void;
   #worlds = new Map<string, { world: Rapier.World; body: Rapier.RigidBody; collider: Rapier.Collider; controller: Rapier.KinematicCharacterController; doors: [Door, Rapier.Collider][]; solids: Solid[] }>();
   #now?: string;
   #velocity = new THREE.Vector3();
   #fall = 0;
+  // The body behind the camera. The steps drive it, so what is seen and what is heard belong together.
+  /** Counts steps; a foot lands at every whole number. */
+  #gait = 0;
+  /** How much of the walk shows, 0 at rest and 1 at a walk. */
+  #swing = 0;
+  #sprint = 0;
+  /** Out of breath after running. */
+  #effort = 0;
+  #time = 0;
+  /** Knees that give way when the player lands or stops. */
+  #knees = { at: 0, speed: 0 };
+  #lean = { roll: 0, pitch: 0 };
+  #seen = { yaw: 0, pitch: 0 };
+  #glide?: { at: THREE.Vector3; turn: THREE.Quaternion; fov: number; t: number };
   /** Points that the player walks to without keys, and what to look at in the end. */
   #way: [number, number][] = [];
   #look?: THREE.Vector3;
@@ -42,9 +68,10 @@ export class Player {
     return world.createCollider(shape.setTranslation(...s.center).setRotation(q));
   }
   /** Adds a room that arrives later to a place that the player may be in already. */
-  extend(name: string, solids: Solid[]) {
+  extend(name: string, solids: Solid[], doors: Door[]) {
     const w = this.#worlds.get(name)!;
     for (const s of solids) this.#collider(w.world, s);
+    w.doors.push(...doors.map((d): [Door, Rapier.Collider] => [d, this.#collider(w.world, d.solid)]));
     w.solids.push(...solids);
   }
   addStage(name: string, solids: Solid[], doors: Door[]) {
@@ -83,6 +110,10 @@ export class Player {
     this.yaw = yaw;
     this.pitch = 0;
     this.#velocity.set(0, 0, 0);
+    this.#gait = this.#swing = this.#sprint = this.#fall = 0;
+    this.#knees = { at: 0, speed: 0 };
+    this.#lean = { roll: 0, pitch: 0 };
+    this.#glide = undefined;
     this.stop();
     this.moveTo(at);
   }
@@ -142,19 +173,69 @@ export class Player {
       const to = this.#look, pitch = Math.atan2(to.y - this.position.y - this.eye, Math.hypot(to.x - this.position.x, to.z - this.position.z));
       if (this.#turn(to, dt, pitch) < 0.02 && Math.abs(pitch - this.pitch) < 0.02) this.stop();
     }
-    if (x || z) wish.normalize().multiplyScalar(has('ShiftLeft', 'ShiftRight') ? RUN : WALK).applyAxisAngle(new THREE.Vector3(0, 1, 0), this.yaw);
-    this.#velocity.lerp(wish, 1 - Math.exp(-dt * 11));
+    // Running builds up over the first steps, and only ahead.
+    const run = z < 0 && has('ShiftLeft', 'ShiftRight') && this.moving > 0.8;
+    this.#sprint = THREE.MathUtils.clamp(this.#sprint + (run ? dt / 0.55 : -dt / 0.3), 0, 1);
+    this.#effort = THREE.MathUtils.clamp(this.#effort + (run ? dt / 9 : -dt / 7), 0, 1);
+    if (x || z) {
+      const speed = THREE.MathUtils.lerp(WALK, RUN, THREE.MathUtils.smoothstep(this.#sprint, 0, 1)) * (1 - 0.1 * this.soaked);
+      wish.normalize();
+      wish.set(wish.x * SIDE, 0, wish.z * (z > 0 ? BACK : 1)).multiplyScalar(speed).applyAxisAngle(UP, this.yaw);
+    }
+    const change = wish.clone().sub(this.#velocity), limit = (wish.lengthSq() > 0.01 ? START : BRAKE) * dt, before = this.#velocity.clone();
+    // The last bit is softer than the rest, so nothing snaps.
+    this.#velocity.addScaledVector(change, Math.min(ease(13, dt), limit / Math.max(change.length(), 1e-4)));
+    const falling = this.#fall;
     this.#fall = Math.max(-8, this.#fall - 9.81 * dt);
     w.controller.computeColliderMovement(w.collider, { x: this.#velocity.x * dt, y: this.#fall * dt, z: this.#velocity.z * dt });
     const move = w.controller.computedMovement(), p = w.body.translation();
-    if (w.controller.computedGrounded()) this.#fall = 0;
+    if (w.controller.computedGrounded()) {
+      this.#fall = 0;
+      if (falling < -1.4) { this.#knees.speed += falling * 0.22; this.onStep?.(1.5); }
+    }
+    // What runs into a wall does not pile up speed against it.
+    for (let i = 0; i < w.controller.numComputedCollisions(); i++) {
+      const n = w.controller.computedCollision(i)?.normal1;
+      if (!n || Math.abs(n.y) > 0.35) continue;
+      const wall = new THREE.Vector3(n.x, 0, n.z).normalize();
+      this.#velocity.addScaledVector(wall, -this.#velocity.dot(wall));
+    }
     w.body.setNextKinematicTranslation({ x: p.x + move.x, y: p.y + move.y, z: p.z + move.z });
     w.world.timestep = Math.max(dt, 1e-3);
     w.world.step();
     this.moving = Math.hypot(move.x, move.z) / Math.max(dt, 1e-3);
     const n = w.body.translation(), y = n.y - FOOT;
-    // The eye follows steps softly; there is no head bob.
-    this.position.set(n.x, this.position.y + (y - this.position.y) * Math.min(1, dt * 14), n.z);
+    // The eye follows stairs softly.
+    this.position.set(n.x, this.position.y + (y - this.position.y) * ease(13, dt), n.z);
+    this.#body(dt, before);
+  }
+
+  /** Steps, weight and balance: small movements that follow from how the body moves, never the other way round. */
+  #body(dt: number, before: THREE.Vector3) {
+    const v = this.moving, sin = Math.sin(this.yaw), cos = Math.cos(this.yaw), push = this.#velocity.clone().sub(before).divideScalar(Math.max(dt, 1e-3));
+    this.#time += dt * (1 + this.#effort * 0.9);
+    if (v > 0.25) {
+      const last = this.#gait;
+      // The first step comes after half a stride.
+      this.#gait = (last || 0.5) + (v * dt) / stride(v);
+      if (Math.floor(this.#gait) > Math.floor(last || 0.5)) this.onStep?.(0.55 + 0.45 * (v / WALK));
+    } else if (this.#gait) {
+      // The other foot comes to stand beside the first one.
+      if (this.#gait % 1 > 0.3 && this.#swing > 0.35) { this.onStep?.(0.4); this.#knees.speed -= 0.03; }
+      this.#gait = 0;
+    }
+    this.#swing += (Math.min(1.7, v / WALK) - this.#swing) * ease(v > 0.25 ? 6 : 9, dt);
+    // A damped spring in small steps, so a slow frame cannot throw it off.
+    for (let left = Math.min(dt, 0.1); left > 0; left -= 1 / 120) { const h = Math.min(left, 1 / 120), k = this.#knees; k.speed += (-150 * k.at - 19 * k.speed) * h; k.at += k.speed * h; }
+    // The body leans into a sidestep, and a little against a start or a stop.
+    const side = this.#velocity.x * cos - this.#velocity.z * sin, ahead = -push.x * sin - push.z * cos;
+    this.#lean.roll += (-side * 0.0042 - this.#lean.roll) * ease(6, dt);
+    this.#lean.pitch += (THREE.MathUtils.clamp(-ahead * 0.0007, -0.008, 0.008) - this.#lean.pitch) * ease(8, dt);
+  }
+
+  /** From here the camera glides to the eyes of the player instead of jumping there. */
+  glideFrom(camera: THREE.PerspectiveCamera) {
+    this.#glide = useSettings.getState().reduceMotion || camera.position.distanceTo(new THREE.Vector3(this.position.x, this.position.y + this.eye, this.position.z)) > 3.5 ? undefined : { at: camera.position.clone(), turn: camera.quaternion.clone(), fov: camera.fov, t: 0 };
   }
 
   /** Floor point under the crosshair, for click-to-move. */
@@ -170,12 +251,29 @@ export class Player {
     return blocked ? undefined : p;
   }
 
-  placeCamera(camera: THREE.PerspectiveCamera) {
-    camera.position.set(this.position.x, this.position.y + this.eye, this.position.z);
-    camera.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+  placeCamera(camera: THREE.PerspectiveCamera, dt = 0) {
+    const { sway, reduceMotion, fov } = useSettings.getState(), k = reduceMotion ? 0 : sway, step = Math.PI * this.#gait, seen = this.#seen;
+    // The head follows the hand within a few hundredths of a second; without a frame time, or after a jump, at once.
+    const turn = Math.atan2(Math.sin(this.yaw - seen.yaw), Math.cos(this.yaw - seen.yaw)), follow = k && dt && Math.abs(turn) < 0.6 ? ease(48, dt) : 1;
+    seen.yaw += turn * follow;
+    seen.pitch += (this.pitch - seen.pitch) * follow;
+    // Lowest when a foot lands, highest above the standing leg, and always a little towards that leg.
+    const breath = Math.sin(this.#time * 1.55), rest = 1 - Math.min(1, this.#swing), s = this.#swing * k;
+    const up = s * -0.0105 * Math.cos(2 * step) + k * (this.#knees.at + breath * (0.0028 * rest + 0.004 * this.#effort)), across = s * 0.0085 * Math.sin(step);
+    camera.position.set(this.position.x + across * Math.cos(seen.yaw), this.position.y + this.eye + up, this.position.z - across * Math.sin(seen.yaw));
+    camera.rotation.set(seen.pitch + s * 0.0013 * Math.sin(2 * step) + k * (this.#lean.pitch + breath * 0.0011 * rest), seen.yaw + s * 0.0011 * Math.sin(step), k * this.#lean.roll - s * 0.0022 * Math.sin(step), 'YXZ');
     // The setting is the horizontal feel on a 16:9 screen; three.js expects the vertical angle.
-    const h = THREE.MathUtils.degToRad(useSettings.getState().fov + 10);
+    const h = THREE.MathUtils.degToRad(fov + 10 + k * 5 * THREE.MathUtils.smoothstep(this.#sprint, 0, 1));
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / (16 / 9)));
+    const g = this.#glide;
+    if (g) {
+      g.t = Math.min(1, g.t + dt / 0.55);
+      const near = 1 - THREE.MathUtils.smootherstep(g.t, 0, 1);
+      camera.position.lerp(g.at, near);
+      camera.quaternion.slerp(g.turn, near);
+      camera.fov += (g.fov - camera.fov) * near;
+      if (g.t === 1 || !dt) this.#glide = undefined;
+    }
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PREVIEW } from '../../robot-sim/src/course.ts';
-import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, buildSuite, buildDirectorChair, buildTargetChair, cellCentre, loosePapers, SUITE, SUITE_DOOR, chair, obstacle, robotBody, robotHead, STAGES } from './index.ts';
+import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, buildSuite, buildDirectorChair, buildTargetChair, cellCentre, loosePapers, SORTING_DOOR, SUITE, SUITE_DOOR, buildSorting, chair, obstacle, robotBody, robotHead, STAGES } from './index.ts';
 
 /** Objects may stand on each other but must not cut into each other; 1.5 mm are tolerated for contact. */
 const LOOSE = new Set(['chair', 'monitor', 'mug', 'keyboard', 'laptop', 'headphones', 'plant', 'obstacle', 'robot']);
@@ -48,12 +48,23 @@ test('no object of the office of the director cuts into another, and every paper
   assert.equal(new Set(papers.map(({ to }) => to.at.slice(0, 2).join())).size, 8, 'eight tidy stacks');
 });
 
-test('the way from Meeting 2 to the desk of the director is free', () => {
+test('no object of the sorting room cuts into another', () => {
+  const b = new Builder();
+  b.items = [];
+  buildSorting(b);
+  assert.deepEqual(cuts(b), []);
+});
+
+test('the way from Meeting 2 through the sorting room to the desk of the director is free', () => {
   const b = new Builder();
   buildOffice(b);
+  buildSorting(b);
   buildSuite(b);
   const touched = (x: number, y: number) => b.solids.find((s) => s.center[1] + s.half[1] > 0.1 && Math.abs(x - s.center[0]) < s.half[0] + 0.2 && Math.abs(-y - s.center[2]) < s.half[2] + 0.2);
-  for (const y of [14, 14.6, 15, 15.2, 15.6, 16, 16.8]) assert.equal(touched(SUITE_DOOR.x, y), undefined, `blocked at y = ${y}`);
+  assert.equal(SORTING_DOOR.x, SUITE_DOOR.x);
+  for (let y = 14; y <= SUITE.y0 + 1.6; y += 0.2) assert.equal(touched(SUITE_DOOR.x, y), undefined, `blocked at y = ${y}`);
+  // From the door to the console, and around the belt to the bench.
+  for (const [x, y] of [[4.6, 16.4], [2.35, 16.55], [0.4, 16.7], [5.95, 18.7], [2.5, 20], [0.2, 19.8]]) assert.equal(touched(x, y), undefined, `blocked at ${x}, ${y}`);
 });
 
 test('obstacles stay in their cells and the robot touches none of them', () => {

@@ -8,6 +8,7 @@ export * from './office.ts';
 export * from './stairs.ts';
 export * from './ruin.ts';
 export * from './street.ts';
+export * from './sorting.ts';
 export * from './suite.ts';
 export * from './stages.ts';
 export * from './probes.ts';

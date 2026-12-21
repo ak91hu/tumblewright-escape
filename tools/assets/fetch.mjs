@@ -10,7 +10,7 @@ import { PATTERNED } from '../../packages/scene/src/index.ts';
 
 const root = new URL('../../', import.meta.url), at = (p) => fileURLToPath(new URL(p, root));
 const lock = JSON.parse(readFileSync(at('assets.lock.json'), 'utf8')), cache = at('assets-cache/'), out = at('apps/web/public/baked/');
-const sha = (b) => createHash('sha256').update(b).digest('hex'), names = {}, STAGES = ['office', 'stairs', 'suite', 'street'];
+const sha = (b) => createHash('sha256').update(b).digest('hex'), names = {}, STAGES = ['office', 'stairs', 'sorting', 'suite', 'street'];
 mkdirSync(cache, { recursive: true });
 mkdirSync(out, { recursive: true });
 const place = (name, file, hash) => { names[name] = name.replace(/(\.[^.]+)$/, `.${hash.slice(0, 10)}$1`); copyFileSync(file, out + names[name]); };
@@ -39,7 +39,7 @@ if (missing.length) execFileSync(process.execPath, [at('tools/assets/models.mjs'
 for (const stage of missing) place(`${stage}.glb`, `${cache}${stage}.glb`, sha(readFileSync(`${cache}${stage}.glb`)));
 // Baked light and encoded textures need Blender and the encoder, so they only come from the workflow: from a release, or
 // from a trial run whose files were put into assets-cache/ by hand (gh run download <id> -p 'baked-*').
-for (const name of [...['rules', 'role', 'filter', 'secret', 'voice', 'tool'].map((x) => `clue.${x}.avif`), ...['prologue', 'office', 'meeting', 'suite', 'street'].map((x) => `chapter.${x}.avif`), 'water.webm', 'rooms.webm', 'sounds.json', 'key.avif', 'burst.vat.ktx2', 'burst.tracks.json', 'leaves.leafcolor.ktx2', 'leaves.leafnormal.ktx2', 'desk.leaves.leafcolor.ktx2', 'desk.leaves.leafnormal.ktx2', 'desk.office.pano.ktx2', ...STAGES.flatMap((s) => [`${s}.light.ktx2`, `${s}.pano.ktx2`]), ...Object.values(PATTERNED).flat().flatMap((s) => [`${s}.color.ktx2`, `${s}.normal.ktx2`, `${s}.orm.ktx2`]), ...PATTERNED.office.flatMap((s) => ['color', 'normal', 'orm'].map((kind) => `desk.${s}.${kind}.ktx2`))]) {
+for (const name of [...['rules', 'role', 'filter', 'secret', 'voice', 'tool'].map((x) => `clue.${x}.avif`), ...['prologue', 'office', 'meeting', 'sorting', 'suite', 'street'].map((x) => `chapter.${x}.avif`), 'water.webm', 'rooms.webm', 'sounds.json', 'key.avif', 'burst.vat.ktx2', 'burst.tracks.json', 'leaves.leafcolor.ktx2', 'leaves.leafnormal.ktx2', 'desk.leaves.leafcolor.ktx2', 'desk.leaves.leafnormal.ktx2', 'desk.office.pano.ktx2', ...STAGES.flatMap((s) => [`${s}.light.ktx2`, `${s}.pano.ktx2`]), ...Object.values(PATTERNED).flat().flatMap((s) => [`${s}.color.ktx2`, `${s}.normal.ktx2`, `${s}.orm.ktx2`]), ...PATTERNED.office.flatMap((s) => ['color', 'normal', 'orm'].map((kind) => `desk.${s}.${kind}.ktx2`))]) {
   if (names[name]) continue;
   if (!existsSync(cache + name)) throw new Error(`${name} is neither in assets.lock.json nor in assets-cache/. The workflow "assets" makes it.`);
   place(name, cache + name, sha(readFileSync(cache + name)));

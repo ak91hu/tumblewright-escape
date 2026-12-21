@@ -173,6 +173,24 @@ def safe_open():
     return hall(mix(2.4, *bolts, (.6, wheel, .5), (.95, hinge, .13), (1.75, modes(.5, [[61, .09, 1.2], *STEEL], .02), .35)), .6, .25)
 
 
+def hiss():
+    """Compressed air leaves a valve."""
+    s = rng.uniform(.35, .5)
+    return hall(mix(1, (0, modes(.1, FITTING, .02), .35), (.004, band(white(s), 1800, 11000) * decay(s, s * .28, .006), .9)), .9, .3)
+
+
+def pusher():
+    """The arm of the sorting line: valve, piston, padded plate against cardboard, and the way back."""
+    return hall(mix(1.3, (0, band(white(.16), 1500, 9000) * decay(.16, .04, .003), .6), (.05, band(white(.2), 200, 1200) * swell(.2, .06, .12), .5), (.17, modes(.25, [[118, .035, 1.2], [274, .022, .7], [610, .012, .3]], .02), 1), (.62, band(white(.3), 1400, 8000) * decay(.3, .08, .01), .35), (.8, modes(.12, STEEL, .02), .16)), .9, .28)
+
+
+def parcel():
+    """A cardboard box drops into a bin and settles."""
+    v = rng.uniform(.88, 1.14)
+    box = modes(.3, [[92 * v, .05, 1.3], [187 * v, .034, .9], [342 * v, .02, .5], [780 * v, .009, .25]], .03) + band(white(.3), 300, 3800) * decay(.3, .022, .002) * .5
+    return hall(mix(.9, (0, box, 1), (rng.uniform(.13, .19), box, .28), (.05, band(white(.3), 900, 5000) * swell(.3, .04, .2) * slow(.3, 50, .2, 1), .1)), .9, .28)
+
+
 def tick():
     return mix(.2, (0, modes(.1, [[2100, .007, 1], [3650, .005, .6], [880, .012, .4]], .01), 1), (0, band(white(.03), 2000, 9000) * decay(.03, .0015), .4))
 
@@ -444,6 +462,21 @@ def fan():
     return blades * .035 + grille * .09 * (.93 + .07 * np.sin(2 * np.pi * whole(s, 1.4) * t))
 
 
+def belt():
+    """The sorting line: motor hum, rubber over rollers, and a seam that comes by once a second."""
+    s = 8
+    t = time_of(s)
+    hum = sum(g * np.sin(2 * np.pi * whole(s, f) * t + .3 * np.sin(2 * np.pi * whole(s, .5) * t)) for f, g in ((50, .5), (100, 1), (200, .35), (287, .3), (574, .12)))
+    rubber = steady(s, lambda f: np.exp(-(np.log(f / 620)) ** 2 / .9)) * (.8 + .2 * np.sin(2 * np.pi * whole(s, 7.5) * t))
+    rollers = around(s, np.convolve(grains(s, 26, 300, 2600, .004), modes(.08, [[410, .014, 1], [980, .009, .6], [2150, .005, .3]])))
+    seam = np.zeros(n_of(s) + n_of(.3))
+    for k in range(8):
+        beat = modes(.2, [[96, .03, 1], [233, .02, .6], [720, .01, .3]], .01)
+        i = n_of(k)
+        seam[i:i + len(beat)] += beat
+    return hum * .05 + rubber * .1 + rollers * .12 + around(s, seam) * .16
+
+
 def clock():
     """A mantel clock, half a second per beat; tick and tock differ."""
     s = 8
@@ -480,14 +513,14 @@ SOUNDS = [
     ('rooms', 'carpet', 6, step_carpet, -13), ('rooms', 'tile', 6, step_tile, -12), ('rooms', 'stone', 6, step_stone, -12), ('rooms', 'wood', 6, step_wood, -12), ('rooms', 'wet', 5, step_wet, -10), ('rooms', 'squelch', 5, squelch, -15),
     ('rooms', 'latch', 2, lambda: hall(latch(), .4, .2), -8), ('rooms', 'doorGlass', 1, door_glass, -6), ('rooms', 'doorHeavy', 1, door_heavy, -3), ('rooms', 'doorLocked', 1, door_locked, -6), ('rooms', 'unlock', 1, unlock, -6),
     ('rooms', 'type', 8, tap_key, -14), ('rooms', 'keypad', 3, keypad, -12), ('rooms', 'ok', 1, lambda: chime(784, 1175), -12), ('rooms', 'item', 1, lambda: chime(587, 784, 1175), -11), ('rooms', 'bad', 1, refuse, -9),
-    ('rooms', 'paper', 3, paper, -13), ('rooms', 'rustle', 4, rustle, -15), ('rooms', 'whirl', 1, whirl, -5), ('rooms', 'reveal', 1, reveal, -8), ('rooms', 'safe', 1, safe_open, -6), ('rooms', 'tick', 2, tick, -20), ('rooms', 'keys', 2, jingle, -11), ('rooms', 'chair', 2, chair, -11), ('rooms', 'phone', 1, phone, -7), ('rooms', 'handset', 1, pickup_phone, -12),
+    ('rooms', 'paper', 3, paper, -13), ('rooms', 'rustle', 4, rustle, -15), ('rooms', 'whirl', 1, whirl, -5), ('rooms', 'reveal', 1, reveal, -8), ('rooms', 'safe', 1, safe_open, -6), ('rooms', 'tick', 2, tick, -20), ('rooms', 'hiss', 2, hiss, -20), ('rooms', 'pusher', 2, pusher, -11), ('rooms', 'parcel', 4, parcel, -11), ('rooms', 'keys', 2, jingle, -11), ('rooms', 'chair', 2, chair, -11), ('rooms', 'phone', 1, phone, -7), ('rooms', 'handset', 1, pickup_phone, -12),
     ('rooms', 'coffee', 1, coffee, -9), ('rooms', 'printer', 1, printer, -8), ('rooms', 'settle', 3, lambda: groan(.55), -17),
     ('rooms', 'robotMove', 3, robot_move, -14), ('rooms', 'robotTurn', 2, robot_turn, -15), ('rooms', 'robotHello', 1, lambda: voice((392, 587, .16), (587, 523, .1), (523, 880, .24)), -11),
     ('rooms', 'robotGoal', 1, lambda: voice((523, 659, .12), (659, 784, .12), (784, 1175, .3)), -10), ('rooms', 'robotCrash', 1, crash, -6), ('rooms', 'lift', 1, lambda: hall(mix(1.6, (0, bell(1.4, 880, .5), 1), (.32, bell(1.2, 659, .5), 1)), 1, .35), -13),
     ('rooms', 'whistle', 3, lambda tunes=iter(TUNES): whistle(*next(tunes)), -15), ('rooms', 'thunder', 3, lambda near=iter([True, True, False]): thunder(next(near)), -2), ('rooms', 'alarm', 1, alarm, -27), ('rooms', 'relay', 1, lambda: modes(.08, PLASTIC), -20),
     # Loops: the number of variants is replaced by LOOP, the level is the average one.
     ('water', 'flood', LOOP, flood, -27), ('water', 'under', LOOP, under, -20),
-    ('rooms', 'air', LOOP, air, -33), ('rooms', 'shaft', LOOP, shaft, -32), ('rooms', 'fan', LOOP, fan, -30), ('rooms', 'clock', LOOP, clock, -38), ('rooms', 'tube', LOOP, tube, -34), ('rooms', 'rain', LOOP, rain, -24),
+    ('rooms', 'air', LOOP, air, -33), ('rooms', 'shaft', LOOP, shaft, -32), ('rooms', 'fan', LOOP, fan, -30), ('rooms', 'belt', LOOP, belt, -27), ('rooms', 'clock', LOOP, clock, -38), ('rooms', 'tube', LOOP, tube, -34), ('rooms', 'rain', LOOP, rain, -24),
 ]
 SEAM, GAP, RATE = .25, .06, {'water': '72k', 'rooms': '72k'}
 

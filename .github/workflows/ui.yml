@@ -3,7 +3,7 @@ name: ui
 # from the reference stills of the workflow "renders".
 on:
   workflow_dispatch:
-  push: { paths: ["tools/blender/export/ui.py", "tools/blender/ui/suite.jpg", ".github/workflows/ui.yml"] }
+  push: { branches: [main], paths: ["tools/blender/export/ui.py", "tools/blender/ui/suite.jpg", ".github/workflows/ui.yml"] }
 permissions: { contents: read }
 concurrency: { group: "ui-${{ github.ref }}", cancel-in-progress: true }
 jobs:

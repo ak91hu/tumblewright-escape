@@ -16,6 +16,8 @@ const headless = process.env.E2E_HEADLESS === '1', limit = headless ? 1200000 : 
 const browser = await chromium.launch(headless ? { headless, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : { channel: 'chrome', headless: false, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', `--window-size=${width + 40},${height + 130}`, ...(perf ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
 const results = [];
 
+/** Rooms that open in the course of the game, and what has to be solved for them. Needs the sealed vault. */
+const ROOMS = { meeting: 'robot', sorting: 'sorting', belt: 'sorting', chaos: 'suite', suite: 'suite', board: 'exit' };
 /** Every photo point prepares the page and returns when the picture is worth taking. */
 const CAMS = ['camP1', 'camP2', 'camP3', 'camA', 'camD'];
 const settle = (page, frames = 12) => page.evaluate((n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), frames);
@@ -31,6 +33,29 @@ const points = {
         if (street) { await d.world.load('street'); d.world.activate('street'); d.robot.place(11.2, -19.6, 0, (-62 * Math.PI) / 180); d.world.storm.strike(1); d.world.storm.update(0.05, 1); await d.post.compile(); }
         window.game.set({ menu: '', started: false });
       }, id === 'camD');
+    },
+  }])),
+  ...Object.fromEntries(Object.entries(ROOMS).map(([id, to]) => [id, {
+    path: `/?qa=1&shot=${id}`,
+    run: async (p) => {
+      const { progress } = await import('../../packages/vault/src/checks/progress.mjs');
+      await p.waitForFunction(() => window.game?.get().ready, null, { timeout: limit });
+      await progress(p.context().request, base, to);
+      if (to === 'sorting') await p.context().request.post(`${base}/v1/sorting/start`, { data: {} });
+      if (id === 'belt') { const { sorting } = (await (await p.context().request.get(`${base}/v1/state`)).json()).state; await p.context().request.post(`${base}/v1/sorting/exam`, { data: { photos: sorting.photos.map((x) => x.id) } }); }
+      await p.reload();
+      await p.waitForFunction(() => window.game?.get().ready && window.director.world.stages.has('suite'), null, { timeout: limit });
+      await p.evaluate(async (belt) => {
+        const d = window.director;
+        await d.spawn();
+        window.game.set({ menu: '', started: false });
+        if (!belt) return;
+        window.game.set({ mode: 'sorter' });
+        void d.playLine();
+        await new Promise((r) => setTimeout(r, 1500));
+        for (let i = 0; i < 400; i++) d.world.sorter.update(1 / 60);
+        d.world.updateShadows();
+      }, id === 'belt');
     },
   }])),
   workstation: { path: '/prompt-injection/?qa=1', run: (p) => p.waitForSelector('.overlay:not(.hidden) .lock', { timeout: limit }).then(() => shown(p)) },

@@ -7,10 +7,11 @@ import { isFixedSequence } from '@tumblewright/robot-sim/source';
 import { foundIn, plainReport, review, sound, tasksIn } from '@tumblewright/vault/briefing';
 import { redact, validBadgeRequest, warns } from '@tumblewright/vault/guard';
 import { HINTS, PASSWORD_TIP } from '@tumblewright/vault/hints';
+import { examine, makeExam, makePractice, SLOTS } from '@tumblewright/vault/parcels';
 import { PARTS, type BriefingAnswer } from './briefing.ts';
 import { LIMITS, type Config } from './config.ts';
 import type { Llm } from './llm.ts';
-import { anonymous, caseOf, createSession, nextHint, publicState, Rewards, type LogLine, type PublicState, type Session, type Task } from './session.ts';
+import { anonymous, caseOf, createSession, nextHint, photosOf, poolOf, publicState, Rewards, type LogLine, type PublicState, type Session, type Task } from './session.ts';
 import type { Archive, KeyValue } from './store.ts';
 import { FACILITY, GREETING, PLAYER } from './texts.ts';
 
@@ -96,8 +97,8 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     if (!rewards.has(s, 'unlock')) throw new ApiError(403, 'locked', 'The computer is locked.');
   };
   /** The rooms open one after the other, on every page and for every kind of session. */
-  const requireRoom = (s: Session, room: 2 | 3) => {
-    if (!rewards.has(s, room === 2 ? 'door' : 'robot')) throw new ApiError(403, 'locked', `Room ${room} is still locked. Finish room ${room - 1} first.`);
+  const requireRoom = (s: Session, room: 2 | 3 | 4) => {
+    if (!rewards.has(s, ({ 2: 'door', 3: 'robot', 4: 'sorting' } as const)[room])) throw new ApiError(403, 'locked', `Room ${room} is still locked. Finish room ${room - 1} first.`);
   };
 
   app.get('/health', (c) => c.json({ ok: true }));
@@ -369,10 +370,50 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     return {};
   })));
 
-  // ------------------------------------------------------------------ 3 the pile of papers
+  // ------------------------------------------------------------------ 3 the sorting machine
+  app.post('/v1/sorting/start', async (c) => c.json(await change(c, (s) => {
+    requireRoom(s, 3);
+    s.sorting ??= { startedAt: clock(), chosen: poolOf(s).start, attempts: 0 };
+    s.started.sorting ??= clock();
+    return {};
+  })));
+
+  /** All photos of this session and the parcels on the table. The browser trains the same model for practice. */
+  app.get('/v1/sorting/photos', async (c) => {
+    const entry = await load(getCookie(c, 'sid'));
+    if (!entry) throw new ApiError(401, 'no-session', 'No session.');
+    requireRoom(entry.s, 3);
+    return c.json({ photos: poolOf(entry.s).photos, table: makePractice(entry.s.courseSeed), slots: SLOTS, state: view(entry.s) });
+  });
+
+  /** Trains the machine with the chosen photos and lets it sort parcels that nobody has seen before. */
+  app.post('/v1/sorting/exam', async (c) => {
+    await limit(c, 'exam', 120, 60);
+    await limitSession(c, 'exam', 20, 60);
+    const { photos } = await read(c), chosen = Array.isArray(photos) ? [...new Set(photos.map(String))] : [];
+    return c.json(await change(c, (s, log) => {
+      requireRoom(s, 3);
+      if (!s.sorting) throw new ApiError(403, 'locked', 'Nobody has switched the machine on yet.');
+      if (s.sorting.passedAt) throw new ApiError(409, 'passed', 'The machine has passed already.');
+      const set = photosOf(s, chosen);
+      if (set.length !== SLOTS || chosen.length !== SLOTS) throw new ApiError(400, 'invalid', `The machine needs exactly ${SLOTS} photos.`);
+      const parcels = makeExam(s.courseSeed, s.sorting.attempts++), wrong = examine(set, parcels), passed = !wrong.length;
+      s.sorting.chosen = chosen;
+      const faults = wrong.slice(0, 4), watched = new Set([...faults, ...parcels.filter((p) => !wrong.includes(p)).slice(0, 8 - faults.length)]);
+      s.sorting.last = { wrong: wrong.length, run: parcels.filter((p) => watched.has(p)) };
+      if (passed) {
+        s.sorting.passedAt = s.sortingAt = clock();
+        rewards.grant(s, 'sorting');
+      }
+      log('sorting', { attempt: s.sorting.attempts, wrong: wrong.length });
+      return { passed, parcels };
+    }));
+  });
+
+  // ------------------------------------------------------------------ 4 the pile of papers
   /** The player opens the pile: the board calls ten minutes later. */
   app.post('/v1/briefing/start', async (c) => c.json(await change(c, (s) => {
-    requireRoom(s, 3);
+    requireRoom(s, 4);
     s.briefing ??= { startedAt: clock(), read: [], asked: 0, found: [], suggested: [], wrong: 0, answer: { reply: '', facts: null, problem: null, conflicts: null, report: null, actions: null } };
     s.started.briefing ??= clock();
     return {};
@@ -382,7 +423,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
   app.get('/v1/briefing/pile', async (c) => {
     const entry = await load(getCookie(c, 'sid'));
     if (!entry) throw new ApiError(401, 'no-session', 'No session.');
-    requireRoom(entry.s, 3);
+    requireRoom(entry.s, 4);
     const { docs, marks } = caseOf(entry.s);
     return c.json({ docs, marks: rewards.has(entry.s, 'report') ? marks : [], state: view(entry.s) });
   });

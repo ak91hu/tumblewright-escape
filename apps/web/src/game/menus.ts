@@ -16,7 +16,7 @@ export const useLoading = create<{ share: number; label: Key; text: Key; art: Pa
 
 export interface Actions { play(chapter?: Chapter): void; resume(): void; title(): void }
 
-const TASKS: Task[] = ['unlock', 'helpdesk', 'email', 'door', 'robot', 'briefing'];
+const TASKS: Task[] = ['unlock', 'helpdesk', 'email', 'door', 'robot', 'sorting', 'briefing'];
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 const options = (prefix: string, ids: string[]): [string, string][] => ids.map((id) => [id, t(`${prefix}.${id}` as Key)]);
 const pages = (): SettingsPage[] => [
@@ -36,6 +36,7 @@ const pages = (): SettingsPage[] => [
     { key: 'speakers', label: t('set.speakers'), help: t('set.speakersHelp'), type: 'switch' },
     { key: 'rhythmHold', label: t('set.rhythm'), help: t('set.rhythmHelp'), type: 'switch' },
     { key: 'holdMode', label: t('set.holdMode'), help: t('set.holdModeHelp'), type: 'choice', options: options('opt', ['hold', 'toggle']) },
+    { key: 'sway', label: t('set.sway'), help: t('set.swayHelp'), type: 'range', min: 0, max: 1, step: 0.1, show: percent },
     { key: 'reduceMotion', label: t('set.motion'), help: t('set.motionHelp'), type: 'switch' },
     { key: 'colourFilter', label: t('set.filter'), help: t('set.filterHelp'), type: 'choice', options: options('opt', ['none', 'deutan', 'protan', 'tritan']) }] },
   { id: 'performance', label: t('set.performance'), icon: 'download', controls: [{ key: 'quality', label: t('set.quality'), help: t('set.qualityHelp'), type: 'choice', options: options('set', ['lite', 'standard', 'high']) }] },
@@ -73,7 +74,7 @@ export class Menus {
 
   #title() {
     const { ready, error } = game(), s = useSession.getState().state, { share, label, text } = useLoading.getState(), usable = s?.mode === 'game' && !s.solved.finished, begun = usable && (s.solved.prologue || s.solved.unlock);
-    const where = !s ? '' : s.solved.robot ? t('chapter.threeShort') : s.solved.door ? t('chapter.twoShort') : s.solved.prologue ? t('chapter.oneShort') : t('room.prologue');
+    const where = !s ? '' : s.solved.sorting ? t('chapter.fourShort') : s.solved.robot ? t('chapter.threeShort') : s.solved.door ? t('chapter.twoShort') : s.solved.prologue ? t('chapter.oneShort') : t('room.prologue');
     this.screens.title({
       kicker: t('menu.kicker'), title: t('app.title'), tagline: t('menu.tagline'), version: `v${__VERSION__}`, host: location.host, headphones: t('menu.headphones'), note: error ? `${t('app.error')}: ${error}` : t('menu.privacy'),
       items: [...(begun ? [{ act: 'continue', label: t('menu.continue'), detail: `${where} · ${time(elapsed(s, serverNow()), true)}`, disabled: !ready }] : []), { act: 'new', label: t('menu.new'), disabled: !ready }, { act: 'chapters', label: t('menu.chapters'), disabled: !ready }, { act: 'settings', label: t('menu.settings') }, { act: 'credits', label: t('menu.credits') }],
@@ -82,7 +83,7 @@ export class Menus {
   }
   #chapters() {
     const { solved } = useSession.getState().state!, row = (id: Chapter, kicker: Key, title: Key, open: boolean) => ({ act: 'chapter', value: id, label: t(title), detail: open ? t(kicker) : t('chip.locked'), disabled: !open, art: open ? bakedUrl(`chapter.${id}.avif`) : '' });
-    this.screens.list('chapters', t('menu.chapters'), [row('prologue', 'chapter.prologue', 'chapter.undertow', true), row('office', 'chapter.one', 'chapter.office', solved.prologue), row('meeting', 'chapter.two', 'chapter.meeting', solved.door), row('suite', 'chapter.three', 'chapter.suite', solved.robot), row('street', 'chapter.epilogue', 'chapter.street', solved.key)], [], ['Esc', t('menu.back')]);
+    this.screens.list('chapters', t('menu.chapters'), [row('prologue', 'chapter.prologue', 'chapter.undertow', true), row('office', 'chapter.one', 'chapter.office', solved.prologue), row('meeting', 'chapter.two', 'chapter.meeting', solved.door), row('sorting', 'chapter.three', 'chapter.sorting', solved.robot), row('suite', 'chapter.four', 'chapter.suite', solved.sorting), row('street', 'chapter.epilogue', 'chapter.street', solved.key)], [], ['Esc', t('menu.back')]);
   }
   #settings() {
     this.screens.settings({
@@ -96,7 +97,7 @@ export class Menus {
     const s = useSession.getState().state!, { solved, hints } = s, now = serverNow(), { hasKey } = game(), { art } = useLoading.getState(), seen = Boolean(localStorage.getItem(`tw-note-${s.createdAt}`)) || solved.unlock;
     if (!this.#pair || now > this.#pair.expiresAt) this.#renewPair();
     const code = this.#pair?.code ? `${this.#pair.code.slice(0, 3)}-${this.#pair.code.slice(3)}` : '···-···', key = hasKey || solved.key, image = (src: string | undefined, name: 'note' | 'badge' | 'key') => (src ? `<img src="${src}" alt="">` : icon(name, '1.3em'));
-    const open: Record<Task, boolean> = { unlock: solved.prologue && !solved.unlock, helpdesk: solved.unlock && !solved.pin, email: solved.unlock && !solved.badge, door: (solved.pin || solved.badge) && !solved.door, robot: solved.door && !solved.robot, briefing: solved.robot && !solved.report };
+    const open: Record<Task, boolean> = { unlock: solved.prologue && !solved.unlock, helpdesk: solved.unlock && !solved.pin, email: solved.unlock && !solved.badge, door: (solved.pin || solved.badge) && !solved.door, robot: solved.door && !solved.robot, sorting: solved.robot && !solved.sorting, briefing: solved.sorting && !solved.report };
     const step = (text: Key, done: boolean, active: boolean) => ({ text: t(text), state: done ? 'done' as const : active ? 'now' as const : 'todo' as const });
     const chapter = (kicker: Key, title: Key, done: boolean, active: boolean, seconds: number, steps: ReturnType<typeof step>[]) => ({ kicker: t(kicker), title: t(title), state: done ? 'done' as const : active ? 'now' as const : 'locked' as const, status: done ? time(seconds, true) : t(active ? 'chip.active' : 'chip.locked'), steps: active ? steps : [] });
     const cards = [
@@ -114,21 +115,22 @@ export class Menus {
         chapter('chapter.prologue', 'chapter.undertow', solved.prologue, !solved.prologue, s.parts.prologue, [step('step.float', false, true), step('step.swim', false, false), step('step.force', false, false)]),
         chapter('chapter.oneNumber', 'chapter.office', solved.door, solved.prologue && !solved.door, s.parts.chapter1, [step('task.unlock', solved.unlock, true), step('task.helpdesk', solved.pin, solved.unlock), step('task.email', solved.badge, solved.unlock), step('task.door', solved.door, solved.pin || solved.badge)]),
         chapter('chapter.twoNumber', 'chapter.meeting', solved.robot, solved.door && !solved.robot, s.parts.chapter2, [step('task.robot', false, true)]),
-        chapter('chapter.threeNumber', 'chapter.suite', key, solved.robot && !key, s.parts.chapter3, [step('step.results', Boolean(s.briefing?.ready), true), step('task.briefing', solved.report, Boolean(s.briefing?.ready)), step('step.takeKey', false, solved.report)]),
+        chapter('chapter.threeNumber', 'chapter.sorting', solved.sorting, solved.robot && !solved.sorting, s.parts.chapter3, [step('step.teach', Boolean(s.sorting?.attempts), true), step('task.sorting', false, Boolean(s.sorting?.attempts))]),
+        chapter('chapter.fourNumber', 'chapter.suite', key, solved.sorting && !key, s.parts.chapter4, [step('step.results', Boolean(s.briefing?.ready), true), step('task.briefing', solved.report, Boolean(s.briefing?.ready)), step('step.takeKey', false, solved.report)]),
         chapter('chapter.epilogue', 'chapter.street', solved.finished, key && !solved.finished, 0, [step('step.down', false, true), step('step.outside', false, false)]),
       ],
       cards,
       hints: active.map((x) => { const h = hints[x], wait = h.nextAt ? (h.nextAt - now) / 1000 : 0; return { task: x, heading: t(`task.${x}`), texts: h.texts, button: h.nextAt !== undefined && wait <= 0 ? t(x === 'robot' ? 'hint.next' : 'help.use') : undefined, wait: h.nextAt === undefined ? t('hint.none') : t('hint.in', { t: time(wait) }), cost: ROOM.includes(x) ? t('help.left', { n: left, total }) : t('hint.cost') }; }),
-      pair: { kicker: t('jr.device'), text: t('jr.deviceText'), code, note: t('jr.valid'), qr: qrSvg(`${location.origin}${solved.robot ? '/briefing/' : solved.door ? '/robot/' : '/prompt-injection/'}?pair=${this.#pair?.code ?? ''}`) },
+      pair: { kicker: t('jr.device'), text: t('jr.deviceText'), code, note: t('jr.valid'), qr: qrSvg(`${location.origin}${solved.sorting ? '/briefing/' : solved.robot ? '/sorting/' : solved.door ? '/robot/' : '/prompt-injection/'}?pair=${this.#pair?.code ?? ''}`) },
     });
   }
 
   #end() {
-    const s = useSession.getState().state!, { parts } = s, total = Math.max(1, parts.prologue + parts.chapter1 + parts.chapter2 + parts.chapter3);
+    const s = useSession.getState().state!, { parts } = s, total = Math.max(1, parts.prologue + parts.chapter1 + parts.chapter2 + parts.chapter3 + parts.chapter4);
     this.screens.end({
-      kicker: t('end.over'), title: t('end.title'), subtitle: t('end.subtitle'), heading: t('end.saw'), lessons: [t('end.l1'), t('end.l2'), t('end.l3'), t('end.l4')], bonus: [s.bonus && t('end.bonus'), s.briefing?.star && t('end.star')].filter(Boolean).join(' · ') || undefined,
+      kicker: t('end.over'), title: t('end.title'), subtitle: t('end.subtitle'), heading: t('end.saw'), lessons: [t('end.l1'), t('end.l2'), t('end.l3'), t('end.l5'), t('end.l4')], bonus: [s.bonus && t('end.bonus'), s.briefing?.star && t('end.star')].filter(Boolean).join(' · ') || undefined,
       stats: [[t('end.time'), time(s.elapsed, true)], [t('end.hints'), String(s.hintsOpened)], [t('end.rank'), s.rank, true]], buttons: [t('end.again'), t('end.share'), t('menu.toTitle')],
-      parts: [{ label: t('chapter.prologue'), time: time(parts.prologue, true), share: parts.prologue / total, tone: 'bone' }, { label: t('chapter.oneNumber'), time: time(parts.chapter1, true), share: parts.chapter1 / total, tone: 'brass' }, { label: t('chapter.twoNumber'), time: time(parts.chapter2, true), share: parts.chapter2 / total, tone: 'signal' }, { label: t('chapter.threeNumber'), time: time(parts.chapter3, true), share: parts.chapter3 / total, tone: 'green' }],
+      parts: [{ label: t('chapter.prologue'), time: time(parts.prologue, true), share: parts.prologue / total, tone: 'bone' }, { label: t('chapter.oneNumber'), time: time(parts.chapter1, true), share: parts.chapter1 / total, tone: 'brass' }, { label: t('chapter.twoNumber'), time: time(parts.chapter2, true), share: parts.chapter2 / total, tone: 'signal' }, { label: t('chapter.threeNumber'), time: time(parts.chapter3, true), share: parts.chapter3 / total, tone: 'green' }, { label: t('chapter.fourNumber'), time: time(parts.chapter4, true), share: parts.chapter4 / total, tone: 'brass' }],
     });
   }
 

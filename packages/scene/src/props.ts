@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ObstacleKind } from './index.ts';
 import { rng, type Builder, type V3 } from './builder.ts';
 import type { MaterialName } from './palette.ts';
+import { tube } from './ruin.ts';
 
 const rad = THREE.MathUtils.degToRad;
 
@@ -81,8 +82,26 @@ export function laptop(b: Builder, x: number, y: number, yaw: number) {
 export function headphones(b: Builder, x: number, y: number, yaw: number) {
   b.item('headphones', () => {
     b.in([x, y, 0.75], yaw, () => {
-      b.add('plastic', new THREE.TorusGeometry(0.075, 0.007, 8, 24, Math.PI), [0, 0.02, 0.036]);
-      for (const s of [-1, 1]) b.cyl('fabric', [s * 0.075, 0.01, 0.036], 0.034, 0.03, { segs: 20, rot: [0, Math.PI / 2, 0] });
+      // A sprung band with a padded inside, two steel sliders, and cups with a rolled cushion.
+      const band = (m: MaterialName, radius: number, thick: number, width: number, reach: number) => {
+        const pos: number[] = [], uv: number[] = [], idx: number[] = [], n = b.segs(28, 10), k = 8;
+        for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) {
+          const a = Math.PI / 2 + (i / n - 0.5) * reach, t = (j / k) * 2 * Math.PI, d = radius + Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** 0.6 * thick;
+          pos.push(Math.cos(a) * d, 0.014 + Math.sin(a) * d * 1.12, 0.038 + Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** 0.5 * width);
+          uv.push((i / n) * radius * reach, (j / k) * width * 4);
+          if (i && j) { const q = i * (k + 1) + j; idx.push(q - k - 2, q - 1, q, q - k - 2, q, q - k - 1); }
+        }
+        b.mesh(m, pos, uv, idx);
+      };
+      band('plastic', 0.0815, 0.002, 0.014, Math.PI * 0.94);
+      band('fabric', 0.0765, 0.004, 0.012, Math.PI * 0.6);
+      for (const s of [-1, 1]) {
+        b.box('alu', [s * 0.0815, 0.018, 0.038], [0.0022, 0.05, 0.009], { bevel: 0.0006 });
+        const turn: V3 = [0, (s * Math.PI) / 2, 0];
+        b.lathe('plastic', [s * 0.071, 0.004, 0.038], [[0.036, 0], [0.0375, 0.003], [0.0365, 0.009], [0.031, 0.0145], [0.021, 0.0165], [0.0195, 0.0155], [0.0185, 0.0165], [0, 0.017]], 32, turn);
+        b.lathe('fabric', [s * 0.071, 0.004, 0.038], [[0.0165, -0.002], [0.0175, -0.0125], [0.0225, -0.0165], [0.0295, -0.0155], [0.0345, -0.0095], [0.0355, 0]], 32, turn);
+        b.cyl('fabric', [s * 0.069, 0.004, 0.038], 0.018, 0.002, { segs: 20, rot: turn });
+      }
     });
   });
 }
@@ -117,15 +136,23 @@ export function plant(b: Builder, x: number, y: number, z = 0, { h = 0.9, s = 1,
 }
 
 /** Leaf cards around crown centres; normals point away from the crown, which gives the soft shading of real foliage. */
-export function foliage(b: Builder, centre: V3, radius: V3, cards: number, size: number, tone: V3[], seed: number) {
+export function foliage(b: Builder, centre: V3, radius: V3, cards: number, size: number, tone: V3[], seed: number, crown?: { centre: V3; radius: V3 }) {
   const r = rng(seed), pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], color: number[] = [];
   const v = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3(), n = new THREE.Vector3();
   for (let i = 0; i < cards; i++) {
     do v.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); while (v.lengthSq() > 1);
     v.setLength(v.length() ** 0.5);
     q.setFromEuler(new THREE.Euler(r() * 6.3, r() * 6.3, r() * 6.3));
-    const s = size * (0.6 + 0.7 * r()), c = tone[Math.floor(r() * tone.length)], shade = (0.55 + 0.45 * v.length()) * (0.8 + 0.4 * r()), base = pos.length / 3;
+    const s = size * (0.6 + 0.7 * r()), c = tone[Math.floor(r() * tone.length)], base = pos.length / 3;
+    // Leaves deep inside a tree get little light; its outline as a whole, not every tuft alone, shapes the shading.
+    let depth = v.length();
     n.set(v.x, v.y, v.z + 0.25).normalize();
+    if (crown) {
+      const out = p.set(...centre).add(new THREE.Vector3(v.x * radius[0], v.y * radius[1], v.z * radius[2])).sub(new THREE.Vector3(...crown.centre)).divide(new THREE.Vector3(...crown.radius));
+      depth = Math.min(1, out.length() * 0.75 + depth * 0.25);
+      n.multiplyScalar(0.6).add(out).normalize();
+    }
+    const shade = (crown ? 0.3 + 0.7 * depth ** 1.6 : 0.55 + 0.45 * depth) * (0.8 + 0.4 * r());
     const [tu, tv] = [Math.floor(r() * 2) / 2, Math.floor(r() * 2) / 2];
     for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       p.set((x * s) / 2, (y * s) / 2, 0).applyQuaternion(q);
@@ -145,14 +172,23 @@ export const SHRUB: V3[] = [[0.06, 0.12, 0.04], [0.1, 0.16, 0.05], [0.14, 0.2, 0
 
 export function tree(b: Builder, x: number, y: number, h: number, crown: number, { z = 0, cards = 1600, size = 0.5, seed = 1, crowns = 8, tone = GREEN, trunk = 0.5 } = {}) {
   const r = rng(seed), u = (a: number, c: number) => a + (c - a) * r();
-  const th = h * u(trunk - 0.05, trunk + 0.05), lean: V3 = [u(-0.05, 0.05), u(-0.05, 0.05), 0];
-  b.cyl('bark', [x, y, z + th / 2], 0.013 * h + 0.08, th, { r2: 0.007 * h + 0.05, segs: 10, rot: lean });
+  const th = h * u(trunk - 0.05, trunk + 0.05), r0 = 0.013 * h + 0.08, bend: V3 = [u(-0.03, 0.03) * h, u(-0.03, 0.03) * h, 0];
+  // The stem flares into its roots, sways a little on the way up and ends inside the crown.
+  const stem = (t: number): V3 => [x + bend[0] * Math.sin(t * 2.6), y + bend[1] * Math.sin(t * 2.1), z + (th + crown * 0.7) * t];
+  tube(b, 'bark', Array.from({ length: 9 }, (_, i) => stem(i / 8)), r0, b.segs(12, 5), (t) => (1 - 0.82 * t) * (1 + 0.55 * Math.exp(-t * 26)));
+  const centre: V3 = [x, y, z + th + crown * 0.62], radius: V3 = [crown * 1.05, crown * 1.05, crown * 0.95], tuft = Math.ceil(cards / crowns / 3);
   for (let k = 0; k < crowns; k++) {
-    const a = (k / crowns) * 2 * Math.PI + u(-0.4, 0.4), d = u(0.1, 0.65) * crown, cz = z + th + crown * u(0.2, 1.05), cr = crown * u(0.35, 0.6);
-    const from = new THREE.Vector3(x, y, z + th * 0.85), to = new THREE.Vector3(x + Math.cos(a) * d, y + Math.sin(a) * d, cz), dir = to.clone().sub(from);
-    const g = new THREE.CylinderGeometry(0.015, 0.05, dir.length(), b.segs(6, 3)).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize()));
-    b.add('bark', g, from.add(to).multiplyScalar(0.5).toArray());
-    foliage(b, to.toArray(), [cr * u(0.9, 1.2), cr * u(0.9, 1.2), cr * u(0.55, 0.8)], Math.ceil(cards / crowns), size, tone, seed * 10 + k);
+    // Limbs leave the stem one above the other, a golden angle apart, and curve upwards into three tufts.
+    const f = (k + 0.5) / crowns, a = k * 2.4 + u(-0.3, 0.3), rise = f * 1.7 - 0.72 + u(-0.12, 0.12), flat = Math.sqrt(Math.max(0.05, 1 - rise * rise)) * u(0.5, 0.74);
+    const from = stem((th * (0.78 + 0.22 * f) + crown * 0.55 * f * f) / (th + crown * 0.7)), to: V3 = [centre[0] + Math.cos(a) * flat * radius[0], centre[1] + Math.sin(a) * flat * radius[1], centre[2] + rise * 0.72 * radius[2]];
+    const elbow: V3 = [from[0] + (to[0] - from[0]) * 0.55, from[1] + (to[1] - from[1]) * 0.55, from[2] + (to[2] - from[2]) * 0.34];
+    tube(b, 'bark', [from, elbow, to], r0 * (0.42 - 0.16 * f), b.segs(7, 3), (t) => 1 - 0.78 * t);
+    for (let j = 0; j < 3; j++) {
+      const q = a + (j - 1) * u(0.5, 0.9), away = j === 1 ? 0.24 : 0.3, cr = crown * u(0.27, 0.4);
+      const at: V3 = [to[0] + Math.cos(q) * crown * away, to[1] + Math.sin(q) * crown * away, to[2] + crown * (j === 1 ? 0.12 : u(-0.2, 0.08))];
+      tube(b, 'bark', [to, at], r0 * 0.09, 3, (t) => 1 - 0.7 * t);
+      foliage(b, at, [cr * u(0.95, 1.25), cr * u(0.95, 1.25), cr * u(0.6, 0.85)], tuft, size, tone, seed * 40 + k * 3 + j, { centre, radius });
+    }
   }
 }
 
