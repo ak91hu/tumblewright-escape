@@ -839,7 +839,7 @@ export class Director {
   }
   #photo(camera: THREE.PerspectiveCamera, id: string) {
     const water = this.world.water!, p = (POSES as Record<string, Pose>)[id];
-    if (id === 'camP3') { this.prologue.burst = 1.15; this.world.surge!.update(1.15); water.level = 0.82; water.update(1.15, v3([0, -13.8, 0]), 0.3, 1); this.world.stages.get('stairs')!.doors.fire.set(true, true); this.world.stages.get('stairs')!.doors.fire.group.rotation.y = 1.08; return; }
+    if (id === 'camP3') { this.prologue.burst = 1.15; water.level = 0.82; water.update(1.15, v3([0, -13.8, 0]), 0.3, 1); this.world.surge!.update(1.15, water.edge); this.world.stages.get('stairs')!.doors.fire.set(true, true); this.world.stages.get('stairs')!.doors.fire.group.rotation.y = 1.08; return; }
     this.world.stages.get('stairs')!.doors.fire.set(false, true);
     water.level = WATER_LEVEL.high;
     water.update(4, v3([p.at[0] + 0.2, p.at[1] + 0.55, 0]), 0.9, 0);

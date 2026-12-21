@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, attribute, cameraPosition, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflector, sin, smoothstep, texture, time, transformNormalToView, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cameraPosition, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, transformNormalToView, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { BURST, CARGO, DEBRIS, FIRE_DOOR, FLOOD, buildDebris, rng, toWorld, WATER_Z, WELL, type Float, type V3 } from '@tumblewright/scene';
 import { lit, noise, ripples, rooms, skies, type Room } from './materials';
 import { PLACES } from './materials';
@@ -18,9 +18,9 @@ function waveSet(seed: number, amp: number, count = 7) {
 const WAVES = waveSet(4, 1);
 
 /** Body of silty water: dark olive below, a mirror on top, pale foam where it churns. */
-function silt(m: N, foam: N, body: V3 = [0.03, 0.032, 0.02]) {
-  const lace: N = noise(positionWorld.xz.mul(0.33)).g.mul(0.45).add(noise(positionWorld.xz.mul(1.35)).g.mul(0.55)), f: N = smoothstep(0.02, 0.4, foam.mul(1.35).sub(lace.mul(1.3))).mul(0.75).toVar();
-  m.colorNode = mix(vec3(...body), vec3(0.42, 0.42, 0.37), f);
+function silt(m: N, foam: N, body: V3 = [0.03, 0.032, 0.02], white: V3 = [0.42, 0.42, 0.37], lace: N = noise(positionWorld.xz.mul(0.33)).g.mul(0.45).add(noise(positionWorld.xz.mul(1.35)).g.mul(0.55))) {
+  const f: N = smoothstep(0.02, 0.4, foam.mul(1.35).sub(lace.mul(1.3))).mul(0.75).toVar();
+  m.colorNode = mix(vec3(...body), vec3(...white), f);
   m.roughnessNode = mix(0.045, 0.55, f);
   m.metalness = 0;
   return f;
@@ -34,6 +34,8 @@ export class StairWater {
   group = new THREE.Group();
   level = WATER_Z;
   #level = uniform(WATER_Z);
+  /** Height of the water in the open door: a third of it is lost on the way, as over any weir. */
+  get edge() { return this.level - (Math.max(0, this.level) / 3) * this.#pull.value; }
   #swimmer = uniform(new THREE.Vector3(0, 0, 0));
   #effort = uniform(0);
   #pull = uniform(0);
@@ -65,8 +67,9 @@ export class StairWater {
       const dx: N = q.x.sub(FIRE_DOOR.x).div(1.6), dy: N = max(0, float(WELL.y1).sub(q.y)), pull: N = exp(dx.mul(dx).negate()).mul(exp(dy.div(-0.9))).mul(this.#pull).toVar();
       h.mulAssign(this.#calm);
       g.mulAssign(this.#calm);
-      h.subAssign(pull.mul(0.4));
-      g.addAssign(vec2(dx.mul(pull).mul(0.5), pull.mul(-0.44)));
+      const drop: N = pull.mul(max(0, this.#level).div(3)).toVar();
+      h.subAssign(drop);
+      g.addAssign(vec2(dx.mul(drop).mul(1.25), drop.mul(-1.11)));
       return vec3(h, g);
     });
     const s: N = surface(p);
@@ -188,6 +191,7 @@ export class Surge {
   #tracks: Track[];
   #t = uniform(0);
   #sink = uniform(0);
+  #edge = uniform(0);
   constructor(animation: THREE.Texture, tracks: Track[]) {
     this.#tracks = tracks;
     const { columns, rows, points: [w, h], size, seconds, height, slope } = BURST, last = columns * rows - 1, x0 = FIRE_DOOR.x, y0 = FIRE_DOOR.y - 0.2;
@@ -201,15 +205,18 @@ export class Surge {
       return vec4(v.x.mul(height[1] - height[0]).add(height[0]), v.yz.sub(0.5).mul(2 * slope), v.w);
     };
     const dry = this.#sink.oneMinus();
-    m.positionNode = vec3(positionGeometry.x, body(p).x.mul(dry).sub(0.006), positionGeometry.z);
-    const at: N = varying(p), c: N = body(at).toVar(), away: N = length(at).add(0.2), along: N = at.div(away);
+    // In the door the flood continues the water of the stairwell, a finger lower, so that no gap opens between the two.
+    const depth = (q: N, d: N): N => mix(max(0, this.#edge.sub(0.015)), d.mul(dry), smoothstep(0, 0.35, q.y));
+    m.positionNode = vec3(positionGeometry.x, depth(p, body(p).x).sub(0.006), positionGeometry.z);
+    const at: N = varying(p), c: N = body(at).toVar(), deep: N = depth(at, c.x).toVar(), away: N = length(at).add(0.2), along: N = at.div(away);
     // Ripples run with the water, away from the door. Two layers take turns, so that they never stretch.
-    const layer = (phase: number): N => { const k: N = fract(this.#t.mul(0.9).add(phase)); return vec3(noise(at.sub(along.mul(k.mul(2.2))).mul(0.55).add(phase)).rg.sub(0.5), abs(k.sub(0.5)).mul(2).oneMinus()); };
-    const one: N = layer(0).toVar(), two: N = layer(0.5).toVar(), chop: N = one.xy.mul(one.z).add(two.xy.mul(two.z)).mul(smoothstep(0, 0.12, c.x).mul(0.95)).toVar();
+    const layer = (phase: number): N => { const k: N = fract(this.#t.mul(0.9).add(phase)); const q: N = at.sub(along.mul(k.mul(2.2))).toVar(), streak: N = noise(q.mul(1.9).add(phase)).g.mul(0.5).add(noise(q.mul(4.3).add(phase)).g.mul(0.5)); return vec4(noise(q.mul(0.55).add(phase)).rg.sub(0.5), streak, abs(k.sub(0.5)).mul(2).oneMinus()); };
+    const one: N = layer(0).toVar(), two: N = layer(0.5).toVar(), chop: N = one.xy.mul(one.w).add(two.xy.mul(two.w)).mul(smoothstep(0, 0.12, c.x).mul(0.95)).toVar();
     m.normalNode = transformNormalToView(normalize(vec3(c.y.add(chop.x).negate(), 1, c.z.add(chop.y))));
-    silt(m, c.w.mul(0.5).add(smoothstep(0.16, 0.42, abs(chop.x).add(abs(chop.y))).mul(0.22)).add(smoothstep(0.035, 0.012, c.x).mul(0.25)).mul(dry.mul(0.6).add(0.4)), [0.06, 0.052, 0.03]);
-    // The last film of water disappears into the carpet.
-    m.opacityNode = smoothstep(0.004, 0.02, c.x.mul(dry)).mul(0.97);
+    const froth: N = silt(m, c.w.mul(0.5).add(smoothstep(0.16, 0.42, abs(chop.x).add(abs(chop.y))).mul(0.12)).add(smoothstep(0.035, 0.012, c.x).mul(0.2)).mul(dry.mul(0.6).add(0.4)), [0.055, 0.046, 0.027], [0.24, 0.225, 0.185], one.z.mul(one.w).add(two.z.mul(two.w)));
+    // Silty water hides the floor from a hand's breadth on; the last film disappears into the carpet. The wall beside the door stays dry.
+    const opening: N = max(step(0.2, at.y), step(abs(at.x), FIRE_DOOR.w / 2));
+    m.opacityNode = smoothstep(0.003, 0.014, deep).mul(max(exp(deep.mul(-38)).oneMinus(), froth)).mul(opening);
     this.mesh = new THREE.Mesh(geometry, lit(m, rooms.office));
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;
@@ -250,8 +257,9 @@ export class Surge {
 
     for (const [i, c] of CARGO.entries()) this.cargo.add(part((b) => buildDebris(b, c.kind), PLACES.office, i + 60));
   }
-  /** `t` seconds since the door burst; the water sinks into the carpet between 5 and 9 s. Returns whether things still move. */
-  update(t: number) {
+  /** `t` seconds since the door burst, `edge` the height of the water in the door; the water sinks into the carpet between 5 and 9 s. Returns whether things still move. */
+  update(t: number, edge = 0) {
+    this.#edge.value = edge;
     this.mesh.visible = t > 0 && t < 9;
     this.spray.visible = this.mist.visible = t > 0 && t < 4.6;
     this.#t.value = Math.min(t, BURST.seconds);

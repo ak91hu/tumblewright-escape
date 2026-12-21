@@ -213,9 +213,9 @@ export class Prologue {
   }
   /** Surge, soaked carpet and the falling water; continues after the cutscene. */
   #flow(b: number) {
-    this.world.surge!.update(b);
     flood.reach.value = smooth(b, 0.6, 5.2);
     this.world.water!.level = lerp(WATER_LEVEL.high, WATER_LEVEL.low, smooth(b, 0.5, 11));
+    this.world.surge!.update(b, this.world.water!.edge);
   }
   /** Lets the last water run off while the player already walks. */
   settle(dt: number) {
