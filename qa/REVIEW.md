@@ -52,3 +52,15 @@ Súlyosság: **A** blokkoló · **B** látható · **C** apróság.
 | 31 | B | 07 utca | telített vörös fal a tűz fényében | javítva |
 | 32 | C | 01 iroda | Lite-on recés fénycsík az asztallapon az árnyék szélén | nyitott |
 | 33 | C | 07 utca | a fák koronája ritkább és sötétebb, mint a referencián | nyitott |
+
+## 5. kör – új szoba, új lomb (a futtatón készült képekkel, High, WebGL2)
+| # | Súly | Hely | Hiba | Állapot |
+|---|---|---|---|---|
+| 34 | A | 3. szoba, konzol | a kiadott sor után a beágyazott lap magához vette a billentyűzetet, a játékos nem tudott továbbmenni | javítva, a végigjátszás őrzi |
+| 35 | A | P3 | rés a lépcsőház vize és a betörő hullám között; a hullám foltos ponyvának látszott | javítva: közös vízszint az ajtóban, sodródó hab, áttetsző sekély víz |
+| 36 | B | 3. és 4. szoba lapja | nem vette figyelembe a csökkentett mozgás beállítását | javítva |
+| 37 | B | iroda, tárgyaló | a lomb nagy, élénksárga lapokból állt | javítva: szellős, elágazó hajtások, kisebb kártyák, mélyebb színek |
+| 38 | B | minden ablak | a távoli házak kékek és túl élesek | javítva: délutáni pára, csak a kinti anyagokon |
+| 39 | B | 3. szoba, tárgyaló | szaggatott napfénycsík a falak tetején | javítva: láthatatlan, csak árnyékot vető tető |
+| 40 | B | 3. szoba | a sárga padlójelek pereme szaggatott fekete vonal | javítva: sík jelek |
+| 41 | B | P2, P3 | az úszó palackok nyitott csövek | javítva: talp, bordák, nyak |
