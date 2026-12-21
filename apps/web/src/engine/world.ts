@@ -203,7 +203,7 @@ export class World {
     shadow.bias = outside ? -0.0004 : -0.00012;
     shadow.normalBias = outside ? 0.04 : 0.014;
     // The coarse map of Lite shows its texels along slanted edges of light; a wider filter hides them.
-    shadow.radius = size < 4096 ? 2.8 : 1.6;
+    shadow.radius = size < 4096 ? 2.8 : 2.2;
   }
 
   /** Compiles what a stage inside the building needs while it is still out of sight. */

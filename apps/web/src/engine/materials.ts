@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import {
-  abs, atan, cameraPosition, clearcoatRoughness, dot, float, floor, Fn, fract, length, materialColor, materialRoughness, max, min, mix, normalize, normalViewGeometry, normalWorld, normalMap, normalWorldGeometry,
+  abs, atan, cameraPosition, clearcoatRoughness, dot, exp, float, floor, Fn, fract, length, materialColor, materialRoughness, max, min, mix, normalize, normalViewGeometry, normalWorld, normalMap, normalWorldGeometry, output,
   pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
 import { OFFICE_SUN, SOAKED, STAGES, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
@@ -210,11 +210,18 @@ export function material(name: MaterialName, place: Place, mapped = false): THRE
   return m;
 }
 
+/** An autumn afternoon outside the windows: far things fade towards the sky over the horizon. */
+function haze(m: N) {
+  const far: N = length(cameraPosition.sub(positionWorld)).mul(0.011), o: N = output;
+  m.outputNode = vec4(mix(o.rgb, vec3(1.35, 1.38, 1.4), exp(far.mul(far).negate()).oneMinus()), o.a);
+}
+
 function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped: boolean): THREE.NodeMaterial {
   if (name === 'leaves') return foliage(sky);
   const soaked = id === 'office' && name === 'carpet', physical = Boolean(s.coat || s.rain || soaked);
   const m: N = physical ? new THREE.MeshPhysicalNodeMaterial() : new THREE.MeshStandardNodeMaterial();
   m.name = name;
+  if (s.outdoor && sky === skies.day) haze(m);
   m.roughness = s.rough;
   m.metalness = s.metal ?? 0;
   m.color.setRGB(...s.c, THREE.LinearSRGBColorSpace);
@@ -299,16 +306,19 @@ const tint = (): N => { const c: N = (vertexColor() as N).rgb; return c.mul(c); 
 function foliage(sky: Room): THREE.NodeMaterial {
   const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTextures[0], alphaTest: 0.42, side: THREE.DoubleSide }), day = sky === skies.day;
   m.name = 'leaves';
-  const albedo: N = (materialColor as N).rgb.mul(tint()).mul(day ? vec3(0.62, 0.74, 0.6) : vec3(0.78, 0.86, 0.72)).toVar();
+  // The picture is taken under an even sky; a deeper shade between the leaves keeps a spray from looking like one flat leaf.
+  const shade: N = pow((materialColor as N).rgb, vec3(1.8)).mul(1.3), full: N = shade.mul(tint()).mul(day ? vec3(0.66, 0.74, 0.62) : vec3(0.78, 0.86, 0.72));
+  const albedo: N = mix(full, vec3(dot(full, vec3(0.3, 0.6, 0.1))), day ? 0.22 : 0).toVar();
   m.colorNode = vec4(albedo, (materialColor as N).a);
   // Both sides of a card take the normal of the crown, or every second leaf would face away from the light; the picture only ruffles it.
   const ruffle: N = texture(leafTextures[1]).xy.mul(2).sub(1).mul(0.55);
   m.normalNode = normalize((normalViewGeometry as N).add(vec3(ruffle, 0)));
   if (day) {
+    haze(m);
     // Seen against the sun, leaves glow: light comes through them, greener and warmer than what they reflect.
     const { dir, color, energy } = OFFICE_SUN, travel = vec3(...new THREE.Vector3(...toWorld(dir)).normalize().toArray()), through: N = dot(normalWorld, travel).mul(0.6).add(0.4).clamp(0, 1);
     const against: N = pow(dot(normalize(cameraPosition.sub(positionWorld)), travel).clamp(0, 1), 5).mul(1.4).add(0.7);
-    m.emissiveNode = albedo.mul(vec3(1.2, 1.28, 0.4)).mul(vec3(...color.map((c) => (c * energy * 0.42) / Math.PI) as RGB)).mul(through).mul(against);
+    m.emissiveNode = albedo.mul(vec3(1.2, 1.28, 0.4)).mul(vec3(...color.map((c) => (c * energy * 0.36) / Math.PI) as RGB)).mul(through).mul(against);
   }
   return lit(m, sky, undefined, 1, true);
 }

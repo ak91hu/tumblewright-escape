@@ -49,9 +49,9 @@ function shell(b: Builder) {
   b.wall('glass', [X1, cy, H / 2], [d, H], -Math.PI / 2);
   b.solid([X1 + 0.05, cy, H / 2], [0.3, d, H]);
   // The marked way along the windows, and the hatched floor around the machine.
-  for (const x of [5.62, 6.98]) b.box('guardYellow', [x, cy, 0.0008], [0.06, d - 0.3, 0.0016], { bevel: 0 });
-  b.box('guardYellow', [2.42, BELT.y - 0.72, 0.0008], [6.34, 0.06, 0.0016], { bevel: 0 });
-  for (let k = 0; k < 21; k++) b.box('guardYellow', [-0.6 + k * 0.3, BELT.y - 0.585, 0.0008], [0.055, 0.22, 0.0016], { bevel: 0, rot: [0, 0, -0.7] });
+  for (const x of [5.62, 6.98]) b.plane('guardYellow', [x, cy, 0.0016], [0.06, d - 0.3]);
+  b.plane('guardYellow', [2.42, BELT.y - 0.72, 0.0016], [6.34, 0.06]);
+  for (let k = 0; k < 21; k++) b.in([-0.6 + k * 0.3, BELT.y - 0.585, 0.0016], -0.7, () => b.plane('guardYellow', [0, 0, 0], [0.055, 0.22]));
 }
 
 /** Skin of a wall with the opening of a door, and the frame around it. */
