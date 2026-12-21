@@ -6,13 +6,49 @@ import { tube } from './ruin.ts';
 
 const rad = THREE.MathUtils.degToRad;
 
+/** Upholstery: a pad with a rounded outline and swelling faces. `bend` lifts it, -1 to 1 along both sides. */
+function cushion(b: Builder, m: MaterialName, at: V3, [w, d, t]: V3, bend: (x: number, y: number) => number, rot: V3 = [0, 0, 0]) {
+  const n = [8, 4, 2][b.detail], row = n + 1, pos: number[] = [], uv: number[] = [], idx: number[] = [], rim = (i: number, j: number) => i === 0 || j === 0 || i === n || j === n;
+  for (const side of [1, -1]) for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+    const u = Math.sin((i / n - 0.5) * Math.PI), v = Math.sin((j / n - 0.5) * Math.PI), r = Math.max(Math.abs(u), Math.abs(v)), k = r ? r / (Math.abs(u) ** 5 + Math.abs(v) ** 5) ** 0.2 : 1, x = u * k, y = v * k;
+    pos.push((x * w) / 2, (y * d) / 2, (side * t * (1 - r ** 6) ** 0.45) / 2 + bend(x, y));
+    uv.push((x * w) / 2 + at[0] + at[1], (y * d) / 2);
+  }
+  // Both faces share the vertices of the rim, so the light runs around it.
+  const id = (side: number, i: number, j: number) => (side && !rim(i, j) ? row * row : 0) + j * row + i;
+  for (const side of [0, 1]) for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const [p, q, r, s] = [id(side, i, j), id(side, i + 1, j), id(side, i + 1, j + 1), id(side, i, j + 1)];
+    if (side) idx.push(p, r, q, p, s, r); else idx.push(p, q, r, p, r, s);
+  }
+  b.mesh(m, pos, uv, idx, at, rot);
+}
+
+/** A closed carton that has been on the road: two flaps that rise a little at the seam, tape over it, and the sign for this side up. */
+export function carton(b: Builder, at: V3, [w, d, h]: V3, yaw = 0, card: MaterialName = 'cardboard', tape: MaterialName = 'boxTape') {
+  b.in(at, yaw, () => {
+    b.box(card, [0, 0, (h - 0.006) / 2], [w, d, h - 0.006], { bevel: 0.004 });
+    for (const s of [-1, 1]) b.box(card, [0, s * (d / 4 + 0.0005), h - 0.003], [w * 0.985, d / 2 - 0.004, 0.004], { bevel: 0.001, rot: [s * -0.006, 0, 0] });
+    b.box(tape, [0, 0, h + 0.0002], [w * 0.99, 0.05, 0.0014], { bevel: 0 });
+    for (const s of [-1, 1]) b.box(tape, [s * (w / 2 - 0.0006), 0, h - 0.045], [0.0024, 0.05, 0.088], { bevel: 0 });
+    for (const k of [0, 1]) {
+      const x = -w * 0.34 + k * 0.034, y = -d / 2 - 0.001, z = h * 0.72;
+      b.mesh('anthracite', [x - 0.012, y, z, x + 0.012, y, z, x, y, z + 0.018, x - 0.0035, y, z - 0.024, x + 0.0035, y, z - 0.024, x + 0.0035, y, z, x - 0.0035, y, z], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1], [0, 1, 2, 3, 4, 5, 3, 5, 6]);
+    }
+  });
+}
+
 /** Five-legged office chair; `yaw` 0 faces +y. */
 export function chair(b: Builder, x: number, y: number, yaw: number, { fabric = 'fabric' as MaterialName, arms = true, scale = 1, solid = true } = {}) {
   b.item('chair', () => {
     b.in([x, y, 0], yaw, () => {
-      b.box(fabric, [0, 0, 0.48], [0.48, 0.46, 0.07], { bevel: 0.025 });
-      b.box(fabric, [0, -0.25, 0.86], [0.46, 0.05, 0.56], { bevel: 0.022, rot: [rad(-8), 0, 0] });
-      b.box('anthracite', [0, -0.235, 0.56], [0.05, 0.03, 0.24], { rot: [rad(-8), 0, 0] });
+      // The seat falls off at the front edge; the back holds the loins and closes in around the sides.
+      const seat = (x: number, y: number) => 0.014 * x * x - 0.03 * Math.max(0, y - 0.45) ** 2 / 0.3, back = (x: number, y: number) => 0.05 * x * x + 0.022 * Math.exp(-(((y - 0.35) / 0.4) ** 2)) - 0.03 * Math.max(0, -y - 0.3) ** 2;
+      cushion(b, fabric, [0, 0, 0.482], [0.49, 0.47, 0.075], seat);
+      b.box('plastic', [0, -0.01, 0.436], [0.4, 0.38, 0.024], { bevel: 0.01 });
+      cushion(b, fabric, [0, -0.262, 0.87], [0.46, 0.57, 0.055], back, [rad(-82), 0, 0]);
+      cushion(b, 'plastic', [0, -0.29, 0.866], [0.44, 0.545, 0.03], back, [rad(-82), 0, 0]);
+      b.box('anthracite', [0, -0.29, 0.6], [0.075, 0.018, 0.34], { bevel: 0.006, rot: [rad(8), 0, 0] });
+      b.box('anthracite', [0, -0.15, 0.43], [0.075, 0.25, 0.02], { bevel: 0.006 });
       if (arms) for (const s of [-1, 1]) {
         b.box('anthracite', [s * 0.26, -0.02, 0.59], [0.03, 0.04, 0.2]);
         b.box('plastic', [s * 0.26, 0.02, 0.7], [0.06, 0.24, 0.025], { bevel: 0.008 });
@@ -22,8 +58,8 @@ export function chair(b: Builder, x: number, y: number, yaw: number, { fabric = 
       b.cyl('anthracite', [0, 0, 0.1], 0.04, 0.08, { segs: 16 });
       for (let k = 0; k < 5; k++) {
         const a = (k * 2 * Math.PI) / 5 + 0.3;
-        b.box('anthracite', [0.15 * Math.cos(a), 0.15 * Math.sin(a), 0.08], [0.3, 0.04, 0.03], { rot: [0, 0, a] });
-        b.cyl('plastic', [0.28 * Math.cos(a), 0.28 * Math.sin(a), 0.032], 0.03, 0.045, { segs: 14, rot: [Math.PI / 2, 0, a] });
+        b.box('anthracite', [0.15 * Math.cos(a), 0.15 * Math.sin(a), 0.082], [0.29, 0.036, 0.026], { bevel: 0.008, rot: [0, 0.09, a] });
+        b.cyl('plastic', [0.28 * Math.cos(a), 0.28 * Math.sin(a), 0.029], 0.028, 0.045, { segs: 14, rot: [Math.PI / 2, 0, a] });
       }
       if (solid) b.solid([0, -0.05, 0.5], [0.5, 0.5, 1]);
     }, scale);
@@ -196,13 +232,9 @@ export function tree(b: Builder, x: number, y: number, h: number, crown: number,
 
 /** Obstacles keep their footprint inside a 0.5 m cell, so the robot in the next cell never touches them. */
 export function obstacle(b: Builder, kind: ObstacleKind) {
-  const carton = (w: number, h: number, z = 0, yaw = 0) => {
-    b.box('cardboard', [0, 0, z + h / 2], [w, w * 0.94, h], { bevel: 0.006, rot: [0, 0, yaw] });
-    b.box('boxTape', [0, 0, z + h + 0.0006], [0.05, w * 0.93, 0.0016], { bevel: 0, rot: [0, 0, yaw] });
-  };
   switch (kind) {
-    case 'carton': return carton(b.uniform(0.36, 0.42), b.uniform(0.32, 0.46), 0, b.uniform(-0.05, 0.05));
-    case 'stack': carton(0.41, 0.4); return carton(0.29, 0.25, 0.402, 0.3);
+    case 'carton': { const w = b.uniform(0.36, 0.42); return carton(b, [0, 0, 0], [w, w * 0.94, b.uniform(0.32, 0.46)], b.uniform(-0.05, 0.05)); }
+    case 'stack': carton(b, [0, 0, 0], [0.41, 0.385, 0.4]); return carton(b, [0, 0, 0.402], [0.29, 0.27, 0.25], 0.3);
     case 'chair': return chair(b, 0, 0.03, b.uniform(0, 6.28), { fabric: 'fabricBlue', arms: false, scale: 0.86, solid: false });
     case 'plant': return plant(b, 0, 0, 0, { h: 0.95, solid: false });
     case 'bin': b.lathe('binMetal', [0, 0, 0], [[0, 0.004], [0.12, 0], [0.14, 0.34], [0.137, 0.34], [0.118, 0.012], [0, 0.012]]); return;

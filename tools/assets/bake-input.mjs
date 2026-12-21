@@ -4,7 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { Quaternion, Vector3 } from 'three';
 import { Builder, buildingKey, PROBES, skyRadiance, STAGES, surface } from '../../packages/scene/src/index.ts';
-import { LIGHTMAPS, addLightmap } from './lightmap.mjs';
+import { FINE, LIGHTMAPS, addLightmap } from './lightmap.mjs';
 
 const [stage, folder] = process.argv.slice(2), { build, outside, around, sun } = stage === 'key' ? { build: buildingKey } : STAGES[stage], out = `${folder}/`;
 mkdirSync(out, { recursive: true });
@@ -52,5 +52,5 @@ const signs = b.labels.filter((l) => GLOW[l.id]).map(({ id, position: [x, y, z],
   return { id, at: [x, -z, y], u: axis([size[0] / 2, 0, 0]), v: axis([0, size[1] / 2, 0]), normal: axis([0, 0, 1]), glow: GLOW[id] };
 });
 writeFileSync(`${out}signs.json`, JSON.stringify(signs, null, 1));
-writeFileSync(`${out}scene.json`, JSON.stringify({ stage, size: LIGHTMAPS[stage]?.size, sun: sun ?? null, sky: [W, H], probe: PROBES[stage], meshes }, null, 1));
+writeFileSync(`${out}scene.json`, JSON.stringify({ stage, size: LIGHTMAPS[stage]?.size.map((v) => v * (FINE.includes(stage) ? 2 : 1)), fine: FINE.includes(stage) ? 2 : 1, sun: sun ?? null, sky: [W, H], probe: PROBES[stage], meshes }, null, 1));
 console.log(`${stage}: ${meshes.length} materials, ${meshes.reduce((n, m) => n + m.triangles, 0)} triangles`);

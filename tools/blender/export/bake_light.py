@@ -195,7 +195,7 @@ def bake(passes, samples):
     for o in scene.objects:
         o.select_set(o is lit)
     bpy.context.view_layer.objects.active = lit
-    bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, margin=3, margin_type="EXTEND", use_clear=True)
+    bpy.ops.object.bake(type="DIFFUSE", pass_filter=passes, margin=3 * S["fine"], margin_type="EXTEND", use_clear=True)
     out = np.empty(W * H * 4, np.float32)
     image.pixels.foreach_get(out)
     print(f"bake {sorted(passes)} {samples} spp: {time.time() - t:.0f} s", flush=True)

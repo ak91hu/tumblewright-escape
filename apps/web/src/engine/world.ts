@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
 import { buildDirectorChair, buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
-import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, useSmallPictures } from './ktx';
+import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineLightmap, useSmallPictures } from './ktx';
 import { loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
 import { loadModel, SMALL, type Detail } from './models';
 import { Papers } from './papers';
@@ -11,8 +11,11 @@ import { GRADES, PRESETS, type Grade, type Post } from './post';
 import { Sorter } from './sorter';
 import { dust, Storm } from './storm';
 import { StairWater, streetWater, Surge } from './water';
+import { qa } from '../qa';
 import { useSettings, type Quality } from '../settings';
 
+/** Places whose baked light also comes in twice the detail, see tools/assets/lightmap.mjs. */
+const FINE: StageName[] = [];
 type Region = 'office' | 'floor' | 'sorting' | 'suite' | 'street';
 export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail }
 
@@ -143,6 +146,11 @@ export class World {
       if (this.quality !== 'lite') root.add(this.storm.beacon);
     }
     for (const d of Object.values(loaded.doors)) root.add(d.group);
+    // The place can be played with the small picture of its light; the fine one follows when everything else is there.
+    if (this.quality !== 'lite' && this.page === 'game' && FINE.includes(name)) {
+      const fine = refineLightmap(name, room.lightmap!);
+      if (qa.on) await fine; else void fine.catch(() => {});
+    }
     root.visible = false;
     root.updateMatrixWorld(true);
     this.scene.add(root);
@@ -205,7 +213,7 @@ export class World {
     cam.updateProjectionMatrix();
     if (shadow.mapSize.x !== size) shadow.mapSize.set(size, size);
     shadow.bias = outside ? -0.0004 : -0.00012;
-    shadow.normalBias = outside ? 0.04 : 0.014;
+    shadow.normalBias = outside ? 0.04 : 0.02;
     // The coarse map of Lite shows its texels along slanted edges of light; a wider filter hides them.
     shadow.radius = size < 4096 ? 2.8 : 2.2;
   }

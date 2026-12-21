@@ -413,8 +413,9 @@ function meeting(b: Builder) {
   b.box('anthracite', at(skirting / 2, d - 0.006, 0.04), [skirting, 0.012, 0.08], { bevel: 0.002 });
   // Course: 10 x 7 cells of masking tape.
   const cs = COURSE.cell, ox = COURSE.x, oy = COURSE.y;
-  for (let i = 0; i <= 10; i++) b.box('tape', [ox + i * cs, oy + 3.5 * cs, 0.0015], [0.025, 7 * cs + 0.025, 0.003], { bevel: 0 });
-  for (let j = 0; j <= 7; j++) b.box('tape', [ox + 5 * cs, oy + j * cs, 0.0018], [10 * cs, 0.025, 0.0036], { bevel: 0 });
+  // The bake leaves the lines out: the floor under them would darken what lies next to them.
+  if (!b.baking) for (let i = 0; i <= 10; i++) b.box('tape', [ox + i * cs, oy + 3.5 * cs, 0.0015], [0.025, 7 * cs + 0.025, 0.003], { bevel: 0 });
+  if (!b.baking) for (let j = 0; j <= 7; j++) b.box('tape', [ox + 5 * cs, oy + j * cs, 0.0018], [10 * cs, 0.025, 0.0036], { bevel: 0 });
   const [gx, gy] = cellCentre(9, 6);
   for (const s of [-1, 1]) {
     b.box('tapeGoal', [gx, gy + s * 0.215, 0.0018], [0.45, 0.02, 0.0036], { bevel: 0 });

@@ -50,6 +50,14 @@ export function surfaceTextures(name: MaterialName): SurfaceTextures {
 /** The moving flood, see BURST. */
 export const loadBurst = () => Promise.all([load('burst.vat.ktx2'), fetch(bakedUrl('burst.tracks.json')).then((r) => r.json() as Promise<Track[]>)]);
 export const loadLightmap = (stage: StageName): Promise<THREE.Texture> => load(`${stage}.light.ktx2`);
+/** Puts the baked light with twice the detail in the place of the one that a stage starts with. */
+export async function refineLightmap(stage: StageName, t: THREE.Texture) {
+  const { source, mipmaps } = await load(`${stage}.fine.light.ktx2`);
+  // The renderer keeps the size of a picture until it is disposed of.
+  t.dispose();
+  Object.assign(t, { source, mipmaps });
+  t.needsUpdate = true;
+}
 /** The stage as seen from the middle of the room, for reflections. The small one is only for a page on which nothing moves. */
 export async function loadPanorama(stage: StageName, small: boolean): Promise<THREE.Texture> {
   const t = await load(`${small ? 'desk.' : ''}${stage}.pano.ktx2`);

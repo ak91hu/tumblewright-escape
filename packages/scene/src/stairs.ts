@@ -141,9 +141,7 @@ export function buildFireDoor(b: Builder) {
   leaf(W / 2, (vz1 + top) / 2, W, top - vz1);
   leaf(vx0 / 2, (vz0 + vz1) / 2, vx0, vz1 - vz0);
   leaf((vx1 + W) / 2, (vz0 + vz1) / 2, W - vx1, vz1 - vz0);
-  b.box('glass', [(vx0 + vx1) / 2, 0, (vz0 + vz1) / 2], [vx1 - vx0, 0.006, vz1 - vz0], { bevel: 0 });
-  for (let k = 0; k < 7; k++) b.box('stairSteel', [(vx0 + vx1) / 2, -0.004, vz0 + ((k + 0.5) * (vz1 - vz0)) / 7], [vx1 - vx0, 0.0014, 0.0014], { bevel: 0 });
-  for (let k = 0; k < 3; k++) b.box('stairSteel', [vx0 + ((k + 0.5) * (vx1 - vx0)) / 3, -0.004, (vz0 + vz1) / 2], [0.0014, 0.0014, vz1 - vz0], { bevel: 0 });
+  b.wall('wireGlass', [(vx0 + vx1) / 2, 0, (vz0 + vz1) / 2], [vx1 - vx0, vz1 - vz0]);
   for (const x of [0.1, W - 0.06]) b.box('stairSteel', [x, -0.058, 1], [0.07, 0.066, 0.09], { bevel: 0.006 });
   b.box('brushed', [W / 2, -0.0265, 0.16], [W - 0.06, 0.003, 0.28], { bevel: 0.001 });
   b.box('alu', [W - 0.1, 0.05, 1.05], [0.12, 0.02, 0.02]);

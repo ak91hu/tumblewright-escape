@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { type Builder, type V3 } from './builder.ts';
-import { keyboard, mug } from './props.ts';
+import { carton, keyboard, mug } from './props.ts';
 import type { MaterialName } from './palette.ts';
 
 /** Room 3, where a machine sorts the parcels. It lies between Meeting 2 and the office of the director. */
@@ -49,9 +49,9 @@ function shell(b: Builder) {
   b.wall('glass', [X1, cy, H / 2], [d, H], -Math.PI / 2);
   b.solid([X1 + 0.05, cy, H / 2], [0.3, d, H]);
   // The marked way along the windows, and the hatched floor around the machine.
-  for (const x of [5.62, 6.98]) b.plane('guardYellow', [x, cy, 0.0016], [0.06, d - 0.3]);
-  b.plane('guardYellow', [2.42, BELT.y - 0.72, 0.0016], [6.34, 0.06]);
-  for (let k = 0; k < 21; k++) b.in([-0.6 + k * 0.3, BELT.y - 0.585, 0.0016], -0.7, () => b.plane('guardYellow', [0, 0, 0], [0.055, 0.22]));
+  if (!b.baking) for (const x of [5.62, 6.98]) b.plane('guardYellow', [x, cy, 0.0016], [0.06, d - 0.3]);
+  if (!b.baking) b.plane('guardYellow', [2.42, BELT.y - 0.72, 0.0016], [6.34, 0.06]);
+  if (!b.baking) for (let k = 0; k < 21; k++) b.in([-0.6 + k * 0.3, BELT.y - 0.585, 0.0016], -0.7, () => b.plane('guardYellow', [0, 0, 0], [0.055, 0.22]));
 }
 
 /** Skin of a wall with the opening of a door, and the frame around it. */
@@ -67,12 +67,8 @@ function openWall(b: Builder, m: MaterialName, door: { x: number; w: number; h: 
 
 /** A closed parcel; the machine sees the same kinds. */
 function parcel(b: Builder, at: V3, [w, d, h]: V3, yaw: number, { card = 'cardboard' as MaterialName, tape = 'boxTape' as MaterialName } = {}) {
-  b.in(at, yaw, () => {
-    b.box(card, [0, 0, h / 2], [w, d, h], { bevel: 0.005 });
-    b.box(tape, [0, 0, h + 0.0005], [w * 0.998, 0.05, 0.0014], { bevel: 0 });
-    for (const s of [-1, 1]) b.box(tape, [s * (w / 2 + 0.0004), 0, h - 0.045], [0.0012, 0.05, 0.09], { bevel: 0 });
-    b.box('paper', [w * 0.2, -d / 2 - 0.0005, h * 0.55], [0.1, 0.0012, 0.07], { bevel: 0 });
-  });
+  carton(b, at, [w, d, h], yaw, card, tape);
+  b.in(at, yaw, () => b.box('paper', [w * 0.05, -d / 2 - 0.0002, h * 0.45], [0.1, 0.0018, 0.07], { bevel: 0 }));
 }
 
 function southWall(b: Builder) {

@@ -94,7 +94,7 @@ function swarm(count: number, seed: number, m: THREE.Material) {
 
 /** Dust that shows where the sun shines into the rooms. `drift` stops it for players who want less motion. */
 export function dust(count: number, drift: N) {
-  const m: N = new THREE.MeshLambertNodeMaterial({ transparent: true, depthWrite: false }), mesh = swarm(count, 83, m), a: N = attribute('drop', 'vec4'), box: N = vec3(7, 2.75, 7), t: N = drift;
+  const m: N = new THREE.MeshLambertNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }), mesh = swarm(count, 83, m), a: N = attribute('drop', 'vec4'), box: N = vec3(7, 2.75, 7), t: N = drift;
   const moved: N = a.xyz.mul(box).add(vec3(sin(t.mul(0.13).add(a.w.mul(40))).mul(0.3), t.mul(a.w.mul(0.012).add(0.006)).negate(), sin(t.mul(0.1).add(a.x.mul(50))).mul(0.3)));
   const origin: N = vec3(cameraPosition.x.sub(3.5), 0.06, cameraPosition.z.sub(3.5)), p: N = origin.add(mod(moved.sub(origin), box)).toVar(), away: N = length(cameraPosition.sub(p)).toVar();
   const view: N = normalize(cameraPosition.sub(p)), side: N = normalize((vec3(0, 1, 0) as N).cross(view)) as N, size: N = a.w.mul(a.w).mul(0.0022).add(0.0012).add(away.mul(0.0006));
@@ -112,11 +112,11 @@ function splashes(count: number) {
   const m: N = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), mesh = swarm(count, 47, m), a: N = attribute('drop', 'vec4');
   const beat: N = time.mul(a.w.mul(0.9).add(2.1)).add(a.z.mul(7)), age: N = fract(beat).toVar(), turn: N = beat.sub(age), box: N = vec2(15, 15), origin: N = cameraPosition.xz.sub(7.5);
   const spot: N = origin.add(mod(vec2(fract(a.x.add(turn.mul(0.618))), fract(a.y.add(turn.mul(0.755)))).mul(box).sub(origin), box)).toVar(), p: N = vec3(spot.x, 0.012, spot.y), away: N = length(cameraPosition.sub(p));
-  const side: N = normalize((vec3(0, 1, 0) as N).cross(cameraPosition.sub(p))), wide: N = age.mul(0.05).add(0.018).mul(a.w.mul(0.7).add(0.6)), high: N = sin(age.mul(3.1416)).mul(0.05).mul(a.w.mul(0.8).add(0.5));
+  const side: N = normalize((vec3(0, 1, 0) as N).cross(cameraPosition.sub(p))), wide: N = age.mul(0.04).add(0.012).mul(a.w.mul(0.7).add(0.5)), high: N = sin(age.mul(3.1416)).mul(0.026).mul(a.w.mul(0.8).add(0.5));
   m.positionNode = p.add(side.mul(positionGeometry.x.mul(wide))).add(vec3(0, (positionGeometry.y as N).add(0.5).mul(high), 0) as N);
-  const q: N = uv(), crown: N = smoothstep(0.16, 0.02, q.x.sub(0.5).abs().sub(q.y.mul(0.4)).abs()).mul(smoothstep(1, 0.4, q.y));
+  const q: N = uv(), crown: N = smoothstep(0.5, 0.1, q.x.sub(0.5).abs()).mul(smoothstep(1, 0, q.y)).mul(smoothstep(0, 0.15, q.y));
   m.colorNode = vec3(0.34, 0.37, 0.41).mul(skies.storm.gain).add(ember(positionWorld).mul(0.5));
-  m.opacityNode = crown.mul(age.oneMinus()).mul(openSky(positionWorld)).mul(smoothstep(7.4, 5, away)).mul(0.5);
+  m.opacityNode = crown.mul(age.oneMinus()).mul(openSky(positionWorld)).mul(smoothstep(7.4, 5, away)).mul(0.38);
   mesh.renderOrder = 5;
   return mesh;
 }

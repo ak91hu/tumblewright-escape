@@ -156,7 +156,10 @@ function plaza(b: Builder) {
   const r = rng(21);
   for (let y = -40; y < 20; y += 3) {
     if (r() < 0.2) b.cyl('anthracite', [13.7, y, 0.09], 0.09, 0.9, { segs: 18, rot: [0, Math.PI / 2, (r() - 0.5) * 0.8] });
-    else b.cyl('anthracite', [13.4, y, 0.45], 0.09, 0.9, { segs: 18 });
+    else {
+      b.lathe('anthracite', [13.4, y, 0], [[0.13, 0], [0.13, 0.03], [0.09, 0.045], [0.09, 0.86], [0.078, 0.89], [0.04, 0.9], [0, 0.9]], 18);
+      b.cyl('alu', [13.4, y, 0.74], 0.0925, 0.06, { segs: 18, open: true });
+    }
   }
   b.in([10.5, -24, 0], 0, () => {
     b.box('concrete', [0, 0, 0.22], [0.6, 2.4, 0.44], { bevel: 0.02 });
@@ -170,8 +173,15 @@ function plaza(b: Builder) {
   });
   b.solid([10.7, 9, 0.3], [0.6, 2.4, 0.6], 0.15);
   for (const [k, [x, y]] of ([[9.5, -16], [9.5, 2.5], [6, 14]] as const).entries()) {
-    b.box('concrete', [x, y, 0.3], [2, 4, 0.6], { bevel: 0.02, solid: true });
-    b.box('soil', [x, y, 0.59], [1.86, 3.86, 0.04], { bevel: 0 });
+    // Two cast troughs on a set-back foot, with a coping around the soil.
+    b.solid([x, y, 0.3], [2, 4, 0.6]);
+    b.box('anthracite', [x, y, 0.03], [1.8, 3.8, 0.06], { bevel: 0 });
+    for (const s of [-1, 1]) {
+      b.box('concrete', [x, y + s * 0.985, 0.28], [1.92, 1.95, 0.45], { bevel: 0.012 });
+      b.box('concrete', [x + s * 0.92, y, 0.55], [0.16, 4, 0.1], { bevel: 0.014 });
+      b.box('concrete', [x, y + s * 1.92, 0.55], [1.68, 0.16, 0.1], { bevel: 0.014 });
+    }
+    b.box('soil', [x, y, 0.55], [1.7, 3.7, 0.04], { bevel: 0 });
     foliage(b, [x, y, 0.95], [0.95, 1.85, 0.5], 620, 0.3, SHRUB, 70 + k);
     weeds(b, (q) => [x + (q() - 0.5) * 1.8, y + (q() - 0.5) * 3.8, 0.6], 420, [0.2, 0.75], 80 + k, 0.014);
   }

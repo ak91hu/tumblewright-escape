@@ -789,7 +789,7 @@ export class Director {
     const inside = y < FIRE_DOOR.y && x > WELL.x0 && x < WELL.x1 && y > WELL.y0;
     const sorting = world.stages.get('sorting'), suite = world.stages.get('suite'), room = y > SUITE.y0 ? 'suite' : y > SORTING.y0 ? 'sorting' : 'office';
     this.#dazzle = inside ? 0.55 : this.#dazzle * Math.exp(-dt * 1.1);
-    this.post.set(world.renderer, inside ? GRADES.stairs : GRADES[room], inside || qa.on ? 1 : 1 + this.#dazzle, dt, inside ? 0 : 0.012);
+    this.post.set(world.renderer, inside ? GRADES.stairs : GRADES[room], inside || qa.on ? 1 : 1 + this.#dazzle, dt, inside ? 0 : 0.005);
     if (sorting) {
       const near = world.stages.get('office')!.doors.sorting.open > 0, far = sorting.doors.suite.open > 0, seen = near && y > 7;
       sorting.root.visible = room === 'sorting' || (room === 'suite' ? far : seen);

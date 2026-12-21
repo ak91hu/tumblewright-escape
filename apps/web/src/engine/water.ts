@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, attribute, cameraPosition, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, transformNormalToView, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, cameraPosition, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, transformNormalToView, uniform, varying, vec2, vec3, vec4, normalView } from 'three/tsl';
 import { BURST, CARGO, DEBRIS, FIRE_DOOR, FLOOD, buildDebris, rng, toWorld, WATER_Z, WELL, type Float, type V3 } from '@tumblewright/scene';
 import { glossy, lit, noise, ripples, rooms, skies, type Room } from './materials';
 import { PLACES } from './materials';
@@ -289,7 +289,7 @@ export function streetWater(): THREE.Mesh {
   const ring: N = ripples(p, 0.2), swell: N = noise(p.mul(0.12).add(time.mul(0.012))).rg.sub(0.5).mul(0.09);
   m.normalNode = transformNormalToView(normalize(vec3(ring.x.add(swell.x), 1, ring.y.add(swell.y))));
   const sheet: N = smoothstep(0.43, 0.5, reach).mul(0.96);
-  m.colorNode = glossy(vec3(0.04, 0.045, 0.035), sheet);
+  m.colorNode = glossy(vec3(0.04, 0.045, 0.035), sheet, normalView);
   m.roughnessNode = float(0.03);
   m.opacityNode = sheet;
   m.depthWrite = false;

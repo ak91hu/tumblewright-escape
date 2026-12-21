@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import {
-  abs, atan, cameraPosition, clearcoatRoughness, dot, exp, float, floor, Fn, fract, length, materialColor, materialRoughness, max, min, mix, normalize, normalViewGeometry, normalWorld, normalMap, normalWorldGeometry, output, property,
+  abs, atan, cameraPosition, clearcoatRoughness, dot, exp, float, floor, Fn, fract, fwidth, length, materialColor, materialRoughness, max, min, mix, normalize, normalViewGeometry, normalWorld, normalMap, normalWorldGeometry, output, property,
   pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
 import { OFFICE_SUN, SOAKED, STAGES, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
@@ -20,7 +20,9 @@ const own = (v: number | RGB): N => (typeof v === 'number' ? uniform(v) : unifor
 
 /** How much of a mirror a pixel is, 0 to 1. The picture itself is searched for what shows in it (post.ts). */
 export const gloss: N = property('float', 'Gloss');
-export const glossy = (color: N, share: N): N => Fn(() => { gloss.assign(share); return color; })();
+/** Its smooth normal: water and glass lie over the grain of what they cover. */
+export const facet: N = property('vec3', 'Facet');
+export const glossy = (color: N, share: N, normal: N = normalViewGeometry): N => Fn(() => { gloss.assign(share); facet.assign(normal); return color; })();
 
 const half = (data: Uint16Array<ArrayBuffer>, x: number, y: number, z: number) => {
   const t = new THREE.Data3DTexture(data, x, y, z);
@@ -220,6 +222,9 @@ function haze(m: N) {
   m.outputNode = vec4(mix(o.rgb, vec3(1.35, 1.38, 1.4), exp(far.mul(far).negate()).oneMinus()), o.a);
 }
 
+/** Dry things that mirror the room. */
+const GLOSS: Partial<Record<MaterialName, number>> = { screenOff: 1, epoxy: 0.45, parquet: 0.35, tileDark: 0.3 };
+
 function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped: boolean): THREE.NodeMaterial {
   if (name === 'leaves') return foliage(sky);
   const soaked = id === 'office' && name === 'carpet', physical = Boolean(s.coat || s.rain || soaked);
@@ -232,9 +237,11 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   const plain = s.tex?.kind === 'noise';
   if (s.emit) { m.emissive.setRGB(...s.emit, THREE.LinearSRGBColorSpace); m.emissiveIntensity = s.emitPower ?? 0; }
   if (s.doubleSide) m.side = THREE.DoubleSide;
+  // The side towards the sun casts the shadow. With the far side, light leaked in dashes along everything that touches a wall.
+  if (id !== 'street') m.shadowSide = THREE.DoubleSide;
   if (s.coat) { m.clearcoat = s.coat; m.clearcoatRoughness = 0.08; }
 
-  let color: N = (materialColor as N).rgb, rough: N = materialRoughness, mirror: N = name === 'screenOff' ? float(1) : undefined;
+  let color: N = (materialColor as N).rgb, rough: N = materialRoughness, mirror: N = name in GLOSS ? own(GLOSS[name]!) : undefined, over: N;
   if (plain) ({ color, rough } = grain(m, s));
   else if (s.tex) {
     const t = surfaceTextures(name), range = surfaceRange(s), orm: N = texture(t.orm), between = ([lo, hi]: readonly [number, number] | readonly [RGB, RGB] | readonly number[], at: N): N => mix(own(lo), own(hi), at);
@@ -266,7 +273,8 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     mirror = puddle;
     m.clearcoatNode = puddle.mul(0.65).add(0.35);
     m.clearcoatRoughnessNode = mix(0.22, 0.02, puddle);
-    m.clearcoatNormalNode = transformNormalToView(normalize(mix(normalWorldGeometry, vec3(ring.x, 1, ring.y), puddle)));
+    over = transformNormalToView(normalize(mix(normalWorldGeometry, vec3(ring.x, 1, ring.y), puddle)));
+    m.clearcoatNormalNode = over;
   }
   if (soaked) {
     // flood.py, wet_floor(): soaked patches that thin out away from the door, with films of standing water on them.
@@ -283,7 +291,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   }
   // Fibres that stand up catch the light along the outline.
   if (s.tex?.kind === 'weave') color = color.mul(pow(abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry)).oneMinus(), 2.5).mul(2.2).add(1));
-  m.colorNode = mirror ? glossy(color, mirror) : color;
+  m.colorNode = mirror ? glossy(color, mirror, over) : color;
   m.roughnessNode = rough;
   if (s.glass) {
     m.transparent = true;
@@ -291,6 +299,13 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     m.depthWrite = false;
     const facing: N = abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry));
     m.opacityNode = mix(own(s.glass), own(Math.min(0.9, s.glass + 0.5)), pow(facing.oneMinus(), 4));
+    if (name === 'wireGlass') {
+      // Wires thinner than a pixel become a tint instead of dashes.
+      const at: N = uv().div(0.0125), px: N = fwidth(at).toVar(), wide = 0.075, d: N = fract(at).sub(0.5).abs().oneMinus().sub(0.5), line: N = px.mul(0.5).add(wide / 2).sub(d).div(px).clamp(0, 1).mul(min(own(wide).div(px), 1)), wire: N = max(line.x, line.y).toVar();
+      m.opacityNode = max(m.opacityNode, wire);
+      m.colorNode = mix(color, vec3(0.07, 0.075, 0.08), wire);
+      m.roughnessNode = mix(rough, 0.45, wire);
+    }
   }
   // Fibres scatter the reflection that the standard model would show at flat angles.
   const cloth = s.rough > 0.9 || s.tex?.kind === 'weave';

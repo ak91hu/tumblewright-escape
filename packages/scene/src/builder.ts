@@ -57,6 +57,16 @@ function bevelBox([sx, sy, sz]: V3, bevel: number): THREE.BufferGeometry {
   return geometry(pos, nor, uv, idx);
 }
 
+/** Cartons that have been handled: every corner gives in a little, never beyond its box. */
+function dent(g: THREE.BufferGeometry, at: V3, size: V3) {
+  if (Math.min(...size) < 0.02) return;
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const s = [p.getX(i), p.getY(i), p.getZ(i)].map(Math.sign), k = (n: number) => 1 - 0.022 * (0.5 + 0.5 * Math.sin(at[0] * 91 + at[1] * 57 + s[0] * 5 + s[1] * 9 + s[2] * 14 + n * 3));
+    p.setXY(i, p.getX(i) * k(0), p.getY(i) * k(1));
+  }
+}
+
 function geometry(pos: number[], nor: number[] | null, uv: number[], idx: number[]) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -117,6 +127,7 @@ export class Builder {
 
   box(m: MaterialName, at: V3, size: V3, { bevel = 0.004, rot = [0, 0, 0], solid = false }: Opts = {}) {
     const g = bevelBox(size, this.detail ? 0 : bevel);
+    if (m === 'cardboard' || m === 'boxWhite') dent(g, at, size);
     // Shift the texture per object, so that equal boxes do not look cloned.
     const uv = g.attributes.uv, du = at[0] + at[1] * 0.37, dv = at[2] + at[1];
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);

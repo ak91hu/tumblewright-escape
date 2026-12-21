@@ -20,6 +20,12 @@ for f in "$@"; do
     light)  options=(-hdr_4x4 -uastc_level 3 -y_flip -ktx2_zstandard_level 18) ;;
     *) echo "Unknown kind: $kind"; exit 1 ;;
   esac
-  "${BASISU:-basisu}" -quiet -ktx2 "${options[@]}" ${SHRINK:+-resample_factor $SHRINK} ${SCALE:+-resample_factor $SCALE} -file "$f" -output_file "$out/$name.ktx2"
+  # Light that was baked at twice the size (see FINE in lightmap.mjs) also stays as it is, under a name of its own.
+  half=
+  case "$name" in office.light|sorting.light|suite.light)
+    half=0.5
+    "${BASISU:-basisu}" -quiet -ktx2 "${options[@]}" -file "$f" -output_file "$out/${name%.light}.fine.light.ktx2" ;;
+  esac
+  "${BASISU:-basisu}" -quiet -ktx2 "${options[@]}" ${SHRINK:+-resample_factor $SHRINK} ${SCALE:+-resample_factor $SCALE} ${half:+-resample_factor $half} -file "$f" -output_file "$out/$name.ktx2"
   ls -l "$out/$name.ktx2" | awk '{ print $5, $9 }'
 done

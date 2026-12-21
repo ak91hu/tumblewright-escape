@@ -6,7 +6,7 @@ import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { qa } from '../qa';
 import type { Quality } from '../settings';
-import { gloss } from './materials';
+import { facet, gloss } from './materials';
 
 type N = any;
 
@@ -26,7 +26,7 @@ export const GRADES: Record<'office' | 'stairs' | 'sorting' | 'suite' | 'street'
   stairs: { exposure: 0.8, contrast: 1.2, saturation: 0.96, tint: [1, 1, 1] },
   sorting: { exposure: 1.16, contrast: 1.22, saturation: 1.05, tint: [0.988, 1, 1.01] },
   suite: { exposure: 0.9, contrast: 1.28, saturation: 1.08, tint: [1.006, 1, 0.99] },
-  street: { exposure: 1.8, contrast: 1.1, saturation: 0.9, tint: [0.985, 1.012, 0.985] },
+  street: { exposure: 2.05, contrast: 1.07, saturation: 0.9, tint: [0.985, 1.012, 0.985] },
 };
 
 const hash = (p: N): N => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
@@ -127,7 +127,8 @@ function mirrored(color: N, depth: N, normals: N, camera: THREE.Camera): N {
       });
       const edge: N = min(min(s.x, s.y), min(s.x.oneMinus(), s.y.oneMinus())), share: N = pow(dot(view, normal).negate().clamp(0, 1).oneMinus(), 5).mul(0.96).add(0.04);
       const seen: N = min(color.sample(s.clamp(0.001, 0.999)).rgb, 12).mul(share);
-      out.assign(mix(base, seen.add(base.mul(0.25)), found.mul(smoothstep(0, 0.07, edge)).mul(n.a)));
+      const k: N = found.mul(smoothstep(0, 0.07, edge)).mul(n.a).toVar();
+      out.assign(base.mul(k.mul(n.a).mul(0.75).oneMinus()).add(seen.mul(k)));
     });
     return out;
   });
@@ -154,12 +155,12 @@ class Shafts {
       });
       // Dust throws most of the light onwards: the shafts show best against the sun.
       const facing: N = dot(dir, this.#towards).toVar();
-      return vec4(vec3(sum.mul(stride).mul(pow(float(1.36).sub(facing.mul(1.2)), -1.5).mul(0.64).add(0.35)).mul(this.strength)), 1);
+      return vec4(vec3(sum.mul(stride).mul(pow(float(1.36).sub(facing.mul(1.2)), -1.5).mul(0.64).add(0.12)).mul(this.strength)), 1);
     })();
     const half: N = (rtt as N)(air, null, null, { type: THREE.HalfFloatType }).setResolutionScale(0.5), px: N = vec2(2).div(screenSize);
     let soft: N = vec3(0);
-    for (const x of [-1, 1]) for (const y of [-1, 1]) soft = soft.add(half.sample(screenUV.add(px.mul(vec2(x, y)))).rgb);
-    this.color = soft.mul(0.25).mul(vec3(1, 0.83, 0.62));
+    for (const x of [-2, 0, 2]) for (const y of [-2, 0, 2]) soft = soft.add(half.sample(screenUV.add(px.mul(vec2(x, y)))).rgb);
+    this.color = soft.div(9).mul(vec3(1, 0.86, 0.68));
   }
   #towards = uniform(new THREE.Vector3(0, 1, 0));
   update() {
@@ -188,7 +189,7 @@ export class Post {
     const bend: N = this.eyes.bend();
     let color: N;
     if (p.ao) {
-      scenePass.setMRT(mrt({ output, normal: vec4(normalView, gloss) }));
+      scenePass.setMRT(mrt({ output, normal: vec4(mix(normalView, facet, step(0.05, gloss)), gloss) }));
       color = scenePass.getTextureNode('output');
       const gtao: N = ao(scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera);
       gtao.resolutionScale = p.ao;
@@ -202,7 +203,7 @@ export class Post {
         this.#shafts = new Shafts(depth, camera, sun);
         lit = mirrored(color, depth, scenePass.getTextureNode('normal'), camera)(plain).add(this.#shafts.color);
       }
-      color = vec4(p.bloom ? lit.add((bloom(color, p.bloom, 0.35, 1.6) as N).rgb) : lit, 1);
+      color = vec4(p.bloom ? lit.add((bloom(min(color as N, 8) as N, p.bloom, 0.35, 1.6) as N).rgb) : lit, 1);
     } else color = scenePass.getTextureNode('output').sample(bend);
     const shown: N = (renderOutput(color) as N).rgb, luma: N = dot(shown, vec3(0.2126, 0.7152, 0.0722));
     let out: N = mix(vec3(luma), shown, this.grade.saturation).max(0);
