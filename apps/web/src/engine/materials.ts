@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import {
-  abs, atan, cameraPosition, clearcoatRoughness, dot, exp, float, floor, Fn, fract, length, materialColor, materialRoughness, max, min, mix, normalize, normalViewGeometry, normalWorld, normalMap, normalWorldGeometry, output,
+  abs, atan, cameraPosition, clearcoatRoughness, dot, exp, float, floor, Fn, fract, length, materialColor, materialRoughness, max, min, mix, normalize, normalViewGeometry, normalWorld, normalMap, normalWorldGeometry, output, property,
   pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
 import { OFFICE_SUN, SOAKED, STAGES, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
@@ -17,6 +17,10 @@ type N = any;
  * program of its own, and the start would take several times as long.
  */
 const own = (v: number | RGB): N => (typeof v === 'number' ? uniform(v) : uniform(new THREE.Vector3(...v)));
+
+/** How much of a mirror a pixel is, 0 to 1. The picture itself is searched for what shows in it (post.ts). */
+export const gloss: N = property('float', 'Gloss');
+export const glossy = (color: N, share: N): N => Fn(() => { gloss.assign(share); return color; })();
 
 const half = (data: Uint16Array<ArrayBuffer>, x: number, y: number, z: number) => {
   const t = new THREE.Data3DTexture(data, x, y, z);
@@ -230,7 +234,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   if (s.doubleSide) m.side = THREE.DoubleSide;
   if (s.coat) { m.clearcoat = s.coat; m.clearcoatRoughness = 0.08; }
 
-  let color: N = (materialColor as N).rgb, rough: N = materialRoughness;
+  let color: N = (materialColor as N).rgb, rough: N = materialRoughness, mirror: N = name === 'screenOff' ? float(1) : undefined;
   if (plain) ({ color, rough } = grain(m, s));
   else if (s.tex) {
     const t = surfaceTextures(name), range = surfaceRange(s), orm: N = texture(t.orm), between = ([lo, hi]: readonly [number, number] | readonly [RGB, RGB] | readonly number[], at: N): N => mix(own(lo), own(hi), at);
@@ -259,6 +263,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     const puddle: N = smoothstep(edge, edge.add(0.035), large).mul(smoothstep(0.9, 0.99, normalWorldGeometry.y)).toVar(), ring: N = ripples(p, own(name === 'lobbyFloor' ? 0.02 : 0.17));
     color = color.mul(0.55).mul(mix(1, 0.7, puddle));
     rough = mix(rough.mul(0.55), 0.12, puddle);
+    mirror = puddle;
     m.clearcoatNode = puddle.mul(0.65).add(0.35);
     m.clearcoatRoughnessNode = mix(0.22, 0.02, puddle);
     m.clearcoatNormalNode = transformNormalToView(normalize(mix(normalWorldGeometry, vec3(ring.x, 1, ring.y), puddle)));
@@ -271,11 +276,14 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     const on: N = step(0.01, flood.reach).mul(smoothstep(1.05, 0.8, away)), wet: N = smoothstep(0.585, 0.685, v).mul(on).toVar(), film: N = smoothstep(0.69, 0.765, v).mul(on).toVar();
     color = color.mul(mix(1, 0.42, wet)).mul(mix(1, 0.6, film));
     rough = rough.sub(wet.mul(0.22));
+    mirror = film;
     m.clearcoatNode = film;
     m.clearcoatRoughnessNode = float(0.02);
     m.clearcoatNormalNode = transformNormalToView(vec3(0, 1, 0));
   }
-  m.colorNode = color;
+  // Fibres that stand up catch the light along the outline.
+  if (s.tex?.kind === 'weave') color = color.mul(pow(abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry)).oneMinus(), 2.5).mul(2.2).add(1));
+  m.colorNode = mirror ? glossy(color, mirror) : color;
   m.roughnessNode = rough;
   if (s.glass) {
     m.transparent = true;
@@ -307,7 +315,7 @@ function foliage(sky: Room): THREE.NodeMaterial {
   const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTextures[0], alphaTest: 0.42, side: THREE.DoubleSide }), day = sky === skies.day;
   m.name = 'leaves';
   // The picture is taken under an even sky; a deeper shade between the leaves keeps a spray from looking like one flat leaf.
-  const shade: N = pow((materialColor as N).rgb, vec3(1.8)).mul(1.3), full: N = shade.mul(tint()).mul(day ? vec3(0.66, 0.74, 0.62) : vec3(0.78, 0.86, 0.72));
+  const shade: N = pow((materialColor as N).rgb, vec3(day ? 1.8 : 1.3)).mul(1.3), full: N = shade.mul(tint()).mul(day ? vec3(0.66, 0.74, 0.62) : vec3(1.1, 1.16, 0.95));
   const albedo: N = mix(full, vec3(dot(full, vec3(0.3, 0.6, 0.1))), day ? 0.22 : 0).toVar();
   m.colorNode = vec4(albedo, (materialColor as N).a);
   // Both sides of a card take the normal of the crown, or every second leaf would face away from the light; the picture only ruffles it.

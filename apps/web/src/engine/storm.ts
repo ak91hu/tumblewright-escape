@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, cameraViewMatrix, dot, Fn, fract, length, Loop, max, min, mix, modelWorldMatrixInverse, mod, normalize, positionGeometry, positionLocal, positionWorld, sin, smoothstep, texture3D, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
-import { BEACON, boltPaths, FIRE, rng, toWorld } from '@tumblewright/scene';
+import { BEACON, boltPaths, FIRE, OFFICE_SUN, rng, toWorld } from '@tumblewright/scene';
 import { noise, rooms, skies } from './materials';
 
 type N = any;
@@ -83,19 +83,59 @@ function sparks(count: number) {
   return mesh;
 }
 
-/** Streaks of rain in a box that follows the camera; they never fall inside the building. */
-function rain(count: number) {
-  const g = new THREE.PlaneGeometry(1, 1), r = rng(5), m: N = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), mesh = new THREE.InstancedMesh(g, m, count);
+/** Many small quads with four random numbers each. */
+function swarm(count: number, seed: number, m: THREE.Material) {
+  const g = new THREE.PlaneGeometry(1, 1), r = rng(seed), mesh = new THREE.InstancedMesh(g, m, count);
   for (let i = 0; i < count; i++) mesh.setMatrixAt(i, new THREE.Matrix4());
   g.setAttribute('drop', new THREE.InstancedBufferAttribute(Float32Array.from({ length: count * 4 }, () => r()), 4));
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/** Dust that shows where the sun shines into the rooms. `drift` stops it for players who want less motion. */
+export function dust(count: number, drift: N) {
+  const m: N = new THREE.MeshLambertNodeMaterial({ transparent: true, depthWrite: false }), mesh = swarm(count, 83, m), a: N = attribute('drop', 'vec4'), box: N = vec3(7, 2.75, 7), t: N = drift;
+  const moved: N = a.xyz.mul(box).add(vec3(sin(t.mul(0.13).add(a.w.mul(40))).mul(0.3), t.mul(a.w.mul(0.012).add(0.006)).negate(), sin(t.mul(0.1).add(a.x.mul(50))).mul(0.3)));
+  const origin: N = vec3(cameraPosition.x.sub(3.5), 0.06, cameraPosition.z.sub(3.5)), p: N = origin.add(mod(moved.sub(origin), box)).toVar(), away: N = length(cameraPosition.sub(p)).toVar();
+  const view: N = normalize(cameraPosition.sub(p)), side: N = normalize((vec3(0, 1, 0) as N).cross(view)) as N, size: N = a.w.mul(a.w).mul(0.0022).add(0.0012).add(away.mul(0.0006));
+  m.positionNode = p.add(side.mul(positionGeometry.x.mul(size))).add(view.cross(side).mul(positionGeometry.y.mul(size)));
+  m.normalNode = cameraViewMatrix.mul(vec4(...new THREE.Vector3(...toWorld(OFFICE_SUN.dir)).normalize().negate().toArray(), 0)).xyz;
+  m.colorNode = vec3(0.75, 0.7, 0.62);
+  m.opacityNode = smoothstep(0.5, 0.1, length(uv().sub(0.5))).mul(smoothstep(3.5, 2, away)).mul(smoothstep(0.25, 0.7, away)).mul(0.5);
+  mesh.receiveShadow = true;
+  mesh.renderOrder = 6;
+  return mesh;
+}
+
+/** Where drops hit the ground around the player: a short crown of water. */
+function splashes(count: number) {
+  const m: N = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), mesh = swarm(count, 47, m), a: N = attribute('drop', 'vec4');
+  const beat: N = time.mul(a.w.mul(0.9).add(2.1)).add(a.z.mul(7)), age: N = fract(beat).toVar(), turn: N = beat.sub(age), box: N = vec2(15, 15), origin: N = cameraPosition.xz.sub(7.5);
+  const spot: N = origin.add(mod(vec2(fract(a.x.add(turn.mul(0.618))), fract(a.y.add(turn.mul(0.755)))).mul(box).sub(origin), box)).toVar(), p: N = vec3(spot.x, 0.012, spot.y), away: N = length(cameraPosition.sub(p));
+  const side: N = normalize((vec3(0, 1, 0) as N).cross(cameraPosition.sub(p))), wide: N = age.mul(0.05).add(0.018).mul(a.w.mul(0.7).add(0.6)), high: N = sin(age.mul(3.1416)).mul(0.05).mul(a.w.mul(0.8).add(0.5));
+  m.positionNode = p.add(side.mul(positionGeometry.x.mul(wide))).add(vec3(0, (positionGeometry.y as N).add(0.5).mul(high), 0) as N);
+  const q: N = uv(), crown: N = smoothstep(0.16, 0.02, q.x.sub(0.5).abs().sub(q.y.mul(0.4)).abs()).mul(smoothstep(1, 0.4, q.y));
+  m.colorNode = vec3(0.34, 0.37, 0.41).mul(skies.storm.gain).add(ember(positionWorld).mul(0.5));
+  m.opacityNode = crown.mul(age.oneMinus()).mul(openSky(positionWorld)).mul(smoothstep(7.4, 5, away)).mul(0.5);
+  mesh.renderOrder = 5;
+  return mesh;
+}
+
+/** Light of the burning car on things that float in the air. */
+const ember = (p: N): N => { const d: N = length(p.sub(vec3(...toWorld([FIRE[0], FIRE[1], 1.4])))); return vec3(1, 0.5, 0.17).mul(d.mul(d).mul(0.16).add(1.2).reciprocal()).mul(3.2); };
+/** Rain falls everywhere but in the building and under its canopy. */
+const openSky = (p: N): N => smoothstep(-0.9, -0.5, p.x).mul(max(smoothstep(5.7, 5.9, p.y), max(smoothstep(5.2, 5.6, p.x), max(smoothstep(11.9, 12.3, p.z), smoothstep(-3.9, -4.3, p.z)))));
+
+/** Streaks of rain in a box that follows the camera; they never fall inside the building. */
+function rain(count: number) {
+  const m: N = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide }), mesh = swarm(count, 5, m);
   const a: N = attribute('drop', 'vec4'), box: N = vec3(26, 13, 26), fall: N = time.mul(a.w.mul(2.5).add(8.2));
   const moved: N = a.xyz.mul(box).add(vec3(fall.mul(0.09), fall.negate(), fall.mul(0.05))), origin: N = cameraPosition.sub(box.mul(0.5)), p: N = origin.add(mod(moved.sub(origin), box)).toVar();
   const view: N = normalize(cameraPosition.sub(p)), axis: N = normalize(vec3(0.09, -1, 0.05)), side: N = normalize(axis.cross(view)), distance: N = length(cameraPosition.sub(p));
-  m.positionNode = p.add(side.mul(positionGeometry.x).mul(distance.mul(0.0011).add(0.0012))).add(axis.mul(positionGeometry.y).mul(a.w.mul(0.16).add(0.2)));
-  const open: N = smoothstep(-0.9, -0.5, positionWorld.x).mul(max(smoothstep(5.7, 5.9, positionWorld.y), max(smoothstep(5.2, 5.6, positionWorld.x), max(smoothstep(11.9, 12.3, positionWorld.z), smoothstep(-3.9, -4.3, positionWorld.z)))));
-  m.colorNode = vec3(0.3, 0.33, 0.37).mul(skies.storm.gain);
-  m.opacityNode = smoothstep(0.5, 0.1, positionGeometry.y.abs()).mul(open).mul(smoothstep(0.35, 1.4, distance)).mul(0.26);
-  mesh.frustumCulled = false;
+  m.positionNode = p.add(side.mul(positionGeometry.x).mul(distance.mul(0.0008).add(0.0008))).add(axis.mul(positionGeometry.y).mul(a.w.mul(a.w).mul(0.5).add(0.18)));
+  // A drop is a lens: it shows the sky faintly and the fire strongly, and every one of them a little differently.
+  m.colorNode = vec3(0.24, 0.27, 0.31).mul(skies.storm.gain).add(ember(positionWorld));
+  m.opacityNode = smoothstep(0.5, 0, positionGeometry.y.abs()).mul(openSky(positionWorld)).mul(smoothstep(0.35, 1.8, distance)).mul(a.w.mul(0.16).add(0.05));
   mesh.renderOrder = 5;
   return mesh;
 }
@@ -139,7 +179,7 @@ export class Storm {
     this.#bolts = [23, 41, 67].map((seed) => { const mesh = new THREE.Mesh(bolt(seed), m); mesh.visible = false; return mesh; });
     this.fire.position.set(...toWorld([FIRE[0] - 0.3, FIRE[1] - 0.3, 1.7]));
     this.beacon.position.set(...toWorld([BEACON[0], BEACON[1] - 0.3, BEACON[2] + 0.1]));
-    this.group.add(...this.#bolts, flames([14, 20, 28][level]), sparks([60, 140, 240][level]), rain([2600, 7000, 14000][level]),
+    this.group.add(...this.#bolts, flames([14, 20, 28][level]), sparks([60, 140, 240][level]), rain([2600, 7000, 14000][level]), ...(level === 2 ? [splashes(900)] : []),
       smoke([FIRE[0], FIRE[1], 2.2], [14, 26, 40][level], 15, [14, 5], [1.3, 7.5], 0.055, [0.03, 0.028, 0.027], 0.62),
       smoke([50, 215, 4], [10, 16, 22][level], 110, [105, 40], [22, 74], 0.008, [0.028, 0.028, 0.03], 0.5),
       smoke([4, 66, 38], [8, 12, 18][level], 60, [55, 22], [7, 34], 0.013, [0.026, 0.026, 0.028], 0.55),

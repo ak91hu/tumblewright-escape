@@ -126,7 +126,7 @@ function Scene({ stages, page = 'game', onReady, onFrame, onError, running = tru
       Object.assign(camera, { near: 0.04, far: 1200 });
       seeAll(camera);
       w.water?.simplifyMirror(camera as never);
-      const post = new Post(renderer, scene as never, camera as never, quality);
+      const post = new Post(renderer, scene as never, camera as never, quality, w.sun);
       await onReady(frame(w, post, 0));
       setMade({ world: w, post });
       qa.mark('shown');

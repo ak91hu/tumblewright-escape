@@ -83,7 +83,7 @@ function Standalone() {
           const still = close || qa.on || useSettings.getState().reduceMotion;
           if (qa.on) rig.current.cut();
           rig.current.update(camera, pose, dt, still ? undefined : mouse.current);
-          post.set(world.renderer, world.grade('office'), 1);
+          post.set(world.renderer, world.grade('office'), 1, dt, 0.012);
           const { pictures } = world.current!;
           if (screen.current) screen.current.style.transform = quadTransform(pictures.get('lockscreen')!, camera, width, height, 1440, 812);
           if (note.current) note.current.style.transform = quadTransform(pictures.get('note')!, camera, width, height, 160, 160);

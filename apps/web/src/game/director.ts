@@ -728,10 +728,10 @@ export class Director {
     this.width = width;
     this.height = height;
     const g = game(), playing = g.started && !g.menu;
-    if (!g.started || (qa.on && qa.shot)) { this.#idle(camera, dt); this.#look(camera); return; }
+    if (!g.started || (qa.on && qa.shot)) { this.#idle(camera, dt); this.#look(camera, dt); return; }
     const { mode } = g, street = world.current!.name === 'street';
     if (playing) {
-      if (PROLOGUE.includes(mode) || mode === 'cutscene') { this.prologue.update(dt, camera); this.#look(camera); sound.listen(camera); sound.submerge(this.post.eyes.set(camera, this.prologue.surface, dt)); return; }
+      if (PROLOGUE.includes(mode) || mode === 'cutscene') { this.prologue.update(dt, camera); this.#look(camera, dt); sound.listen(camera); sound.submerge(this.post.eyes.set(camera, this.prologue.surface, dt)); return; }
       sound.submerge(this.post.eyes.set(camera, undefined, dt));
       this.prologue.settle(dt);
       if (mode === 'walk') {
@@ -767,7 +767,7 @@ export class Director {
       this.player.placeCamera(camera, dt);
       if (mode === 'walk') this.#pick(camera); else if (g.prompts[0]?.label !== 'act.stand') set({ prompts: [{ key: 'E', label: 'act.stand' }] });
     } else if (!PROLOGUE.includes(mode) && mode !== 'cutscene') this.#rig.update(camera, this.#pose(mode), dt, undefined, mode === 'watch' || mode === 'line' ? 3 : mode === 'reveal' ? 1.7 : 5.5);
-    this.#look(camera);
+    this.#look(camera, dt);
     sound.listen(camera);
 
     const { pictures } = world.stages.get('office')!, fit = (el: HTMLElement | null, id: string, w: number, h: number) => { if (el) el.style.transform = quadTransform(pictures.get(id)!, camera, width, height, w, h); };
@@ -779,14 +779,17 @@ export class Director {
     if (mode === 'board') lay(this.screens.board, 'suite', 'board');
   }
 
+  /** How far the daylight still blinds an eye that comes out of the dark stairwell. */
+  #dazzle = 0;
   /** Grade and visibility follow the camera; only what can be seen is drawn. */
-  #look(camera: THREE.PerspectiveCamera) {
+  #look(camera: THREE.PerspectiveCamera, dt: number) {
     const { world } = this, [x, y, z] = [camera.position.x, -camera.position.z, camera.position.y], street = world.current!.name === 'street';
     // The eye adapts to the dark lobby and back again on the way through the entrance.
-    if (street) { this.post.set(world.renderer, GRADES.street, 1 + 2.2 * THREE.MathUtils.smoothstep(-x, -0.8, 1.2)); moving.gain.value = rooms.street.gain.value; return; }
+    if (street) { this.post.set(world.renderer, GRADES.street, 1 + 2.2 * THREE.MathUtils.smoothstep(-x, -0.8, 1.2), dt); moving.gain.value = rooms.street.gain.value; return; }
     const inside = y < FIRE_DOOR.y && x > WELL.x0 && x < WELL.x1 && y > WELL.y0;
     const sorting = world.stages.get('sorting'), suite = world.stages.get('suite'), room = y > SUITE.y0 ? 'suite' : y > SORTING.y0 ? 'sorting' : 'office';
-    this.post.set(world.renderer, inside ? GRADES.stairs : GRADES[room], 1);
+    this.#dazzle = inside ? 0.55 : this.#dazzle * Math.exp(-dt * 1.1);
+    this.post.set(world.renderer, inside ? GRADES.stairs : GRADES[room], inside || qa.on ? 1 : 1 + this.#dazzle, dt, inside ? 0 : 0.012);
     if (sorting) {
       const near = world.stages.get('office')!.doors.sorting.open > 0, far = sorting.doors.suite.open > 0, seen = near && y > 7;
       sorting.root.visible = room === 'sorting' || (room === 'suite' ? far : seen);

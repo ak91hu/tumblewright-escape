@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { uniform } from 'three/tsl';
 import { buildDirectorChair, buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, useSmallPictures } from './ktx';
@@ -8,9 +9,9 @@ import { Papers } from './papers';
 import { part, signs } from './parts';
 import { GRADES, PRESETS, type Grade, type Post } from './post';
 import { Sorter } from './sorter';
-import { Storm } from './storm';
+import { dust, Storm } from './storm';
 import { StairWater, streetWater, Surge } from './water';
-import type { Quality } from '../settings';
+import { useSettings, type Quality } from '../settings';
 
 type Region = 'office' | 'floor' | 'sorting' | 'suite' | 'street';
 export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail }
@@ -73,6 +74,7 @@ export class World {
     renderer.shadowMap.type = THREE.PCFShadowMap;
     this.sun.castShadow = this.#roof.castShadow = true;
     this.scene.add(this.#roof);
+    if (quality === 'high') this.scene.add((this.#dust = dust(1000, this.#drift)));
     this.sun.shadow.autoUpdate = false;
     this.lamp.position.set(...toWorld([FIRE_DOOR.x - 1.05, WELL.y1 - 0.16, 2.43]));
     this.lamp.target.position.set(...toWorld([FIRE_DOOR.x - 0.85, WELL.y1 - 1.1, 0]));
@@ -149,7 +151,9 @@ export class World {
   }
 
   /** Shows stages together; the stairwell and the office are seen through the fire door. */
-  show(...names: StageName[]) { for (const [name, s] of this.stages) s.root.visible = names.includes(name); this.#roof.visible = !names.includes('street'); }
+  show(...names: StageName[]) { for (const [name, s] of this.stages) s.root.visible = names.includes(name); this.#roof.visible = !names.includes('street'); if (this.#dust) this.#dust.visible = this.#roof.visible; }
+  #dust?: THREE.InstancedMesh;
+  #drift = uniform(20);
 
   /** Lies on the ceilings and is never drawn. The ceilings alone touch the walls, and the bias of the sun map would let a line of sun through there. */
   #roof = new THREE.Mesh(new THREE.BoxGeometry(15.67, 0.1, 53.1).translate(-0.565, 3.12, -2.05), new THREE.MeshBasicNodeMaterial({ colorWrite: false, depthWrite: false }));
@@ -227,7 +231,7 @@ export class World {
     const { renderer } = this, root = this.stages.get('street')!.root, inside = (['office', 'stairs', 'sorting', 'suite'] as const).map((n) => this.stages.get(n)?.root);
     const scene = new THREE.Scene();
     // The objects stay children of the real scene; this one only lists them, in the same order.
-    scene.children = this.scene.children.filter((o) => !inside.includes(o as THREE.Group));
+    scene.children = this.scene.children.filter((o) => o !== this.#dust && !inside.includes(o as THREE.Group));
     scene.fog = STORM_FOG;
     scene.background = skyTexture(STORM);
     // The compiler merges textures that are the same object. The sky must differ from the empty reflection of the street
@@ -266,6 +270,7 @@ export class World {
 
   update(dt: number, camera: THREE.Camera, shut = false) {
     this.time += dt;
+    if (!useSettings.getState().reduceMotion) this.#drift.value += dt;
     const eye = camera.position;
     if (camera.layers.isEnabled(SMALL) === shut) { if (shut) camera.layers.disable(SMALL); else camera.layers.enable(SMALL); this.updateShadows(); }
     for (const s of this.stages.values()) if (s.root.visible && s.detail.look(eye)) this.updateShadows();

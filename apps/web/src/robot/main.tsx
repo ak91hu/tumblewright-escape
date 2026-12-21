@@ -124,7 +124,7 @@ function Standalone() {
             v.update(dt);
             v.robot.update(dt, w.time);
             if (v.changed) { w.updateShadows(); v.changed = false; read(v); }
-            post.set(w.renderer, w.grade('office'), 1);
+            post.set(w.renderer, w.grade('office'), 1, dt, 0.012);
             const pose: Pose = l.camera === 'behind' ? behind(v.robot) : POSES[l.camera];
             if (qa.on || useSettings.getState().reduceMotion) rig.current.cut();
             rig.current.update(cam, pose, dt, undefined, 4);
