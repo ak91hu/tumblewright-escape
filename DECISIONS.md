@@ -136,6 +136,30 @@ A felhasználó leírása („A káosz felszámolása – AI Office Rescue”) a
 - **Munkamenetenként más:** számok, határidők, ügyfél, és az is, melyik irat téved.
 - **Eltérés a brieftől:** a letöltési keretek két szobára szóltak; a 3. szoba saját, 4 MB-os keretet kapott, az összes 32 MB lett (Lite), a játék saját kódjáé 0,25 helyett 0,28 MB.
 
+## ADR-027 – Új 3. szoba: a csomagválogató
+A felhasználó kérése: egy új, egyedi AI-feladvány a meglévő szobák közé, kihagyhatatlanul.
+- **Helye:** a Meeting 2 és az igazgatói iroda között, 6 m mély. Az igazgatói iroda ezért 6,2 m-rel északabbra került, és a 4. szoba lett.
+- **Téma:** a gépi tanulás. Az 1. szoba az utasításokról, a 2. a pontos leírásról, a 4. a közös munkáról szól; ez arról, hogy egy modell abból tanul, amit mutatnak neki.
+- **Feladat:** egy szalag csomagjait kamera válogatja „törékeny” és „strapabíró” csúszdára, és rosszul. A játékos a tanítófotóit cserélheti, a kódját nem. Gyakorlóasztalon próbálhat, és megnézheti, a kép melyik részére figyel a gép. A megoldás leírása csak a széfben van (ADR-024).
+- **Valódi tanítás:** a `packages/classifier` egy kis lineáris osztályozó a kép képpontjain; a böngésző és a szerver ugyanazt számolja, modellszolgáltató nem kell hozzá, tehát ingyenes és mindig ugyanúgy ítél. A vizsgát a szerver tartja 32 olyan csomaggal, amelyet a játékos nem látott; egyetlen hiba sem lehet. Hibás vizsga: +1 perc.
+- **AHA:** a szalag a játékos előtt fut le a saját gépével, a tévedések a rossz csúszdán landolnak. Siker esetén a retesz zöldre vált, és a robot kivezet az igazgatóhoz.
+- **Sorrend:** a szerver jutalma (`sorting`) kell a 4. szoba minden végpontjához. A `/sorting/` önálló oldalon is a robot sikerét kéri.
+- **Keretek:** a szoba 4 MB-ot kapott, az oldala 1 MB-ot. A rangok határa 10 perccel kitolódott.
+
+## ADR-028 – Élethűbb járás
+A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a kérés mérsékelten felülírja.
+- **Súly:** a sebesség gyorsulással és fékezéssel épül fel, hátra és oldalra lassabb, a futás fokozatosan indul be. Fal mellett a valódi, ütközés utáni sebesség számít.
+- **Lépés:** a kamera mozgását, az oldalsúlyt és a lépéshangot ugyanaz a lépésfázis adja, ezért a hang mindig a talajfogásra esik. A földet érést rugózó térd fogja fel.
+- **Lélegzet:** futás után gyorsul és mélyül, állás közben alig látszik.
+- **Átmenet:** leüléskor, felálláskor és közelnézetből visszatérve a kamera átúszik, nem ugrik.
+- **Kikapcsolható:** „Camera movement” 0–100 %, a „Reduce motion” pedig mindent leállít.
+
+## ADR-029 – A látvány második köre
+- **Fák:** gallyakra osztott korona a törzsből induló ágakkal, a lombnak a korona egészéhez igazodó normáljával. Korábban minden második levélkártya háttal állt a fénynek, ettől volt sötét és ritka. A nap felé nézve a levelek átderengenek.
+- **Utca:** tört betontömbök kiálló vasalással, törmelékhalmok, két kiégett, félig leomlott irodaház, több roncs, szikrák és pára.
+- **Méret:** ami a játékos által elérhető helyekről sosem látszik közelről, annak a legfinomabb szintje kimarad a fájlból. Az utca így több tárggyal is kisebb lett (8,5 helyett 8,3 MB).
+- **Utófeldolgozás:** egy színlépcsőnyi zaj a sávosodás ellen, High-on halvány szemcse. Mélységélesség és mozgáselmosás továbbra sincs.
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|
@@ -143,4 +167,4 @@ A felhasználó leírása („A káosz felszámolása – AI Office Rescue”) a
 | 01 iroda | a szoba 36 × 15,4 m, több zónával | a Blender-jelenet csak a kamera előtti részt építi meg |
 | 06 Case file | „Continue on your laptop” a „phone” helyett | a spec kizárja az érintőképernyős vezérlést, a párosítást a laptophoz írja |
 | 08 beállítások | a presetek mellett fps-cél áll, nem letöltési méret | a letöltés minden preseten azonos, kb. 24 MB; a 28/52/86 MB valótlan volna |
-| 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | az 1. szobában öt segítség, a 2. és a 3. szobában három-három tipp van, összesen 11 |
+| 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | az 1. szobában öt segítség, a többiben három-három tipp van, összesen 14 |

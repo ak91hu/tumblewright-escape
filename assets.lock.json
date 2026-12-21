@@ -578,9 +578,9 @@
     {
       "name": "rooms.webm",
       "chapter": "room1",
-      "size": 1903304,
-      "sha256": "114a62022bdb40daa58090cb72888e7d44110b9f13cf3cbb21b69528863c53ca",
-      "tag": "audio-20261220-3"
+      "size": 2045336,
+      "sha256": "b02d9ab842be394a0c4f737d8881c0ea5eaaea1ad36546496982ecded2f966ea",
+      "tag": "audio-20261221-6"
     },
     {
       "name": "sandbag.color.ktx2",
@@ -627,9 +627,9 @@
     {
       "name": "sounds.json",
       "chapter": "prologue",
-      "size": 5022,
-      "sha256": "41623f671108878ce88086ef076aa2ceac163d7f4e90a04f56496eafd9291977",
-      "tag": "audio-20261220-3"
+      "size": 5363,
+      "sha256": "a26e944caf5cf3e1eb4f6e30bbd742f6ed985986d7e2db43c84367bb8994a7ab",
+      "tag": "audio-20261221-6"
     },
     {
       "name": "stairs.glb",
@@ -760,9 +760,9 @@
     {
       "name": "water.webm",
       "chapter": "prologue",
-      "size": 947670,
-      "sha256": "4df7eb7a42f01808a215b4c0a0b8acbb29b63023b54c31203bf1510d96239bfd",
-      "tag": "audio-20261220-3"
+      "size": 947326,
+      "sha256": "df05c79719db51c8a06290caf57bc9febddade60b27f4e9cdf5b991ab9d6c399",
+      "tag": "audio-20261221-6"
     }
   ]
 }

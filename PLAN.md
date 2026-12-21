@@ -18,6 +18,7 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 7–8 | Iroda, tárgyaló | a teljes feladatlánc a szerver állapotára kötve |
 | 9 | Kijárat | viharos utca, végképernyő, betöltési szünet nélkül |
 | 11 | 3. szoba és kötött sorrend | az igazgatói iroda végigjátszható, a szobák csak sorban nyílnak, a megoldások a széfben |
+| 12 | Új 3. szoba, finomabb mozgás, látvány | a csomagválogató a 2. és az igazgatói iroda között végigjátszható, a sütés és a képek a futtatókon készülnek |
 | 10 | Zárás | elfogadási kritériumok ellenőrizve, QA-kör lefutott |
 
 ## Állapot (2026-12-20)

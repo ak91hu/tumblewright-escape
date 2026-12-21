@@ -27,7 +27,7 @@ A `tools/namelint` csak az itt felsorolt tulajdonneveket engedi a játék szöve
 | Thursday | a zárolási képernyő dátuma | a képernyőtervekből |
 | September | a zárolási képernyő dátuma | a képernyőtervekből |
 | Monday | a levelező dátumoszlopa | a képernyőtervekből |
-| Director | a 3. szoba gazdája | új, jóváhagyásra vár |
-| Harbor, Maple, Cedar, Canyon, Willow, Granite, Orchid, Pebble, Juniper, Lantern, Meadow, Amber, Copper, Falcon | a 3. szoba kitalált ügyfeleinek előtagjai | új, jóváhagyásra vár |
+| Director | a 4. szoba gazdája | új, jóváhagyásra vár |
+| Harbor, Maple, Cedar, Canyon, Willow, Granite, Orchid, Pebble, Juniper, Lantern, Meadow, Amber, Copper, Falcon | a 4. szoba kitalált ügyfeleinek előtagjai | új, jóváhagyásra vár |
 | Gerald | egy robot beceneve az ügyféltáblázatban | új, jóváhagyásra vár |
-| October | a 3. szoba határidői | új, jóváhagyásra vár |
+| October | a 4. szoba határidői | új, jóváhagyásra vár |

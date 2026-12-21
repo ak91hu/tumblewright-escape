@@ -15,7 +15,7 @@ Mindegyiknél ott az ideiglenes döntés; a munka azzal halad tovább.
 | 9 | Maradjon rejtély a katasztrófa oka? | igen |
 | 10 | Legyen ranglista vagy bejelentkezés? | nincs |
 | 11 | Az ajtókód „Check” mezője játékmódban is látszik a munkaállomáson (02–04. tábla). Ott is nyissa az ajtót? | csak ellenőrzi a kódot; az ajtót a billentyűzet és a kártya nyitja |
-| 12 | Az „A” rangot milyen idő és tipp adja? A spec nem definiálja. | három szobával: S ≤ 35 perc tipp nélkül, A ≤ 40, B ≤ 60, különben C (büntetéssel együtt) |
+| 12 | Az „A” rangot milyen idő és tipp adja? A spec nem definiálja. | négy szobával: S ≤ 45 perc tipp nélkül, A ≤ 50, B ≤ 70, különben C (büntetéssel együtt) |
 | 13 | Felveszed a zihálást saját hanggal? | `TODO(audio)`: szintetikus légzészaj |
 | 14 | Milyen licencet kapjon a repó? | „All rights reserved” |
 | 15 | Jóváhagyod a `content/glossary.md` neveit és a `content/filler.md` hangulati szövegeit? | használatban vannak |
