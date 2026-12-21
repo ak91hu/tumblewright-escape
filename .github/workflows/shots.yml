@@ -6,6 +6,7 @@ on:
       only: { description: "Photo points, comma separated; empty for all", default: "" }
       quality: { description: "Presets, comma separated", default: "standard" }
       size: { description: "Size of the pictures", default: "1280x720" }
+      release: { description: "Publish the pictures as a release", type: boolean, default: false }
       assets_run: { description: "Take the baked files of this trial run instead of the release", default: "" }
   pull_request:
     types: [labeled] # the label "shots" takes the pictures of a pull request
@@ -35,7 +36,9 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: pnpm }
+      # The rooms behind the first door need the solutions of the vault. The pictures themselves show none.
       - run: pnpm install --frozen-lockfile
+        env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
       - if: ${{ inputs.assets_run }}
         env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.assets_run }}" }
         run: |
@@ -51,3 +54,17 @@ jobs:
           node tools/qa/shots.mjs --webgl --only="$POINT" --quality="$QUALITY" --size="$SIZE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "shot-${{ matrix.point }}", path: "qa/shots/**/*.png", retention-days: 7 }
+  publish:
+    needs: shoot
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: shot-*, merge-multiple: true, path: raw }
+      - env: { GH_TOKEN: "${{ github.token }}", TAG: "shots-${{ github.run_number }}" }
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          mkdir out && find raw -name '*.png' | while read -r f; do ffmpeg -nostdin -loglevel error -i "$f" -c:v libwebp -quality 92 -compression_level 6 "out/$(basename "${f%.png}").webp"; done
+          ls -l out
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes "Pictures of the game, drawn by its own renderer, run $GITHUB_RUN_ID"
