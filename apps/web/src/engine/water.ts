@@ -208,12 +208,16 @@ export class Surge {
     // In the door the flood continues the water of the stairwell, a finger lower, so that no gap opens between the two.
     const depth = (q: N, d: N): N => mix(max(0, this.#edge.sub(0.015)), d.mul(dry), smoothstep(0, 0.35, q.y));
     m.positionNode = vec3(positionGeometry.x, depth(p, body(p).x).sub(0.006), positionGeometry.z);
-    const at: N = varying(p), c: N = body(at).toVar(), deep: N = depth(at, c.x).toVar(), away: N = length(at).add(0.2), along: N = at.div(away);
-    // Ripples run with the water, away from the door. Two layers take turns, so that they never stretch.
-    const layer = (phase: number): N => { const k: N = fract(this.#t.mul(0.9).add(phase)); const q: N = at.sub(along.mul(k.mul(2.2))).toVar(), streak: N = noise(q.mul(1.9).add(phase)).g.mul(0.5).add(noise(q.mul(4.3).add(phase)).g.mul(0.5)); return vec4(noise(q.mul(0.55).add(phase)).rg.sub(0.5), streak, abs(k.sub(0.5)).mul(2).oneMinus()); };
+    const at: N = varying(p), c: N = body(at).toVar(), deep: N = depth(at, c.x).toVar(), along: N = normalize(at.add(vec2(0, 1.1)));
+    const eddy: N = noise(at.mul(0.5)).rg.sub(0.5).mul(0.5).toVar();
+    // Ripples run with the water, straight through the door and then apart. Two layers take turns, so that they never stretch.
+    const layer = (phase: number): N => { const k: N = fract(this.#t.mul(0.9).add(phase)); const q: N = at.add(eddy).sub(along.mul(k.mul(2.2))).toVar(), streak: N = noise(q.mul(1.9).add(phase)).g.mul(0.5).add(noise(q.mul(4.3).add(phase)).g.mul(0.5)); return vec4(noise(q.mul(0.55).add(phase)).rg.sub(0.5), streak, abs(k.sub(0.5)).mul(2).oneMinus()); };
     const one: N = layer(0).toVar(), two: N = layer(0.5).toVar(), chop: N = one.xy.mul(one.w).add(two.xy.mul(two.w)).mul(smoothstep(0, 0.12, c.x).mul(0.95)).toVar();
-    m.normalNode = transformNormalToView(normalize(vec3(c.y.add(chop.x).negate(), 1, c.z.add(chop.y))));
+    const lean: N = c.yz.mul(smoothstep(0, 0.35, at.y));
+    m.normalNode = transformNormalToView(normalize(vec3(lean.x.add(chop.x).negate(), 1, lean.y.add(chop.y))));
     const froth: N = silt(m, c.w.mul(0.5).add(smoothstep(0.16, 0.42, abs(chop.x).add(abs(chop.y))).mul(0.12)).add(smoothstep(0.035, 0.012, c.x).mul(0.2)).mul(dry.mul(0.6).add(0.4)), [0.055, 0.046, 0.027], [0.24, 0.225, 0.185], one.z.mul(one.w).add(two.z.mul(two.w)));
+    // Churned water breaks the sun into a broad shine, not into single sparks.
+    m.roughnessNode = max(m.roughnessNode, 0.16);
     // Silty water hides the floor from a hand's breadth on; the last film disappears into the carpet. The wall beside the door stays dry.
     const opening: N = max(step(0.2, at.y), step(abs(at.x), FIRE_DOOR.w / 2));
     m.opacityNode = smoothstep(0.003, 0.014, deep).mul(max(exp(deep.mul(-38)).oneMinus(), froth)).mul(opening);
