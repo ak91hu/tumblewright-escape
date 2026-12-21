@@ -1,0 +1,15 @@
+/* Tumblewright HUD: colours and type. Brass guides, signal invites action, alert warns. */
+@font-face { font-family: 'Instrument Serif'; font-weight: 400; font-display: swap; src: url('../fonts/instrument-serif.woff2') format('woff2'); }
+@font-face { font-family: 'Instrument Serif'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/instrument-serif-italic.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 500 700; font-display: swap; src: url('../fonts/barlow-condensed-600.woff2') format('woff2'); }
+@font-face { font-family: 'Inter Variable'; font-weight: 300 700; font-display: swap; src: url('../fonts/inter.woff2') format('woff2-variations'); }
+
+:root {
+  --ink: #090b0e; --bone: #f3efe6; --brass: #e2b04a; --signal: #5fd4e0; --alert: #ff6a55;
+  --panel: rgb(9 11 14 / 74%); --solid: #0d1013; --soft: rgb(243 239 230 / 74%); --faint: rgb(243 239 230 / 62%); --line: rgb(243 239 230 / 14%);
+  --serif: 'Instrument Serif', Georgia, serif; --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif; --sans: 'Inter Variable', system-ui, sans-serif;
+  color-scheme: dark;
+}
+/* Signal and alert keep apart for every kind of colour vision; they also differ in lightness. */
+:root[data-filter='deutan'], :root[data-filter='protan'] { --signal: #7cc4ff; --alert: #ff9a3d; --brass: #f0d060; }
+:root[data-filter='tritan'] { --signal: #62dfc4; --alert: #ff5c7a; --brass: #efb0a0; }

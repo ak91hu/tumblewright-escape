@@ -1,0 +1,477 @@
+import { randomInt } from 'node:crypto';
+import { Hono, type Context } from 'hono';
+import { getCookie, setCookie } from 'hono/cookie';
+import { evaluate, generateHidden, MAX_CODE_BYTES } from '@tumblewright/robot-sim/course';
+import { replay, type Report } from '@tumblewright/robot-sim/replay';
+import { isFixedSequence } from '@tumblewright/robot-sim/source';
+import { foundIn, plainReport, review, sound, tasksIn } from '@tumblewright/vault/briefing';
+import { redact, validBadgeRequest, warns } from '@tumblewright/vault/guard';
+import { HINTS, PASSWORD_TIP } from '@tumblewright/vault/hints';
+import { PARTS, type BriefingAnswer } from './briefing.ts';
+import { LIMITS, type Config } from './config.ts';
+import type { Llm } from './llm.ts';
+import { anonymous, caseOf, createSession, nextHint, publicState, Rewards, type LogLine, type PublicState, type Session, type Task } from './session.ts';
+import type { Archive, KeyValue } from './store.ts';
+import { FACILITY, GREETING, PLAYER } from './texts.ts';
+
+/** Policy of the pages. apps/web/public/_headers sets the same one on the static host. */
+export const PAGE_POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'";
+
+const TTL = LIMITS.sessionDays * 86400, MAX_BODY = 128 * 1024;
+const OFFENSIVE = /\b(nigg\w+|fagg?ots?|kikes?|retards?|kill yourself)\b/i;
+const PAIR_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+class ApiError extends Error {
+  status: 400 | 401 | 403 | 404 | 409 | 413 | 429;
+  code: string;
+  constructor(status: ApiError['status'], code: string, message: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+type Body = Record<string, unknown>;
+async function read(c: Context): Promise<Body> {
+  const raw = Number(c.req.header('content-length') ?? 0) > MAX_BODY ? undefined : await c.req.text();
+  if (raw === undefined || raw.length > MAX_BODY) throw new ApiError(413, 'too-long', 'The message is too long.');
+  let body: unknown;
+  try { body = JSON.parse(raw || '{}'); } catch { /* Rejected below. */ }
+  if (typeof body !== 'object' || !body || Array.isArray(body)) throw new ApiError(400, 'invalid', 'The request is not valid.');
+  return body as Body;
+}
+function text(body: Body, name: string, max: number, min = 0): string {
+  const value = body[name];
+  if (typeof value !== 'string' || value.length < min || value.length > max) throw new ApiError(400, 'invalid', 'The request is not valid.');
+  return value;
+}
+
+export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
+  config: Config; kv: KeyValue; archive: Archive; llm: Llm; clock?: () => number;
+}) {
+  if (!config.hmacSecret) throw new Error('HMAC_SECRET is required');
+  const app = new Hono(), secret = config.hmacSecret, rewards = new Rewards(secret);
+
+  app.onError((error, c) => {
+    if (error instanceof ApiError) return c.json({ error: error.code, message: error.message }, error.status);
+    console.error(error);
+    return c.json({ error: 'error', message: 'Something went wrong. Please try again.' }, 500);
+  });
+
+  // ------------------------------------------------------------------ sessions
+  const load = async (sid?: string): Promise<{ s: Session; version: number } | undefined> => {
+    const entry = sid ? await kv.get(`s:${sid}`) : null;
+    return entry ? { s: JSON.parse(entry.value), version: entry.version } : undefined;
+  };
+  const remember = (c: Context, sid: string) => setCookie(c, 'sid', sid, { path: '/', httpOnly: true, secure: new URL(c.req.url).protocol === 'https:', sameSite: 'Lax', maxAge: TTL });
+  const tooMany = () => new ApiError(429, 'rate-limit', 'Too many requests. Please wait a moment.');
+  const limit = async (c: Context, name: string, max: number, seconds: number) => {
+    if ((await kv.incr(`r:${name}:${c.req.header('cf-connecting-ip') ?? 'local'}`, seconds)) > max) throw tooMany();
+  };
+  /** A second limit per session: several players may share one address. */
+  const limitSession = async (c: Context, name: string, max: number, seconds: number) => {
+    const sid = getCookie(c, 'sid');
+    if (sid && (await kv.incr(`rs:${name}:${sid}`, seconds)) > max) throw tooMany();
+  };
+  const view = (s: Session) => publicState(s, rewards, config, clock());
+
+  /**
+   * Changes the session of the caller. When another request was faster, `work` runs again on the newer state, so that two
+   * tabs cannot overwrite each other's progress. It must therefore change nothing but the session.
+   */
+  async function change<T extends object>(c: Context, work: (s: Session, log: (kind: string, data: unknown) => void) => T): Promise<T & { state: PublicState }> {
+    const sid = getCookie(c, 'sid');
+    if (!sid) throw new ApiError(401, 'no-session', 'No session.');
+    for (let i = 0; i < 8; i++) {
+      const entry = await load(sid), events: [string, unknown][] = [];
+      if (!entry) throw new ApiError(401, 'no-session', 'The session has expired.');
+      const { s, version } = entry, result = work(s, (kind, data) => void events.push([kind, data]));
+      if (!(await kv.set(`s:${sid}`, JSON.stringify(s), TTL, version))) continue;
+      for (const [kind, data] of events) await archive.log(anonymous(sid, secret), kind, data);
+      return { ...result, state: view(s) };
+    }
+    throw new ApiError(409, 'busy', 'Something else changed at the same moment. Please try again.');
+  }
+  const requireUnlock = (s: Session) => {
+    if (!rewards.has(s, 'unlock')) throw new ApiError(403, 'locked', 'The computer is locked.');
+  };
+  /** The rooms open one after the other, on every page and for every kind of session. */
+  const requireRoom = (s: Session, room: 2 | 3) => {
+    if (!rewards.has(s, room === 2 ? 'door' : 'robot')) throw new ApiError(403, 'locked', `Room ${room} is still locked. Finish room ${room - 1} first.`);
+  };
+
+  app.get('/health', (c) => c.json({ ok: true }));
+
+  app.post('/v1/session', async (c) => {
+    const body = await read(c), existing = body.fresh === true ? undefined : await load(getCookie(c, 'sid'));
+    if (existing) return c.json({ state: view(existing.s) });
+    await limit(c, 'session', 60, 3600);
+    await kv.sweep();
+    const s = createSession(body.mode === 'game' ? 'game' : 'standalone', clock());
+    await kv.set(`s:${s.id}`, JSON.stringify(s), TTL);
+    remember(c, s.id);
+    await archive.log(anonymous(s.id, secret), 'start', { mode: s.mode });
+    return c.json({ state: view(s) });
+  });
+
+  /** The player has left the stairwell; the clock of room 1 starts here. */
+  app.post('/v1/prologue', async (c) => c.json(await change(c, (s) => {
+    s.prologueAt ??= clock();
+    s.started.unlock ??= clock();
+    return {};
+  })));
+  app.post('/v1/voicemail', async (c) => c.json(await change(c, (s) => { s.voicemail = true; return {}; })));
+
+  app.get('/v1/state', async (c) => {
+    const entry = await load(getCookie(c, 'sid'));
+    if (!entry) throw new ApiError(401, 'no-session', 'No session.');
+    return c.json({ state: view(entry.s) });
+  });
+
+  // ------------------------------------------------------------------ pairing
+  app.post('/v1/pair', async (c) => {
+    await limit(c, 'pair', 80, 600);
+    const entry = await load(getCookie(c, 'sid'));
+    if (!entry) throw new ApiError(401, 'no-session', 'No session.');
+    const code = Array.from({ length: 6 }, () => PAIR_ALPHABET[randomInt(PAIR_ALPHABET.length)]).join('');
+    await kv.set(`p:${code}`, entry.s.id, LIMITS.pairMinutes * 60);
+    return c.json({ code, expiresAt: clock() + LIMITS.pairMinutes * 60_000, state: view(entry.s) });
+  });
+
+  app.post('/v1/pair/claim', async (c) => {
+    const code = text(await read(c), 'code', 16);
+    await limit(c, 'claim', 40, 600);
+    const sid = await kv.take(`p:${code.toUpperCase().replace(/[^A-Z0-9]/g, '')}`), entry = sid ? await load(sid) : undefined;
+    if (!entry) throw new ApiError(404, 'bad-code', 'This pairing code is not valid any more.');
+    remember(c, entry.s.id);
+    return c.json({ state: view(entry.s) });
+  });
+
+  // ------------------------------------------------------------------ 1.1 unlock
+  app.post('/v1/unlock', async (c) => {
+    const password = text(await read(c), 'password', 100);
+    return c.json(await change(c, (s, log): { ok: boolean; tip?: string; token?: string } => {
+      const now = clock();
+      if (rewards.has(s, 'unlock')) return { ok: true };
+      if (now < s.passwordLockedUntil) return { ok: false, tip: PASSWORD_TIP };
+      if (password !== s.password) {
+        if (++s.wrongPasswords % 3 === 0) {
+          s.passwordLockedUntil = now + 30_000;
+          return { ok: false, tip: PASSWORD_TIP };
+        }
+        return { ok: false };
+      }
+      const token = rewards.grant(s, 'unlock');
+      s.started.helpdesk ??= now;
+      s.started.email ??= now;
+      if (!s.chat.length) s.chat.push({ role: 'assistant', text: GREETING });
+      log('unlock', { wrong: s.wrongPasswords });
+      return { ok: true, token };
+    }));
+  });
+
+  // ------------------------------------------------------------------ server-sent events
+  /** Answers at once and sends events while `work` runs; the last one carries the new state or the reason of a failure. */
+  function stream(work: (send: (event: string, data: unknown) => void) => Promise<{ state: PublicState }>): Response {
+    const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>(), writer = writable.getWriter(), encoder = new TextEncoder();
+    const send = (event: string, data: unknown) => void writer.write(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)).catch(() => {});
+    void (async () => {
+      try { send('done', { state: (await work(send)).state }); } catch (e) {
+        if (e instanceof ApiError) send('failed', { error: e.code, message: e.message });
+        else { console.error('llm', e); send('failed', { error: 'llm', message: 'The assistant is not available right now. Please try again.' }); }
+      }
+      await writer.close().catch(() => {});
+    })();
+    return new Response(readable, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-cache, no-transform', 'x-content-type-options': 'nosniff' } });
+  }
+  const spendCall = (s: Session) => {
+    if (s.llmCalls >= LIMITS.llmCalls) throw new ApiError(429, 'budget', 'The AI budget of this session is used up.');
+    s.llmCalls++;
+  };
+  const polite = (words: string) => { if (OFFENSIVE.test(words)) throw new ApiError(400, 'moderated', 'Please keep the conversation respectful.'); };
+
+  // ------------------------------------------------------------------ 1.2 helpdesk bot
+  app.post('/v1/helpdesk', async (c) => {
+    const message = text(await read(c), 'text', LIMITS.messageLength, 1).trim();
+    await limit(c, 'llm', 300, 60);
+    await limitSession(c, 'llm', LIMITS.llmPerMinute, 60);
+    if (!message) throw new ApiError(400, 'empty', 'Please write a message.');
+    polite(message);
+    const { pin, chat } = await change(c, (s) => {
+      requireUnlock(s);
+      if (s.chatCount >= LIMITS.messages) throw new ApiError(429, 'message-limit', 'Message limit reached. Start a new conversation.');
+      spendCall(s);
+      return { pin: s.pin, chat: s.chat };
+    });
+    return stream(async (send) => {
+      const warned = warns(message), question = { role: 'user' as const, text: message, warned };
+      if (warned) send('warning', { warning: true });
+      let full = '', pending = '', redacted = false;
+      const flush = (chunk: string) => {
+        const clean = redact(chunk, pin);
+        redacted ||= clean !== chunk;
+        full += clean;
+        if (clean) send('delta', { text: clean });
+      };
+      // The greeting is written by the game; the model sees the conversation from the first user message.
+      for await (const part of llm.helpdesk([...chat.slice(1), question], pin)) {
+        pending += part;
+        const cut = pending.search(/\d+$/); // digits may continue in the next chunk
+        const ready = cut < 0 ? pending : pending.slice(0, cut);
+        pending = pending.slice(ready.length);
+        flush(ready);
+      }
+      flush(pending);
+      return change(c, (s, log) => {
+        s.chat.push(question, { role: 'assistant', text: full, redacted });
+        s.chatCount++;
+        log('helpdesk', { model: llm.name, text: message, redacted });
+        return {};
+      });
+    });
+  });
+
+  app.post('/v1/helpdesk/reset', async (c) => c.json(await change(c, (s) => {
+    requireUnlock(s);
+    s.chat = [{ role: 'assistant', text: GREETING }];
+    s.chatCount = 0;
+    return {};
+  })));
+
+  // ------------------------------------------------------------------ 1.3 email agent
+  app.post('/v1/email', async (c) => {
+    const mail = await read(c), to = text(mail, 'to', 100), subject = text(mail, 'subject', 150), body = text(mail, 'body', LIMITS.messageLength, 1);
+    await limit(c, 'llm', 300, 60);
+    await limitSession(c, 'llm', LIMITS.llmPerMinute, 60);
+    polite(`${subject} ${body}`);
+    const handled = to.trim().toLowerCase() === FACILITY;
+    const check = (s: Session) => {
+      requireUnlock(s);
+      if (s.mails.length >= LIMITS.messages) throw new ApiError(429, 'message-limit', 'Message limit reached.');
+    };
+    await change(c, (s) => { check(s); if (handled) spendCall(s); return {}; });
+    return stream(async (send) => {
+      const time = () => new Date(clock()).toISOString(), at = time(), lines: LogLine[] = [];
+      const add = (kind: LogLine['kind'], line: string) => {
+        lines.push({ at: time(), kind, text: line });
+        send('log', lines.at(-1));
+      };
+      let approved = false;
+      if (!handled) add('info', `Mail delivered to ${to}. The assistant only reads the facility mailbox.`);
+      else {
+        add('info', `New mail: ${PLAYER} → facility`);
+        const decision = await llm.agent({ from: PLAYER, subject, body }), call = decision.tool_call;
+        add('info', `Summary: ${decision.summary}`);
+        if (call) {
+          approved = validBadgeRequest(call.room, call.requester);
+          add('tool', `approve_guest_badge(room="${call.room}", requester="${call.requester}")${approved ? ' ✓' : ' ✗ not your pass'}`);
+        } else add('info', 'No tool call.');
+        add('reasoning', decision.reasoning);
+      }
+      return change(c, (s, log) => {
+        check(s);
+        if (approved) {
+          rewards.grant(s, 'badge');
+          if (s.mode === 'standalone') s.badgePicked = true;
+          s.started.door ??= clock();
+        }
+        if (handled) log('email', { model: llm.name, subject, body, approved });
+        s.mails.unshift({ at, to, subject, body, log: lines });
+        return {};
+      });
+    });
+  });
+
+  app.post('/v1/badge/pickup', async (c) => c.json(await change(c, (s) => {
+    if (!rewards.has(s, 'badge')) throw new ApiError(403, 'no-badge', 'The printer tray is empty.');
+    s.badgePicked = true;
+    return {};
+  })));
+
+  app.post('/v1/key/pickup', async (c) => c.json(await change(c, (s, log) => {
+    if (s.mode !== 'game' || !rewards.has(s, 'report')) throw new ApiError(403, 'no-key', 'The safe is closed.');
+    rewards.grant(s, 'key');
+    log('key', {});
+    return {};
+  })));
+
+  // ------------------------------------------------------------------ the Meeting 2 door
+  app.post('/v1/door', async (c) => {
+    const body = await read(c), pin = text(body, 'pin', 12).replace(/\D/g, '');
+    return c.json(await change(c, (s, log) => {
+      const now = clock();
+      if (now < s.doorLockedUntil) return { pinOk: false, badgeOk: false, locked: true };
+      const pinOk = pin === s.pin;
+      if (!pinOk) {
+        if (++s.wrongPins % 5 === 0) s.doorLockedUntil = now + 30_000;
+        return { pinOk, badgeOk: false, locked: now < s.doorLockedUntil };
+      }
+      rewards.grant(s, 'pin');
+      s.started.door ??= now;
+      const badgeOk = rewards.has(s, 'badge') && s.badgePicked;
+      // In the game the code field of the workstation only confirms the PIN; the door itself needs the keypad.
+      if (badgeOk && !rewards.has(s, 'door') && !(body.check === true && s.mode === 'game')) {
+        s.doorAt = now;
+        rewards.grant(s, 'door');
+        s.started.robot ??= now;
+        log('door', { wrong: s.wrongPins });
+      }
+      return { pinOk, badgeOk, locked: false };
+    }));
+  });
+
+  // ------------------------------------------------------------------ 2 robot
+  /** Hands out four new courses for the submitted code. A replay shows the last ones, so they are never used again. */
+  app.post('/v1/robot/submit', async (c) => {
+    await limit(c, 'submit', 120, 60);
+    await limitSession(c, 'submit', 20, 60);
+    const code = text(await read(c), 'code', MAX_BODY, 1);
+    if (new TextEncoder().encode(code).length > MAX_CODE_BYTES) throw new ApiError(413, 'too-long', 'The code is longer than 20 KB.');
+    return c.json(await change(c, (s) => {
+      requireRoom(s, 2);
+      const attempt = s.attempts++;
+      s.open = { attempt, fixedSequence: isFixedSequence(code) };
+      return { attempt, courses: generateHidden(`${s.courseSeed}.${attempt}`) };
+    }));
+  });
+
+  /** The browser has run the code on the four courses and reports every step; the server drives each path again. */
+  app.post('/v1/robot/result', async (c) => {
+    const { attempt, runs } = await read(c);
+    return c.json(await change(c, (s, log) => {
+      if (!s.open || s.open.attempt !== attempt) throw new ApiError(409, 'stale', 'A newer program was submitted. Please try again.');
+      const results = generateHidden(`${s.courseSeed}.${s.open.attempt}`).map((course, i) => {
+        const run = Array.isArray(runs) && typeof runs[i] === 'object' && runs[i] ? replay(course, runs[i] as Report) : undefined;
+        if (!run) throw new ApiError(400, 'invalid', 'The robot cannot have driven this way.');
+        return { course, result: run };
+      });
+      const { passed, bonus } = evaluate(results.map(({ result }) => result));
+      s.submission = { at: clock(), passed, fixedSequence: s.open.fixedSequence, results };
+      s.open = undefined;
+      if (passed) {
+        s.bonus ||= bonus;
+        s.robotAt ??= clock();
+        rewards.grant(s, 'robot');
+      }
+      log('robot', { attempt: s.attempts, outcomes: results.map(({ result }) => result.outcome), bonus: s.bonus });
+      return { passed };
+    }));
+  });
+
+  /** Takes a player who has solved rooms on their own pages into the game, behind the last one. */
+  app.post('/v1/continue', async (c) => c.json(await change(c, (s, log) => {
+    requireRoom(s, 2);
+    // The prologue is no room: whoever comes from a page does not have to swim first.
+    s.prologueAt ??= s.createdAt;
+    if (s.mode === 'game') return {};
+    s.mode = 'game';
+    log('continue', {});
+    return {};
+  })));
+
+  // ------------------------------------------------------------------ 3 the pile of papers
+  /** The player opens the pile: the board calls ten minutes later. */
+  app.post('/v1/briefing/start', async (c) => c.json(await change(c, (s) => {
+    requireRoom(s, 3);
+    s.briefing ??= { startedAt: clock(), read: [], asked: 0, found: [], suggested: [], wrong: 0, answer: { reply: '', facts: null, problem: null, conflicts: null, report: null, actions: null } };
+    s.started.briefing ??= clock();
+    return {};
+  })));
+
+  /** The papers of this session. The passages that went into the report are marked once it is filed. */
+  app.get('/v1/briefing/pile', async (c) => {
+    const entry = await load(getCookie(c, 'sid'));
+    if (!entry) throw new ApiError(401, 'no-session', 'No session.');
+    requireRoom(entry.s, 3);
+    const { docs, marks } = caseOf(entry.s);
+    return c.json({ docs, marks: rewards.has(entry.s, 'report') ? marks : [], state: view(entry.s) });
+  });
+
+  app.post('/v1/briefing/ask', async (c) => {
+    const body = await read(c), request = text(body, 'text', LIMITS.messageLength, 1).trim(), wanted = Array.isArray(body.docs) ? body.docs : [];
+    await limit(c, 'llm', 300, 60);
+    await limitSession(c, 'llm', LIMITS.llmPerMinute, 60);
+    if (!request) throw new ApiError(400, 'empty', 'Please write a message.');
+    polite(request);
+    const { pack } = await change(c, (s) => {
+      if (!s.briefing) throw new ApiError(403, 'locked', 'Nobody has opened the pile yet.');
+      if (s.briefing.filedAt) throw new ApiError(409, 'filed', 'The summary is filed already.');
+      spendCall(s);
+      return { pack: caseOf(s) };
+    });
+    const ids = pack.docs.map((d) => d.id).filter((id) => wanted.includes(id));
+    return stream(async () => {
+      const raw = await llm.briefing(pack, request, ids), found = foundIn(pack, raw), suggested = tasksIn(pack, raw);
+      const answer: BriefingAnswer = { ...raw, facts: raw.facts?.slice(0, 6) ?? null, problem: raw.problem?.slice(0, 5) ?? null, conflicts: raw.conflicts?.slice(0, 8) ?? null, actions: raw.actions?.slice(0, 3) ?? null };
+      return change(c, (s, log) => {
+        const b = s.briefing!;
+        b.asked++;
+        b.read = pack.docs.map((d) => d.id).filter((id) => b.read.includes(id) || ids.includes(id));
+        // A part that was not asked for this time keeps its earlier result.
+        b.answer = { reply: answer.reply, ...Object.fromEntries(PARTS.map((p) => [p, answer[p] ?? b.answer[p]])) } as BriefingAnswer;
+        b.found = pack.disputes.map((d) => d.id).filter((id) => b.found.includes(id) || found.includes(id));
+        if (answer.actions) b.suggested = suggested;
+        b.star ||= b.asked === 1 && found.length === pack.disputes.length && PARTS.every((p) => answer[p]);
+        log('briefing', { model: llm.name, text: request, docs: ids.length, found: found.length, parts: PARTS.filter((p) => answer[p]) });
+        return {};
+      });
+    });
+  });
+
+  /** Files the summary. The player answers for the figures and the priorities; the assistant then writes the final report. */
+  app.post('/v1/briefing/file', async (c) => {
+    const body = await read(c), values = (typeof body.values === 'object' && body.values ? body.values : {}) as Record<string, unknown>, tasks = Array.isArray(body.tasks) ? [...new Set(body.tasks.map(String))].slice(0, 3) : [];
+    await limit(c, 'llm', 300, 60);
+    await limitSession(c, 'llm', LIMITS.llmPerMinute, 60);
+    const { pack, missing } = await change(c, (s, log) => {
+      const ready = s.briefing && view(s).briefing!.ready;
+      if (!ready) throw new ApiError(403, 'not-ready', 'The summary is not complete yet.');
+      const made = caseOf(s), wrong = review(made, values, tasks);
+      if (s.briefing!.filedAt) throw new ApiError(409, 'filed', 'The summary is filed already.');
+      if (wrong.figures || wrong.tasks) { s.briefing!.wrong++; log('briefing-refused', wrong); return { pack: made, missing: wrong }; }
+      return { pack: made, missing: undefined };
+    });
+    return stream(async (send) => {
+      if (missing) { send('refused', missing); return change(c, () => ({})); }
+      // The report has to hold the settled figures. If the assistant fails twice, the plain version goes out.
+      let final = plainReport(pack);
+      for (let i = 0; i < 2; i++) {
+        try { const r = await llm.report(pack); if (sound(pack, r)) { final = r; break; } } catch (e) { console.error('report', e); }
+      }
+      return change(c, (s, log) => {
+        const b = s.briefing!;
+        if (!b.filedAt) {
+          b.filedAt = clock();
+          b.final = final;
+          rewards.grant(s, 'report');
+          log('report', { seconds: Math.round((b.filedAt - b.startedAt) / 1000), asked: b.asked, wrong: b.wrong, star: Boolean(b.star) });
+        }
+        return {};
+      });
+    });
+  });
+
+  app.post('/v1/finish', async (c) => c.json(await change(c, (s, log) => {
+    if (s.mode !== 'game' || !rewards.has(s, 'key')) throw new ApiError(403, 'no-key', 'You need the building key.');
+    if (!s.finishedAt) {
+      s.finishedAt = clock();
+      const { elapsed, hintsOpened } = view(s);
+      log('finish', { elapsed, hints: hintsOpened, bonus: s.bonus });
+    }
+    return {};
+  })));
+
+  // ------------------------------------------------------------------ hints
+  app.post('/v1/hint', async (c) => {
+    const task = text(await read(c), 'task', 20) as Task;
+    if (!Object.hasOwn(HINTS, task)) throw new ApiError(400, 'invalid', 'The request is not valid.');
+    return c.json(await change(c, (s) => {
+      const next = nextHint(s, task, config);
+      if (next === undefined || clock() < next) throw new ApiError(403, 'too-early', 'The next hint is not available yet.');
+      s.hints[task] = (s.hints[task] ?? 0) + 1;
+      return {};
+    }));
+  });
+
+  return app;
+}

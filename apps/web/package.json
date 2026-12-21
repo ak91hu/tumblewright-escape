@@ -1,0 +1,34 @@
+{
+  "name": "@tumblewright/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@react-three/fiber": "^9.8.2",
+    "@tumblewright/hud": "workspace:*",
+    "@tumblewright/robot-sim": "workspace:*",
+    "@tumblewright/scene": "workspace:*",
+    "@tumblewright/vault": "workspace:*",
+    "monaco-editor": "^0.58.0",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "0.187.0",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "vite": "^8.4.2"
+  }
+}

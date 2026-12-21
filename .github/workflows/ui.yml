@@ -1,0 +1,49 @@
+name: ui
+# Renders the pictures of the interface with Cycles and publishes them as a release: the clue cards, and the chapters
+# from the reference stills of the workflow "renders".
+on:
+  workflow_dispatch:
+  push: { paths: ["tools/blender/export/ui.py", "tools/blender/ui/suite.jpg", ".github/workflows/ui.yml"] }
+permissions: { contents: read }
+concurrency: { group: "ui-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  pictures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: tools/blender/requirements.txt }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg libavif-bin libegl1 libgl1 libsm6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1
+      - run: pip install --extra-index-url https://download.blender.org/pypi/ bpy==5.0.1 "numpy<3"
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          python tools/blender/export/ui.py -- out=pictures spp=192
+          gh release download renders-2 --repo "$GITHUB_REPOSITORY" -D stills
+          mkdir -p out
+          for f in pictures/clue.*.png; do ffmpeg -loglevel error -i "$f" -vf scale=360:-1:flags=lanczos small.png -y; avifenc -q 56 --qalpha 70 -s 2 small.png "out/$(basename "${f%.png}").avif" >/dev/null; done
+          still() { ffmpeg -loglevel error -y -i "stills/$2.jpg" -vf "$3scale=640:360:flags=lanczos" small.png; avifenc -q 52 -s 2 small.png "out/chapter.$1.avif" >/dev/null; }
+          still prologue prologue_float ""
+          still office officeA ""
+          still meeting meeting "crop=1280:720:200:260,"
+          still street street ""
+          # Room 3 as the game draws it.
+          cp tools/blender/ui/suite.jpg stills/suite.jpg
+          still suite suite ""
+          ls -l out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: pictures, path: "out/*", retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: raw, path: "pictures/*", retention-days: 7 }
+  publish:
+    needs: pictures
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: pictures, path: out }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="ui-$(date -u +%Y%m%d)-$GITHUB_RUN_NUMBER"
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes "Pictures of the interface, run $GITHUB_RUN_ID"

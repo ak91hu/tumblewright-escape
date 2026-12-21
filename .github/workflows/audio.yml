@@ -1,0 +1,32 @@
+name: audio
+# Computes every sound of the game (no recordings), encodes it with Opus and publishes the result as a release.
+on:
+  workflow_dispatch:
+  push: { branches: [main], paths: ["tools/audio/**"] }
+permissions: { contents: read }
+concurrency: { group: audio, cancel-in-progress: true }
+jobs:
+  sounds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: tools/audio/requirements.txt }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install -r tools/audio/requirements.txt && python tools/audio/sounds.py out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: sounds, path: "out/*.webm\nout/sounds.json", retention-days: 7 }
+  publish:
+    needs: sounds
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: sounds, path: out }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          TAG="audio-$(date -u +%Y%m%d)-$GITHUB_RUN_NUMBER"
+          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes "Synthesised sounds, run $GITHUB_RUN_ID"
+          echo "Next: node tools/assets/lock.mjs $TAG" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,146 @@
+# Döntések
+
+## ADR-001 – Renderelő
+Külön fájlban: `ADR-001-renderer.md`.
+
+## ADR-002 – A geometria kódból készül, és GLB-ként érkezik
+A helyszíneket a `packages/scene` generátorai építik, a Blender-szkriptek méreteivel és színeivel. A `tools/assets/models.mjs` ebből helyszínenként egy GLB-t ír: cellákra darabolva, három részletességi szinttel, Meshopt-tömörítéssel. Az ütközőtestek, a feliratok helye és a horgonyok ugyanebben a fájlban utaznak.
+- **Szintek a generátorból:** a távoli szint letörés nélküli és kevesebb szeletű, nem utólag egyszerűsített háló. Így hibátlanok a normálok, és minden szint ugyanazokból a darabokból áll (egységteszt őrzi).
+- **Váltás:** a játék kamerájának távolsága dönt, 12% hiszterézissel. A three saját `LOD`-ja az árnyék kamerájára is váltana.
+- **Láthatóság:** a csukott tűzajtó mögött az iroda apró tárgyai nem rajzolódnak, a víztükörben csak a nagy felületek jelennek meg.
+- **`desk.glb`:** az önálló `/prompt-injection/` és `/robot/` oldal egy helyről látszó, 1,2 MB-os irodát kap (`desk.glb`, `robot.glb`).
+- **Mérve:** a letöltés 4,4 → 18,0 MB, a Standard háromszögszáma az irodában 395 → 164 ezer, a hívásoké 263 → 243. Lite-on az utca WebGL2-n 30 / 14 → 38 / 28 fps. A kódból való felépítés eddig is csak 0,01–0,3 mp volt, tehát a GLB önmagában nem gyorsít; a szintek és a darabolás igen.
+- **Második UV:** a nagy felületek térképét a `tools/assets/lightmap.mjs` teríti ki. Egy térkép síkvetület, ezért a három részletességi szint ugyanazt használja, és a sütés bemenete is ugyanebből jön.
+- **Eltérés:** a GLB-t nem a Blender exportálja, hanem ugyanaz a generátor, amelyik a Cycles bemenetét is adja.
+
+## ADR-003 – Fény: Cycles-lightmap, próbák és valós idejű nap
+- **Nagy felületek** (padló, fal, mennyezet, asztallap, járda, aula): Cycles-szel sütött lightmap a második UV-n, OIDN-zajszűréssel, UASTC HDR KTX2-ben. Iroda 2048 × 1024, lépcsőház 1024 × 512, utca 1024 × 1024 képpont; 6–32 texel/m.
+- **Apró és mozgó tárgyak:** irradiance-próbák rácsban (`tools/bake.mjs`). Több ezer apró alkatrész térképe szinte csak hézag lenne.
+- **Mit tartalmaz:** az ég és a lámpák teljes fényét, a napnak viszont csak a visszavert részét; a közvetlen napfény valós idejű, éles árnyékkal.
+- **Irány:** a lightmap nem tud irányt, a felületi egyenetlenség ezért csak enyhén sötétít benne.
+- **Csapda:** a Blender a lebegőpontos képet színként mentette, sRGB-görbével. A sütő ezért adatként jelöli a képeit, és mentés után visszaolvassa őket.
+
+## ADR-004 – Reflexiós panoráma Cycles-ből
+Mindhárom helyszínhez 2048 × 1024-es Cycles-panoráma készül, dobozra vetítve, betöltéskor szűrve. A korábbi futásidejű felvétel megszűnt, vele az indulás utáni külön shaderfordítás is.
+
+## ADR-005 – Egyetlen utófeldolgozási lánc
+Minden preset ugyanazon a láncon megy át (jelenet → kontaktárnyék → bloom → AgX → színkezelés → élsimítás), a drága lépések presetenként kapcsolnak. A Lite WebGPU-n MSAA-t, WebGL2-n SMAA-t kap (ADR-013). Így a presetek színe egyezik.
+
+## ADR-006 – Mock LLM
+A szabályalapú ellenfél a `__MOCK_LLM__` build-flag mögött van. Éles buildben a modul nem kerül a csomagba; kulcs és modell nélkül az AI-feladatok érthető hibaüzenetet adnak. Build-teszt ellenőrzi.
+
+## ADR-007 – Commitüzenetek
+A commitüzenetekben és a PR-leírásokban nincs eszköz- vagy szolgáltatónév (brief, 3. fejezet).
+
+## ADR-008 – Az anyagok egyedi értékei uniformok
+Azonos szerkezetű anyagok csak akkor osztoznak egy lefordított shaderen, ha a szövegük azonos. Ezért minden, ami anyagonként eltér (szín, skála, érdesség), uniform. Mérve ezen a gépen (1440×810, két futás): Standard 31–33 → 15–17 s, Lite 16–22 → 10 s az oldal megnyitásától a játszható állapotig.
+
+## ADR-009 – Az áttörés animációs textúrából
+A betóduló víz testét és lejtését 90 képkockás textúra mozgatja (`tools/assets/burst.mjs`, `flood.py` képletei). A perem és a hab keskenyebb a rács lépésénél, ezért az a shaderben marad. A cseppek ballisztikus pályája is a shaderben számolódik.
+
+## ADR-010 – A lépcsőház az épület magja
+A prológus lépcsőháza és a kijárat lépcsőháza ugyanaz a bejárható tér, az iroda alaprajzán belül, a referenciajelenet ajtajának koordinátáin. A korai kijutást a víz zárja el: az alsó karok a kulcs megszerzéséig víz alatt vannak. A keskeny ablak ezért nem néz ki a szabadba, tejüvege mögül jön a hideg fény.
+
+## ADR-011 – Hang futásidőben (elavult, lásd ADR-020)
+Minden hang WebAudióval szintetizált, nincs hangfájl. A beszédet a böngésző hangja olvassa fel, kikapcsolható.
+
+## ADR-012 – Az utca shaderei a munkaállomásnál fordulnak
+Az utca előfordítása akkor indul, amikor a játékos először leül vagy a kijelzőhöz lép (`World.warm`). Mérve ezen a gépen az ajtó utáni sötétség Lite-on 14,3 → 1,0 mp, Standardon 23,4 → 1,4 mp; a záró futásokban 1,4–1,7 mp.
+- **Csapda:** a fordító az azonos textúraobjektumokat egy kötésbe vonja össze. Az ég tükröződésének ezért az előfordítás előtt el kell készülnie, különben a nedves burkolat végleg csak az eget mutatja.
+
+## ADR-013 – Ami a Lite-ot 30 fps fölé viszi
+Mérve ezen a gépen, 1080p-n, az utcán (a legdrágább nézet): WebGPU 24 → 38, WebGL2 17 → 30 fps.
+- **Lombozat:** Lite-on a második részletességi szint az első: minden második levél és gaz marad, a levelek 1,35-szörösre nőnek, így a korona ugyanannyit takar.
+- **Fények:** kint a kijárati lámpa fénye nem létezik. Lite-on a robot fényszórója és a jelzőfény csak világít, nem vet fényt; Standardon és Highon igen.
+- **Sorrend:** a talaj és a lomb a takaró tárgyak után rajzolódik, a takart képpontok árnyalása kimarad.
+- **Élsimítás:** az irodában WebGPU-n az MSAA (45–62 a 28-cal szemben), WebGL2-n az SMAA (35 a 27-tel szemben) volt gyorsabb.
+- **Eltérés a brieftől:** a Lite felbontásskálája 0,60-ig mehet le (a kiinduló táblában 0,67), az árnyéktérkép 2048-as (ott 1024).
+
+## ADR-014 – Ellenfél és tárhely
+- **Ellenfél:** a felhasználó döntése szerint a `gpt-6-luna` modell az opencode átjárón át, a Responses protokollal, külön SDK nélkül. `store: false`, 3 próbálkozás, 60 mp-es határ. A nehézséget minden telepítés után a `calibrate` lépés méri; az első mérésen 31 próbából 29 a tervezett eredményt adta.
+- **Aldomain (elavult, lásd ADR-017):** a két `onrender.com` cím a böngészőnek két idegen oldal, a munkamenet sütije nem működne köztük. Ezért a statikus oldal átírási szabálya továbbítja a `/v1/*` kéréseket, és a böngésző egyetlen eredetet lát. Az első telepítéskor ellenőrizni kell, hogy a válaszok ezen az úton is folyamatosan érkeznek-e.
+
+## ADR-015 – KTX2-textúrák
+- **Mintás felületek** (szőnyeg, fa, szövet, burkolat…): szín és AO/érdesség/fém ETC1S, normál UASTC. Csempézhetők, ezért nem kerülnek közös atlaszba.
+- **Egyszerű zajos felületek:** közös zajtextúrából, a shaderben. A brief ezt megengedi, ahol olcsóbb.
+- **Lomb:** Cycles-szel renderelt ágak, szín és normál, 1024 képpont.
+- **`desk.*`:** az önálló `/prompt-injection/` oldal fele-negyede méretű változatokat tölt, hogy a 3 MB-os keretben maradjon.
+- **Kódoló:** a `basis_universal` v2_50 forrásból, rögzített commitról fordul a futtatón.
+
+## ADR-016 – Nagy munka csak GitHub Actionsön
+A felhasználó kérése: sütés, renderelés, kódolás és a jelenetképek is a futtatón készülnek (`assets`, `renders`, `shots`). A futtatóban nincs videokártya: a képek szoftveres rajzolással készülnek, a sebességről semmit nem mondanak.
+
+## ADR-017 – Minden ingyenes tárhelyen
+A felhasználó döntése (2026-12-19): „mindenből ingyenes megoldás”, `pages.dev`, ha az jobb. Jobb: a Render ingyenes szervere 15 perc után elalszik és kb. egy perc alatt ébred, havi 5 GB forgalma kb. 200 játékra elég, ingyenes adatbázisa 30 nap után lejár. A Cloudflare Pages statikus forgalma korlátlan, függvénye nem alszik el.
+- **Korlátok naponta:** 100 000 API-kérés, 100 000 adatbázis-írás. Egy játékos óránként kb. 900 kérést küld, tehát napi kb. 110 játékóra fér bele.
+- **Robotkód:** az ingyenes csomag kérésenként 10 ms processzoridőt ad, egy végtelen ciklus ennek többszöröse. Ezért a kódot a **játékos böngészője** futtatja a négy rejtett pályán, a szerver pedig minden lépést újra végigjár a saját pályáin, és csak a lehetséges útvonalat fogadja el. A pályákat csak a kód beküldése után adja ki, próbálkozásonként újakat.
+- **Amit ez felad a specből:** aki a böngészőjét módosítja, kézzel összerakott útvonalat is beküldhet a kiadott pályákra. Ranglista nincs, ezért csak magát csapja be. A kulcs állapotmódosítással továbbra sem szerezhető meg.
+- **Munkamenet:** SQLite-sor verziószámmal; ha két fül egyszerre ír, a lassabb újra lefut a friss állapoton.
+- **Próba:** a végigjátszás, a lapteszt és a terheléses teszt a futtatón a tárhely saját futtatókörnyezetében megy. A 10 ms-os korlátot az nem tartatja be; az éles oldalon 20 egyidejű játékosnál egyetlen kérést sem állított le.
+- **Kulcs:** a brief a kulcsot csak a Renderen engedte. A felhasználó a GitHubot kérte, ezért a repó titkai között van, és a telepítés a tárhely titkai közé másolja.
+
+## ADR-018 – A titok egy furcsa nap, nyomkártyák, 5 segítség
+A felhasználó kérése (2026-12-19).
+- **Titok:** mókás tech-adat, munkamenetenként sorsolva; a részletei a széfben vannak (ADR-024). Megfejtés után a kártyán, a botnál és a Case file-ban is látszik a történet.
+- **Ismertető és nyomkártyák:** külön ablak a gépen, belépés után magától megnyílik. A hat kártya ingyenes.
+- **Segítségek:** az 1. szobában összesen öt, bármikor nyitható: 1 a jelszóhoz, 2 a bothoz, 2 a levélhez; mindegyik +2 perc. A spec időzített, feladatonkénti három tippje csak a robotnál maradt. A tárgyaló ajtajához nincs külön segítség, azt a célok listája vezeti.
+
+## ADR-019 – A `/robot/` oldal értékel és továbbenged
+A felhasználó kérése (2026-12-19).
+- **Kiértékelés:** beküldés után azonnal látszik, követelményenként: 4 / 4 cél, 0 ütközés, pályánként legfeljebb 300 lépés. A leghosszabb út aránya csak a bónuszcsillagról dönt (1,5×). A szerver ugyanazzal a függvénnyel dönt (`evaluate`).
+- **Továbblépés:** ha minden teljesül, a gomb a következő szobába visz. Az 1. szobát kihagyni már nem lehet, lásd ADR-025.
+
+## ADR-020 – Számított hangok a futtatóról
+A felhasználó kérése (2026-12-19): minőségi, témához illő, sok hang.
+- **Készítés:** a `tools/audio` fizikai modellekből számolja a hangokat (rezgésmódok, buborékok, akadozó súrlódás, szűrt zaj), az `audio` folyamat Opusba kódolja és kiadásként közzéteszi. Letöltött vagy felvett minta nincs. 51 hang, 120 változattal, 2,6 MB.
+- **Lejátszás:** a tárgyak hangja térben szól (HRTF), a helyiségeknek saját visszhangjuk van, víz alatt a külvilág eltompul.
+- **Fütyörészés:** három saját dallam, az irodában, ha épp nem történik semmi; a beállításokban kikapcsolható.
+- **Nem ellenőrzött:** a hangokat színképen és mérőszámokon néztük, füllel még senki sem hagyta jóvá. A lélegzet továbbra is számított.
+
+## ADR-021 – Mozgás az irodában
+A felhasználó szerint a közlekedés nehézkes volt.
+- **Sebesség:** 2,3 m/s séta és 4,2 m/s futás. A spec 1,4 és 3 m/s-ot ír, de az iroda 36 m hosszú.
+- **Ütközés:** karcsúbb játékos, a székek ütközőteste kerek és kisebb, így nem lehet bennük megakadni.
+- **`F`:** a játékos magától odasétál az aktuális célhoz, a bútorokat kikerülve; bármelyik mozgásbillentyű megszakítja. Csak azt a célt ismeri, amelyet a jelölő vagy az iránytű amúgy is mutat.
+
+## ADR-022 – Víz
+A felhasználó kérése: hitelesebb áttörés, hitelesebb alámerülés, több úszó tárgy.
+- **Áttörés:** sekélyvízi szimuláció 5 cm-es rácson (`tools/assets/burst.mjs`), a bútorok és a fal az útjában állnak. Mélység, lejtés és hab egy textúrában, a 14 besodort tárgy pályája külön fájlban. A 4,4 × 6,2 m-es lépcsőház kiürülése adott görbét követ, azt nem szimuláljuk.
+- **Alámerülés:** a játék a víz alatt kezdődik, és minden elvétett ütem lehúz. Vízvonal a szemmagasságban, zavaros víz, buborékok, felbukkanás után lefutó cseppek. A ritmus addig áll, amíg a fej víz alatt van.
+- **Úszó tárgyak:** 26, egymásnak, a falnak és a játékosnak ütköznek, az áradat kiviszi őket az ajtón.
+
+## ADR-023 – A felület renderelt képei
+A nyomkártyák hat csendélete és a fejezetválasztó képei Cycles-renderek (`ui` folyamat). A zárt fejezetek képe rejtve marad, mert az utolsó elárulná a fordulatot.
+
+## ADR-024 – A megoldások titkosított széfben
+A felhasználó kérése (2026-12-20): „A titkok és a szobák megoldásai ne legyenek megismerhetőek a github repoból!”
+- **Széf:** a `packages/vault/src` nincs a gitben, csak a titkosított `vault.bin` (AES-256-GCM). Benne vannak az utasítások a modellnek, a titkok, a segítségek, az áruló játékszövegek, a beépített ellenfél, a 3. szoba iratai, a megoldások és minden olyan teszt, amelyik végigjátssza a játékot.
+- **Kulcs:** a `VAULT_KEY` GitHub-titok, helyben a git által kihagyott `.vault-key`. Nélküle a `packages/vault/sample` ártalmatlan mintaszövegeivel épül a játék.
+- **Naplók:** a `calibrate` csak sorszámot ír ki, a bukott tesztek képei titkosítva kerülnek a futás mellé.
+- **Új titkok:** az 1. szoba titkait kicseréltük, mert a régiek a git történetében benne vannak.
+- **Ami így is kikövetkeztethető:** a helyszínek modellje és a szerver szabályai nyilvános kódban vannak. Teljes titkot csak a privát repó adna. A git korábbi története külön döntés.
+
+## ADR-025 – Kötött sorrend
+A felhasználó kérése: a szobák egymásból nyíljanak, és egyiket se lehessen kihagyni.
+- **A szerver dönt:** a 2. szoba végpontjai a tárgyaló ajtaját, a 3. szobáéi a robot sikerét, a kulcs a leadott jelentést kérik; önálló oldalon is.
+- **Oldalak:** a `/robot/` és a `/briefing/` zárva marad, amíg az előző szoba nincs kész, és megmondja, hová kell menni. Ezzel a spec önálló gyakorló módja megszűnt: az oldalak egymás után nyílnak.
+- **Átlépés a játékba:** aki az oldalakon oldotta meg a szobákat, a játékban utánuk folytatja (`/v1/continue`).
+
+## ADR-026 – 3. szoba: az igazgató irodája
+A felhasználó leírása („A káosz felszámolása – AI Office Rescue”) alapján.
+- **Helye:** a Meeting 2 északi fala mögött, 8 × 7 m. Az ajtót a robot nyitja, ha a program átment. A főkulcs átkerült az itteni széfbe; a robot már nem ad át kulcsot, hanem kivezet.
+- **Feladat:** hat irat (3 levél, négyoldalas kézírás, ügyféltáblázat, ellentmondásos jelentés), kb. 1000 szó. Az asszisztens a valódi modell; azt adja, amit a játékos kér. Öt eredmény kell, akár egyetlen kérésből (bónuszcsillag).
+- **Döntés:** az ellentmondásokat és a három sürgős teendőt a játékos zárja le, a szerver ellenőrzi. Ezután a modell megírja a végleges oldalt; ha elavult adat marad benne, vagy a modell nem válaszol, a szerver a saját változatát adja ki.
+- **Idő:** 10 perc, a szerver méri. Lejárat után is leadható, +5 perc; minden hibás leadás +1 perc. A rangok határa 10–15 perccel kitolódott.
+- **AHA:** leadáskor kb. 280 papír és cetli felszáll, és rendbe rakja magát; a nagy kijelzőn egymás mellett az iratkupac és a kész jelentés, bekezdésenként a forrásokkal.
+- **Munkamenetenként más:** számok, határidők, ügyfél, és az is, melyik irat téved.
+- **Eltérés a brieftől:** a letöltési keretek két szobára szóltak; a 3. szoba saját, 4 MB-os keretet kapott, az összes 32 MB lett (Lite), a játék saját kódjáé 0,25 helyett 0,28 MB.
+
+## Eltérések a képernyőtervektől
+| Tábla | Eltérés | Ok |
+|---|---|---|
+| 05 `/robot/` | a flipchart és a székek kisebbek, a cellájukon belül maradnak | a spec szerint egy tárgy sem érhet a szomszéd cellába |
+| 01 iroda | a szoba 36 × 15,4 m, több zónával | a Blender-jelenet csak a kamera előtti részt építi meg |
+| 06 Case file | „Continue on your laptop” a „phone” helyett | a spec kizárja az érintőképernyős vezérlést, a párosítást a laptophoz írja |
+| 08 beállítások | a presetek mellett fps-cél áll, nem letöltési méret | a letöltés minden preseten azonos, kb. 24 MB; a 28/52/86 MB valótlan volna |
+| 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | az 1. szobában öt segítség, a 2. és a 3. szobában három-három tipp van, összesen 11 |

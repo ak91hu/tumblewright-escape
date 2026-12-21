@@ -1,0 +1,341 @@
+import * as THREE from 'three/webgpu';
+import {
+  abs, atan, cameraPosition, clearcoatRoughness, dot, float, floor, Fn, fract, length, materialColor, materialRoughness, max, min, mix, normalize, normalWorld, normalMap, normalWorldGeometry,
+  pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
+} from 'three/tsl';
+import { SOAKED, STAGES, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
+import { bakedUrl } from './baked';
+import { leafTextures, surfaceTextures } from './ktx';
+import { noiseTexture, slopeTexture } from './textures';
+
+// The node graph is dynamic; its public typings do not describe swizzles and operators completely.
+type N = any;
+
+/**
+ * A value that differs between materials. Everything of this kind has to be a uniform: materials of the same structure
+ * then produce the same shader text and share one compiled program. Written as constants, every surface would need a
+ * program of its own, and the start would take several times as long.
+ */
+const own = (v: number | RGB): N => (typeof v === 'number' ? uniform(v) : uniform(new THREE.Vector3(...v)));
+
+const half = (data: Uint16Array<ArrayBuffer>, x: number, y: number, z: number) => {
+  const t = new THREE.Data3DTexture(data, x, y, z);
+  t.format = THREE.RGBAFormat;
+  t.type = THREE.HalfFloatType;
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+};
+const EMPTY = half(new Uint16Array(4), 1, 1, 1);
+
+/**
+ * The light of one place: a baked picture for the large surfaces, baked probes for everything else, and a baked reflection. All values are uniforms, so a
+ * moving object can walk from one room into another without a new shader.
+ */
+export class Room {
+  #r: N = texture3D(EMPTY); #g: N = texture3D(EMPTY); #b: N = texture3D(EMPTY);
+  #min = uniform(new THREE.Vector3()); #size = uniform(new THREE.Vector3(1, 1, 1)); #res = uniform(new THREE.Vector3(1, 1, 1));
+  #mean = uniform(1);
+  /** 1 fades to the light of the sky outside of the probe volume. */
+  #fade = uniform(0);
+  #at = uniform(new THREE.Vector3()); #boxMin = uniform(new THREE.Vector3(-1e4, -1e4, -1e4)); #boxMax = uniform(new THREE.Vector3(1e4, 1e4, 1e4));
+  /** Lightning lifts all ambient light for a moment. */
+  gain = uniform(1);
+  #environment?: THREE.Texture;
+  #nodes: N[] = [];
+  readonly probes: boolean;
+  /** Irradiance on the large surfaces, over their second texture coordinates. Set before the materials are made. */
+  lightmap?: THREE.Texture;
+  constructor(probes: boolean) { this.probes = probes; }
+
+  setProbes(stage: StageName, { textures, mean }: ProbeSet) {
+    const { min: lo, max: hi, res } = STAGES[stage].volume;
+    [this.#r.value, this.#g.value, this.#b.value] = textures;
+    this.#min.value.set(...lo);
+    this.#size.value.set(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+    this.#res.value.set(...res);
+    this.#mean.value = mean;
+    this.#fade.value = stage === 'street' ? 1 : 0;
+  }
+  /** Reflections are projected onto this box, seen from the capture point. */
+  setBox(at: V3, lo: V3, hi: V3) {
+    this.#at.value.set(...toWorld(at));
+    this.#boxMin.value.set(lo[0], lo[2], -hi[1]);
+    this.#boxMax.value.set(hi[0], hi[2], -lo[1]);
+  }
+  set environment(t: THREE.Texture) { this.#environment = t; for (const n of this.#nodes) n.value = t; }
+  get environment() { return this.#environment!; }
+  copy(o: Room) {
+    for (const [a, b] of [[this.#r, o.#r], [this.#g, o.#g], [this.#b, o.#b]]) a.value = b.value;
+    for (const [a, b] of [[this.#min, o.#min], [this.#size, o.#size], [this.#res, o.#res], [this.#at, o.#at], [this.#boxMin, o.#boxMin], [this.#boxMax, o.#boxMax]]) a.value.copy(b.value);
+    this.#mean.value = o.#mean.value; this.#fade.value = o.#fade.value; this.gain.value = o.gain.value;
+    if (o.#environment) this.environment = o.#environment;
+  }
+
+  #lookup(direction: N, rough: N): N {
+    const node: N = pmremTexture(this.#environment ?? placeholder!, direction, rough);
+    this.#nodes.push(node);
+    return node;
+  }
+  radiance(normal: N, rough: N): N {
+    const view = normalize(positionWorld.sub(cameraPosition)), r: N = normalize(mix(reflect(view, normal), normal, pow(rough, 4))).toVar();
+    const safe: N = r.add(step(abs(r), vec3(1e-4)).mul(1e-4)).toVar();
+    const t: N = max(this.#boxMin.sub(positionWorld).div(safe), this.#boxMax.sub(positionWorld).div(safe)).toVar();
+    const near: N = max(min(t.x, min(t.y, t.z)), 0);
+    return this.#lookup(positionWorld.add(r.mul(near)).sub(this.#at), rough).mul(this.gain);
+  }
+  /** Irradiance from first-order spherical harmonics, and how much of it comes from the probes. */
+  irradiance(normal: N): N {
+    const n: N = vec3(normal.x, normal.z.negate(), normal.y).toVar();
+    if (!this.probes) return vec4(this.#lookup(normal, float(1)).mul(Math.PI), 1);
+    const p: N = vec3(positionWorld.x, positionWorld.z.negate(), positionWorld.y).add(n.mul(0.12)).sub(this.#min).div(this.#size).toVar();
+    const h: N = vec3(0.5).div(this.#res), q: N = p.clamp(h, h.oneMinus()).toVar();
+    // The non-linear reconstruction stays positive opposite a strong light, e.g. on the ceiling next to a lamp.
+    const channel = (sh: N): N => {
+      const r1: N = sh.xyz.mul(0.5), len: N = length(r1).add(1e-5).toVar(), r: N = min(len.div(max(sh.w, 1e-5)), 0.95).toVar(), u: N = dot(r1.div(len), n).mul(0.5).add(0.5);
+      const e: N = r.mul(2).add(1).toVar(), a: N = r.oneMinus().div(r.add(1)).toVar();
+      return sh.w.mul(a.add(a.oneMinus().mul(e.add(1)).mul(pow(max(u, 1e-4), e))));
+    };
+    const light: N = vec3(channel(this.#r.sample(q).toVar()), channel(this.#g.sample(q).toVar()), channel(this.#b.sample(q).toVar())).mul(this.gain);
+    const d: N = min(p, p.oneMinus()).mul(this.#size), weight: N = mix(1, smoothstep(-0.3, 0.5, min(d.x, min(d.y, d.z))), this.#fade);
+    return vec4(light, weight);
+  }
+  /** The same from the baked picture. It knows no direction, so bumps only darken a little. */
+  mapped(normal: N): N {
+    return vec4(texture(this.lightmap!, uv(1)).rgb.mul(this.gain).mul(dot(normal, normalWorldGeometry).clamp(0.4, 1)), 1);
+  }
+  /** Reflections fade where little light arrives; this stands in for specular occlusion. */
+  shade(light: N): N { return this.probes ? dot(light, vec3(0.3, 0.5, 0.2)).div(this.#mean).clamp(0.12, 1.25) : float(1); }
+}
+
+/** Feeds the light of a room into the lighting model of a material. */
+class RoomLightNode extends (THREE as N).LightingNode {
+  static get type() { return 'RoomLightNode'; }
+  room: Room; outside?: Room; reflection: number; diffuseOnly: boolean; mapped: boolean;
+  constructor(room: Room, outside?: Room, reflection = 1, diffuseOnly = false, mapped = false) { super(); this.mapped = mapped; this.room = room; this.outside = outside; this.reflection = reflection; this.diffuseOnly = diffuseOnly; }
+  setup(builder: N) {
+    const { context } = builder, light: N = (this.mapped ? this.room.mapped(normalWorld) : this.room.irradiance(normalWorld)).toVar();
+    const diffuse: N = this.outside && !this.mapped ? mix(this.outside.irradiance(normalWorld).rgb, light.rgb, light.w) : light.rgb;
+    if (this.diffuseOnly) { context.irradiance.addAssign(diffuse); return; }
+    context.iblIrradiance.addAssign(diffuse);
+    const shade: N = this.room.shade(light.rgb).mul(own(this.reflection)).toVar();
+    context.radiance.addAssign(this.room.radiance(normalWorld, roughness).mul(shade));
+    const coat = context.lightingModel.clearcoatRadiance;
+    if (coat) coat.addAssign(this.room.radiance(normalWorldGeometry, clearcoatRoughness).mul(shade));
+  }
+}
+export function lit<M extends THREE.NodeMaterial>(material: M, room: Room, outside?: Room, reflection = 1, diffuseOnly = false, mapped = false): M {
+  (material as N).setupLightMap = () => new RoomLightNode(room, outside, reflection, diffuseOnly, mapped);
+  return material;
+}
+
+// ------------------------------------------------------------------ rooms
+export const rooms = { office: new Room(true), stairs: new Room(true), suite: new Room(true), street: new Room(true) } satisfies Record<StageName, Room>;
+export const skies = { day: new Room(false), storm: new Room(false) };
+/** Follows the robot and other moving things. */
+export const moving = new Room(true);
+
+/** Edge length of a face of the prefiltered reflections: a quarter of the width of the panoramas. */
+const CUBE = 256;
+let placeholder: THREE.Texture | undefined;
+let filter: N;
+/**
+ * Prefilters a sky or the panorama of a room for reflections. The generator of this three.js version switches the renderer to
+ * its own target and leaves it there; without the restore every later frame would miss the canvas.
+ */
+export function prefilter(renderer: THREE.WebGPURenderer, source: THREE.Texture): THREE.Texture {
+  const target = renderer.getRenderTarget(), face = renderer.getActiveCubeFace(), level = renderer.getActiveMipmapLevel();
+  filter ??= new (THREE as N).PMREMGenerator(renderer);
+  try { return (source.mapping === THREE.EquirectangularReflectionMapping ? filter.fromEquirectangular(source) : filter.fromCubemap(source)).texture; }
+  finally { renderer.setRenderTarget(target, face, level); }
+}
+/** Needs the renderer once: every material starts with an empty reflection of the final size. */
+export function prepareRooms(renderer: THREE.WebGPURenderer) {
+  if (placeholder) return;
+  const target = new (THREE as N).CubeRenderTarget(CUBE, { type: THREE.HalfFloatType });
+  placeholder = prefilter(renderer, target.texture);
+  for (const r of [...Object.values(rooms), ...Object.values(skies), moving]) r.environment = placeholder;
+}
+
+// ------------------------------------------------------------------ shared shader parts
+let noiseNode: THREE.Texture | undefined;
+/** Tileable noise: r large and soft, g medium, b fine, a scratches. Cheaper to compile than noise in the shader. */
+export const noise = (at: N): N => texture((noiseNode ??= noiseTexture()), at);
+let slopeNode: THREE.Texture | undefined;
+/** Colour, roughness and bumps of plaster, plastic, concrete and similar surfaces, from the shared noise maps. */
+function grain(m: N, s: Surface): { color: N; rough: N } {
+  const { m: tile, cells = 64, bump = 0.2 } = s.tex!, fineScale = cells / 2 / 128 / tile, at: N = uv().mul(own(fineScale)), large: N = noise(uv().mul(own(1 / tile))).r, t: N = noise(at).b.mul(0.62).add(large.mul(0.2)).add(0.09);
+  const slope: N = texture((slopeNode ??= slopeTexture()), at).rg.sub(0.5).mul(own(bump * 0.85));
+  m.normalNode = normalMap(vec3(slope.add(0.5), 1), vec2(1, 1));
+  return { color: mix(own(s.c), own(s.c2 ?? s.c), t), rough: large.mul(0.16).add(0.92).mul(own(s.rough)) };
+}
+
+/** Soaked share of the office carpet, 0 before the door bursts. */
+export const flood = { reach: uniform(1) };
+
+/** Animated rings of rain drops: returns the tilt of the water surface. */
+export const ripples = /* @__PURE__ */ Fn(([p, strength]: N[]) => {
+  const tilt: N = vec2(0).toVar();
+  for (const [scale, seed, speed] of [[3.1, 0, 1.1], [4.7, 17.3, 1.45]]) {
+    const q: N = p.mul(scale).add(seed).toVar(), cell: N = floor(q).toVar();
+    const h: N = fract(sin(vec3(dot(cell, vec2(127.1, 311.7)), dot(cell, vec2(269.5, 183.3)), dot(cell, vec2(419.2, 371.9)))).mul(43758.5453)).toVar();
+    const to: N = fract(q).sub(h.xy.mul(0.5).add(0.25)).toVar(), d: N = length(to).add(1e-4).toVar(), age: N = fract(time.mul(speed).add(h.z)).toVar(), ring: N = d.sub(age.mul(0.42)).toVar();
+    tilt.addAssign(to.div(d).mul(sin(ring.mul(75)).mul(smoothstep(0.07, 0, abs(ring))).mul(age.oneMinus())));
+  }
+  return tilt.mul(strength);
+});
+
+/** Wear that every surface shares: uneven tone, dust on top, greasy patches on smooth materials. */
+function wear(s: Surface, color: N, rough: N): { color: N; rough: N } {
+  const p: N = uv(), a: N = noise(p.mul(0.37)).toVar(), b: N = noise(p.mul(1.9).add(0.31)), up: N = smoothstep(0.75, 0.98, normalWorldGeometry.y);
+  const dust: N = up.mul(smoothstep(0.42, 0.8, a.g)).mul(own(s.rough < 0.6 ? 0.07 : 0.04));
+  const tone: N = a.r.sub(0.5).mul(0.07).add(b.g.sub(0.5).mul(0.05)).mul(own((s.metal ?? 0) > 0.4 ? 0.35 : 1)).add(1);
+  const greasy = s.rough < 0.5, smudge: N = smoothstep(0.5, 0.78, b.r).mul(own(greasy ? 0.06 : 0)).add(a.a.sub(0.5).mul(0.05)).add(a.g.sub(0.5).mul(own(greasy ? 0 : 0.1)));
+  return { color: mix(color.mul(tone), color.mul(0.6).add(vec3(0.15, 0.14, 0.125)), dust), rough: rough.add(smudge).add(dust).clamp(0.02, 1) };
+}
+
+const cache = new Map<string, THREE.NodeMaterial>();
+
+/** Where a material is used: its room, and the sky that lights things outside. */
+export interface Place { id: string; room: Room; sky: Room }
+export const PLACES: Record<StageName | 'moving', Place> = {
+  office: { id: 'office', room: rooms.office, sky: skies.day }, stairs: { id: 'stairs', room: rooms.stairs, sky: skies.day },
+  suite: { id: 'suite', room: rooms.suite, sky: skies.day }, street: { id: 'street', room: rooms.street, sky: skies.storm }, moving: { id: 'moving', room: moving, sky: skies.day },
+};
+/** `mapped`: for geometry whose indirect light is in the baked picture of its place. */
+export function material(name: MaterialName, place: Place, mapped = false): THREE.NodeMaterial {
+  const id = `${place.id}/${name}${mapped ? '/mapped' : ''}`;
+  let m = cache.get(id);
+  if (!m) cache.set(id, (m = create(name, surface(name), place, mapped)));
+  return m;
+}
+
+function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped: boolean): THREE.NodeMaterial {
+  if (name === 'leaves') return foliage(sky);
+  const soaked = id === 'office' && name === 'carpet', physical = Boolean(s.coat || s.rain || soaked);
+  const m: N = physical ? new THREE.MeshPhysicalNodeMaterial() : new THREE.MeshStandardNodeMaterial();
+  m.name = name;
+  m.roughness = s.rough;
+  m.metalness = s.metal ?? 0;
+  m.color.setRGB(...s.c, THREE.LinearSRGBColorSpace);
+  const plain = s.tex?.kind === 'noise';
+  if (s.emit) { m.emissive.setRGB(...s.emit, THREE.LinearSRGBColorSpace); m.emissiveIntensity = s.emitPower ?? 0; }
+  if (s.doubleSide) m.side = THREE.DoubleSide;
+  if (s.coat) { m.clearcoat = s.coat; m.clearcoatRoughness = 0.08; }
+
+  let color: N = (materialColor as N).rgb, rough: N = materialRoughness;
+  if (plain) ({ color, rough } = grain(m, s));
+  else if (s.tex) {
+    const t = surfaceTextures(name), range = surfaceRange(s), orm: N = texture(t.orm), between = ([lo, hi]: readonly [number, number] | readonly [RGB, RGB] | readonly number[], at: N): N => mix(own(lo), own(hi), at);
+    m.normalMap = t.normal;
+    color = between(range.color, texture(t.color).rgb);
+    rough = between(range.rough, orm.g);
+    m.aoNode = between(range.occlusion, orm.r);
+  }
+  if (name === 'blades') color = (vertexColor() as N).rgb;
+  else if (name === 'weeds') color = tint();
+  else if (name === 'crackedGlass') {
+    const pane = cracked();
+    ({ color, rough } = pane);
+    m.opacityNode = pane.solid;
+    m.alphaTest = 0.5;
+  }
+  else if (!s.emit) ({ color, rough } = wear(s, color, rough));
+  if (s.wet !== undefined) {
+    // Everything that stood in the flood is dark and glossy up to an uneven tide mark.
+    const tide: N = noise(positionWorld.xz.add(positionWorld.y.mul(0.3)).mul(0.6)).r.mul(0.14).add(own(s.wet - 0.05)), wet: N = smoothstep(-0.015, 0.16, tide.sub(positionWorld.y)).toVar();
+    color = color.mul(mix(1, own(name === 'fireDoor' ? 0.7 : 0.46), wet));
+    rough = mix(rough, rough.mul(0.45), wet);
+  }
+  if (s.rain !== undefined) {
+    const p: N = vec2(positionWorld.x, positionWorld.z), bent: N = p.add(noise(p.mul(0.13)).rg.sub(0.5).mul(2)).add(noise(p.mul(0.5)).gr.sub(0.5).mul(0.4)), large: N = noise(bent.mul(0.052)).r.mul(0.8).add(noise(bent.mul(0.21).add(0.4)).r.mul(0.2)), edge: N = own(0.62 - 0.26 * s.rain);
+    const puddle: N = smoothstep(edge, edge.add(0.035), large).mul(smoothstep(0.9, 0.99, normalWorldGeometry.y)).toVar(), ring: N = ripples(p, own(name === 'lobbyFloor' ? 0.02 : 0.17));
+    color = color.mul(0.55).mul(mix(1, 0.7, puddle));
+    rough = mix(rough.mul(0.55), 0.12, puddle);
+    m.clearcoatNode = puddle.mul(0.65).add(0.35);
+    m.clearcoatRoughnessNode = mix(0.22, 0.02, puddle);
+    m.clearcoatNormalNode = transformNormalToView(normalize(mix(normalWorldGeometry, vec3(ring.x, 1, ring.y), puddle)));
+  }
+  if (soaked) {
+    // flood.py, wet_floor(): soaked patches that thin out away from the door, with films of standing water on them.
+    const p: N = vec2(positionWorld.x, positionWorld.z.negate()), away: N = length(p.sub(vec2(...SOAKED.centre)).div(vec2(...SOAKED.radii)));
+    // The warp bends the straight edges of the noise lattice.
+    const bent: N = p.add(noise(p.mul(0.19)).rg.sub(0.5).mul(1.5)).add(noise(p.mul(0.63)).gr.sub(0.5).mul(0.3)), v: N = noise(bent.mul(0.085).add(0.13)).r.sub(0.5).mul(0.62).add(0.5).mul(0.85).add(away.div(flood.reach.add(0.001)).oneMinus().clamp(0, 1).mul(0.62)).add(noise(p.mul(0.31)).g.mul(0.13)).add(noise(p.mul(1.3)).b.mul(0.035)).sub(0.05).toVar();
+    const on: N = step(0.01, flood.reach).mul(smoothstep(1.05, 0.8, away)), wet: N = smoothstep(0.585, 0.685, v).mul(on).toVar(), film: N = smoothstep(0.69, 0.765, v).mul(on).toVar();
+    color = color.mul(mix(1, 0.42, wet)).mul(mix(1, 0.6, film));
+    rough = rough.sub(wet.mul(0.22));
+    m.clearcoatNode = film;
+    m.clearcoatRoughnessNode = float(0.02);
+    m.clearcoatNormalNode = transformNormalToView(vec3(0, 1, 0));
+  }
+  m.colorNode = color;
+  m.roughnessNode = rough;
+  if (s.glass) {
+    m.transparent = true;
+    m.side = THREE.DoubleSide;
+    m.depthWrite = false;
+    const facing: N = abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry));
+    m.opacityNode = mix(own(s.glass), own(Math.min(0.9, s.glass + 0.5)), pow(facing.oneMinus(), 4));
+  }
+  // Fibres scatter the reflection that the standard model would show at flat angles.
+  const cloth = s.rough > 0.9 || s.tex?.kind === 'weave';
+  return lit(m, s.outdoor ? sky : room, id === 'street' && !s.outdoor ? sky : undefined, name === 'glass' ? 0.8 : s.glass ? 0.4 : soaked ? 0.75 : cloth ? 0.35 : 1, false, mapped);
+}
+
+/** Dark glass with a fracture: radial and ring cracks catch the light as thin pale lines around a hole with jagged edges. */
+function cracked(): { color: N; rough: N; solid: N } {
+  const q: N = uv().sub(vec2(0.6, 0.42)).toVar(), d: N = length(q), a: N = atan(q.y, q.x), n: N = noise(uv().mul(0.45)).toVar();
+  const radial: N = smoothstep(0.05, 0, abs(sin(a.mul(7).add(n.r.mul(3))))).mul(smoothstep(0.7, 0.1, d));
+  const ring: N = smoothstep(0.06, 0, abs(sin(d.add(n.g.mul(0.05)).mul(38)))).mul(smoothstep(0.35, 0.05, d)), crack: N = max(radial, ring).toVar();
+  // The panes are about 2.2 times as high as wide. Eleven uneven teeth close the circle without a seam.
+  const round: N = q.mul(vec2(1, 2.2)), turn: N = atan(round.y, round.x).div(2 * Math.PI).mul(11), tooth: N = abs(fract(turn).sub(0.5)).mul(2), uneven: N = fract(sin(turn.floor().add(11).mod(11).mul(12.9898)).mul(43758.5453));
+  const solid: N = step(tooth.mul(uneven.mul(0.16).add(0.05)).add(0.15), length(round));
+  return { solid, color: mix(vec3(0.02, 0.025, 0.028), vec3(0.4, 0.42, 0.43), crack), rough: crack.mul(0.5).add(0.04) };
+}
+
+/** The models hold the square root of the colours of plants. */
+const tint = (): N => { const c: N = (vertexColor() as N).rgb; return c.mul(c); };
+
+function foliage(sky: Room): THREE.NodeMaterial {
+  const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTextures[0], normalMap: leafTextures[1], alphaTest: 0.42, side: THREE.DoubleSide });
+  m.name = 'leaves';
+  m.colorNode = vec4((materialColor as N).rgb.mul(tint()).mul(vec3(0.62, 0.74, 0.6)), (materialColor as N).a);
+  return lit(m, sky, undefined, 1, true);
+}
+
+// ------------------------------------------------------------------ sky and probes
+const skyCache = new Map<SunSetup, THREE.DataTexture>();
+export function skyTexture(sun: SunSetup) {
+  let t = skyCache.get(sun);
+  if (t) return t;
+  const w = 1024, h = 512, data = new Uint16Array(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    const el = ((y + 0.5) / h - 0.5) * Math.PI, ce = Math.cos(el), z = Math.sin(el);
+    for (let x = 0; x < w; x++) {
+      // Same convention as three.js: u = atan2(dir.z, dir.x) / 2pi + 0.5.
+      const a = ((x + 0.5) / w - 0.5) * 2 * Math.PI, c = skyRadiance([Math.cos(a) * ce, -Math.sin(a) * ce, z], sun), i = (y * w + x) * 4;
+      for (let k = 0; k < 3; k++) data[i + k] = THREE.DataUtils.toHalfFloat(c[k]);
+      data[i + 3] = 15360;
+    }
+  }
+  t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+  t.mapping = THREE.EquirectangularReflectionMapping;
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.wrapS = THREE.RepeatWrapping;
+  t.needsUpdate = true;
+  skyCache.set(sun, t);
+  return t;
+}
+
+export interface ProbeSet { textures: THREE.Data3DTexture[]; mean: number }
+export async function loadProbes(stage: StageName): Promise<ProbeSet> {
+  const response = await fetch(bakedUrl(`${stage}.probes.pack`));
+  if (!response.ok) throw new Error(`Light data of ${stage} is missing`);
+  // tools/assets/pack.mjs: all high bytes, then all low bytes, deflated.
+  const bytes = new Uint8Array(await new Response(response.body!.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), count = bytes.length / 2;
+  const all = Uint16Array.from({ length: count }, (_, i) => (bytes[i] << 8) | bytes[count + i]), [x, y, z] = STAGES[stage].volume.res, n = x * y * z * 4;
+  if (all.length !== n * 3) throw new Error(`Light data of ${stage} does not match the scene`);
+  let sum = 0;
+  for (let i = 3; i < all.length; i += 4) sum += THREE.DataUtils.fromHalfFloat(all[i]);
+  return { textures: [0, 1, 2].map((c) => half(all.slice(c * n, (c + 1) * n), x, y, z)), mean: sum / (all.length / 4) };
+}

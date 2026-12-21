@@ -1,0 +1,68 @@
+name: renders
+# Reference stills of this project's own scenes (Cycles on the runner's CPU). Manual start only.
+on:
+  workflow_dispatch:
+    inputs:
+      cams: { description: "Cameras: A,B,C,D,E,P1,P2,P3", default: "A,B,C,D,E,P1,P2,P3" }
+      spp: { description: "Samples per pixel", default: "80" }
+      release: { description: "Publish the result as a release", type: boolean, default: true }
+permissions: { contents: read }
+concurrency: { group: renders, cancel-in-progress: false }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { cams: "${{ steps.list.outputs.cams }}" }
+    steps:
+      - id: list
+        env: { CAMS: "${{ inputs.cams }}" }
+        run: |
+          [[ "$CAMS" =~ ^(A|B|C|D|E|P1|P2|P3)(,(A|B|C|D|E|P1|P2|P3))*$ ]] || { echo "Unknown camera list"; exit 1; }
+          echo "cams=$(jq -cR 'split(",")' <<<"$CAMS")" >> "$GITHUB_OUTPUT"
+  render:
+    needs: plan
+    runs-on: ubuntu-24.04 # the last one that the pinned browser supports
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix: { cam: "${{ fromJSON(needs.plan.outputs.cams) }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: { python-version: "3.11", cache: pip, cache-dependency-path: tools/blender/requirements.txt }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-inter fonts-dejavu-core libegl1 libgl1 libsm6 libxfixes3 libxi6 libxkbcommon0 libxrender1 libxxf86vm1
+      - run: pip install -r tools/blender/requirements.txt && playwright install --with-deps chromium
+      - name: Render
+        env: { CAM: "${{ matrix.cam }}", SPP: "${{ inputs.spp }}" }
+        working-directory: tools/blender
+        run: |
+          [[ "$SPP" =~ ^[0-9]{1,4}$ ]]
+          python -c "import bpy; print('bpy', bpy.app.version_string)"; cat /etc/os-release | grep PRETTY; nproc
+          python render_ui.py
+          case "$CAM" in
+            C) python scenes/scene_meeting.py -- w=1920 h=1080 spp=$SPP ;;
+            D) python scenes/scene_street.py -- w=1920 h=1080 spp=$SPP ;;
+            B) python scenes/scene_office.py -- cam=B w=2400 h=1350 spp=$SPP ;;
+            *) python scenes/scene_office.py -- cam=$CAM w=1920 h=1080 spp=$SPP ;;
+          esac
+          python post.py "$CAM"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "render-${{ matrix.cam }}", path: "tools/blender/assets/*.jpg", retention-days: 7 }
+  publish:
+    needs: render
+    if: ${{ inputs.release }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: render-*, merge-multiple: true, path: out }
+      - name: Title background
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends libavif-bin ffmpeg
+          if [ -f out/prologue_float.jpg ]; then
+            ffmpeg -loglevel error -i out/prologue_float.jpg -vf scale=1600:-2 title.png
+            for q in 85 78 70 60 50 42; do avifenc -q $q -s 3 title.png out/title.avif >/dev/null; [ "$(stat -c %s out/title.avif)" -le 122880 ] && break; done
+          fi
+          ls -la out
+      - env: { GH_TOKEN: "${{ github.token }}", TAG: "renders-${{ github.run_number }}" }
+        run: gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes "Reference stills, run $GITHUB_RUN_ID"

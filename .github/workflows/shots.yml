@@ -1,0 +1,53 @@
+name: shots
+# Pictures of the photo points, drawn in software because the runner has no graphics card. Says nothing about speed.
+on:
+  workflow_dispatch:
+    inputs:
+      only: { description: "Photo points, comma separated; empty for all", default: "" }
+      quality: { description: "Presets, comma separated", default: "standard" }
+      size: { description: "Size of the pictures", default: "1280x720" }
+      assets_run: { description: "Take the baked files of this trial run instead of the release", default: "" }
+  pull_request:
+    types: [labeled] # the label "shots" takes the pictures of a pull request
+permissions: { contents: read, actions: read }
+concurrency: { group: "shots-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  plan:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'shots' }}
+    runs-on: ubuntu-24.04
+    outputs: { points: "${{ steps.list.outputs.points }}" }
+    steps:
+      - id: list
+        env: { ONLY: "${{ inputs.only || 'title,camP1,camP2,camP3,camA,camD,workstation,robot' }}" }
+        run: |
+          [[ "$ONLY" =~ ^[A-Za-z0-9]+(,[A-Za-z0-9]+)*$ ]]
+          echo "points=$(jq -cR 'split(",")' <<<"$ONLY")" >> "$GITHUB_OUTPUT"
+  shoot:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: { point: "${{ fromJSON(needs.plan.outputs.points) }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - if: ${{ inputs.assets_run }}
+        env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.assets_run }}" }
+        run: |
+          [[ "$RUN" =~ ^[0-9]+$ ]]
+          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -p 'baked-*' -D trial
+          mkdir -p assets-cache && find trial -type f -exec cp {} assets-cache/ \;
+          echo '{ "repository": "'"$GITHUB_REPOSITORY"'", "files": [] }' > assets.lock.json
+      - run: pnpm assets && pnpm build:e2e
+      - run: pnpm exec playwright-core install --with-deps chromium
+      - env: { E2E_HEADLESS: "1", POINT: "${{ matrix.point }}", QUALITY: "${{ inputs.quality || 'standard' }}", SIZE: "${{ inputs.size || '1280x720' }}" }
+        run: |
+          [[ "$QUALITY" =~ ^[a-z,]+$ && "$SIZE" =~ ^[0-9]+x[0-9]+$ ]]
+          node tools/qa/shots.mjs --webgl --only="$POINT" --quality="$QUALITY" --size="$SIZE"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "shot-${{ matrix.point }}", path: "qa/shots/**/*.png", retention-days: 7 }

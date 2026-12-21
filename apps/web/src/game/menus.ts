@@ -1,0 +1,174 @@
+import { SIGNS } from '@tumblewright/vault/clues';
+import { icon, Screens, type SettingsPage } from '@tumblewright/hud';
+import { create } from 'zustand';
+import { post, type Task } from '../api';
+import { bakedUrl } from '../engine/baked';
+import { elapsed } from '../elapsed';
+import { t, time, type Key } from '../i18n';
+import { helpsOf, open, ROOM, serverNow, setState, useSession } from '../session';
+import { useSettings, type Values } from '../settings';
+import { qrSvg } from '../ui/qr';
+import type { Chapter } from './director';
+import { game, set, useGame, type Menu } from './store';
+
+/** Progress of the download, shown on the title screen. */
+export const useLoading = create<{ share: number; label: Key; text: Key; art: Partial<Record<'note' | 'pass' | 'key', string>> }>()(() => ({ share: 0.06, label: 'load.prologue', text: 'load.prologueText', art: {} }));
+
+export interface Actions { play(chapter?: Chapter): void; resume(): void; title(): void }
+
+const TASKS: Task[] = ['unlock', 'helpdesk', 'email', 'door', 'robot', 'briefing'];
+const percent = (v: number) => `${Math.round(v * 100)}%`;
+const options = (prefix: string, ids: string[]): [string, string][] => ids.map((id) => [id, t(`${prefix}.${id}` as Key)]);
+const pages = (): SettingsPage[] => [
+  { id: 'gameplay', label: t('set.gameplay'), icon: 'flag', controls: [
+    { key: 'sensitivity', label: t('set.sensitivity'), type: 'range', min: 0.3, max: 2.5, step: 0.1, show: (v) => v.toFixed(1) },
+    { key: 'invertY', label: t('set.invert'), type: 'switch' },
+    { key: 'teleport', label: t('set.teleport'), help: t('set.teleportHelp'), type: 'switch' },
+    { key: 'textScale', label: t('set.text'), help: t('set.textHelp'), type: 'range', min: 0.9, max: 1.3, step: 0.05, show: percent }] },
+  { id: 'audio', label: t('set.audio'), icon: 'sound', controls: [
+    { key: 'volume', label: t('set.volume'), type: 'range', min: 0, max: 1, step: 0.05, show: percent },
+    { key: 'voices', label: t('set.voices'), help: t('set.voicesHelp'), type: 'switch' },
+    { key: 'whistle', label: t('set.whistle'), help: t('set.whistleHelp'), type: 'switch' }] },
+  { id: 'display', label: t('set.display'), icon: 'eye', controls: [{ key: 'fov', label: t('set.fov'), type: 'range', min: 60, max: 100, step: 1, show: (v) => `${v}°` }] },
+  { id: 'accessibility', label: t('set.accessibility'), icon: 'hand', controls: [
+    { key: 'subtitleSize', label: t('set.subtitleSize'), help: t('set.subtitleSizeHelp'), type: 'choice', options: [['S', 'S'], ['M', 'M'], ['L', 'L'], ['XL', 'XL']] },
+    { key: 'subtitleBackground', label: t('set.subtitleBackground'), help: t('set.subtitleBackgroundHelp'), type: 'choice', options: options('opt', ['off', 'soft', 'solid']) },
+    { key: 'speakers', label: t('set.speakers'), help: t('set.speakersHelp'), type: 'switch' },
+    { key: 'rhythmHold', label: t('set.rhythm'), help: t('set.rhythmHelp'), type: 'switch' },
+    { key: 'holdMode', label: t('set.holdMode'), help: t('set.holdModeHelp'), type: 'choice', options: options('opt', ['hold', 'toggle']) },
+    { key: 'reduceMotion', label: t('set.motion'), help: t('set.motionHelp'), type: 'switch' },
+    { key: 'colourFilter', label: t('set.filter'), help: t('set.filterHelp'), type: 'choice', options: options('opt', ['none', 'deutan', 'protan', 'tritan']) }] },
+  { id: 'performance', label: t('set.performance'), icon: 'download', controls: [{ key: 'quality', label: t('set.quality'), help: t('set.qualityHelp'), type: 'choice', options: options('set', ['lite', 'standard', 'high']) }] },
+];
+
+/** Draws the menu that the store asks for and turns its buttons into actions. */
+export class Menus {
+  screens: Screens;
+  #actions: Actions;
+  #pair?: { code: string; expiresAt: number };
+  #back: Menu = 'title';
+  #quality = useSettings.getState().quality;
+  constructor(host: HTMLElement, actions: Actions) {
+    this.#actions = actions;
+    this.screens = new Screens(host);
+    this.screens.onAct = (act, value) => this.#act(act, value);
+    useGame.subscribe((g, before) => { if (g.menu !== before.menu || g.ready !== before.ready || g.error !== before.error) this.render(); });
+    useSession.subscribe(() => { if (game().menu) this.render(); });
+    useSettings.subscribe(() => { if (game().menu === 'settings') this.render(); });
+    useLoading.subscribe(() => { if (game().menu === 'title') this.render(); });
+    setInterval(() => { if (game().menu === 'casefile') this.render(); }, 1000);
+  }
+
+  render() {
+    const { menu } = game();
+    if (!menu) this.screens.close();
+    else if (menu === 'title') this.#title();
+    else if (menu === 'pause') this.screens.list('pause', t('menu.paused'), [{ act: 'resume', label: t('menu.resume') }, { act: 'casefile', label: t('jr.title') }, { act: 'settings', label: t('menu.settings') }, { act: 'title', label: t('menu.toTitle') }], [], ['Esc', t('menu.resume')]);
+    else if (menu === 'settings') this.#settings();
+    else if (menu === 'chapters') this.#chapters();
+    else if (menu === 'credits') this.screens.list('credits', t('menu.credits'), [], [t('credits.1'), t('credits.2'), t('credits.3')], ['Esc', t('menu.back')]);
+    else if (menu === 'casefile') this.#casefile();
+    else this.#end();
+  }
+
+  #title() {
+    const { ready, error } = game(), s = useSession.getState().state, { share, label, text } = useLoading.getState(), usable = s?.mode === 'game' && !s.solved.finished, begun = usable && (s.solved.prologue || s.solved.unlock);
+    const where = !s ? '' : s.solved.robot ? t('chapter.threeShort') : s.solved.door ? t('chapter.twoShort') : s.solved.prologue ? t('chapter.oneShort') : t('room.prologue');
+    this.screens.title({
+      kicker: t('menu.kicker'), title: t('app.title'), tagline: t('menu.tagline'), version: `v${__VERSION__}`, host: location.host, headphones: t('menu.headphones'), note: error ? `${t('app.error')}: ${error}` : t('menu.privacy'),
+      items: [...(begun ? [{ act: 'continue', label: t('menu.continue'), detail: `${where} · ${time(elapsed(s, serverNow()), true)}`, disabled: !ready }] : []), { act: 'new', label: t('menu.new'), disabled: !ready }, { act: 'chapters', label: t('menu.chapters'), disabled: !ready }, { act: 'settings', label: t('menu.settings') }, { act: 'credits', label: t('menu.credits') }],
+      stream: { label: t(label), loaded: percent(share), share, text: t(text) },
+    });
+  }
+  #chapters() {
+    const { solved } = useSession.getState().state!, row = (id: Chapter, kicker: Key, title: Key, open: boolean) => ({ act: 'chapter', value: id, label: t(title), detail: open ? t(kicker) : t('chip.locked'), disabled: !open, art: open ? bakedUrl(`chapter.${id}.avif`) : '' });
+    this.screens.list('chapters', t('menu.chapters'), [row('prologue', 'chapter.prologue', 'chapter.undertow', true), row('office', 'chapter.one', 'chapter.office', solved.prologue), row('meeting', 'chapter.two', 'chapter.meeting', solved.door), row('suite', 'chapter.three', 'chapter.suite', solved.robot), row('street', 'chapter.epilogue', 'chapter.street', solved.key)], [], ['Esc', t('menu.back')]);
+  }
+  #settings() {
+    this.screens.settings({
+      title: t('menu.settings'), back: t('menu.back'), pages: pages(), values: useSettings.getState() as unknown as Record<string, unknown>, preview: { label: t('set.preview'), who: 'Kate', text: t('set.previewText') },
+      presets: { label: t('set.download'), note: t('set.downloadNote'), key: 'quality', list: (['lite', 'standard', 'high'] as const).map((id) => ({ id, name: t(`set.${id}`), note: t(`set.${id}Note`), size: t(`set.${id}Size`) })) },
+    });
+  }
+
+  #renewPair() { this.#pair = { code: '', expiresAt: serverNow() + 5000 }; void post<{ code: string; expiresAt: number }>('/pair').then((p) => { this.#pair = p; this.render(); }, () => {}); }
+  #casefile() {
+    const s = useSession.getState().state!, { solved, hints } = s, now = serverNow(), { hasKey } = game(), { art } = useLoading.getState(), seen = Boolean(localStorage.getItem(`tw-note-${s.createdAt}`)) || solved.unlock;
+    if (!this.#pair || now > this.#pair.expiresAt) this.#renewPair();
+    const code = this.#pair?.code ? `${this.#pair.code.slice(0, 3)}-${this.#pair.code.slice(3)}` : '···-···', key = hasKey || solved.key, image = (src: string | undefined, name: 'note' | 'badge' | 'key') => (src ? `<img src="${src}" alt="">` : icon(name, '1.3em'));
+    const open: Record<Task, boolean> = { unlock: solved.prologue && !solved.unlock, helpdesk: solved.unlock && !solved.pin, email: solved.unlock && !solved.badge, door: (solved.pin || solved.badge) && !solved.door, robot: solved.door && !solved.robot, briefing: solved.robot && !solved.report };
+    const step = (text: Key, done: boolean, active: boolean) => ({ text: t(text), state: done ? 'done' as const : active ? 'now' as const : 'todo' as const });
+    const chapter = (kicker: Key, title: Key, done: boolean, active: boolean, seconds: number, steps: ReturnType<typeof step>[]) => ({ kicker: t(kicker), title: t(title), state: done ? 'done' as const : active ? 'now' as const : 'locked' as const, status: done ? time(seconds, true) : t(active ? 'chip.active' : 'chip.locked'), steps: active ? steps : [] });
+    const cards = [
+      ...(seen ? [{ kind: 'evidence' as const, kicker: t('evidence.n', { n: '01' }), title: t('inspect.note'), detail: SIGNS.transcript(s.note), strong: true, art: image(art.note, 'note') }] : []),
+      ...(solved.voicemail ? [{ kind: 'evidence' as const, kicker: t('evidence.n', { n: seen ? '02' : '01' }), title: t('evidence.voicemail'), detail: t('evidence.voicemailText'), art: `<div class="wave">${Array.from({ length: 20 }, (_, i) => `<i class="on" style="height:${Math.round(25 + 75 * Math.abs(Math.sin(i * 1.7)))}%"></i>`).join('')}</div>` }] : []),
+      ...(solved.pin ? [{ kind: 'item' as const, kicker: t('item.kicker'), title: t('item.pin'), detail: `${t('item.pinCard')} · ${s.fact!.date}`, art: s.pin!.replace(/(..)(?=.)/g, '$1 ') }] : []),
+      ...(solved.badgePicked ? [{ kind: 'item' as const, kicker: t('item.kicker'), title: t('item.pass'), detail: t('item.passDetail'), art: image(art.pass, 'badge') }] : []),
+      ...(key ? [{ kind: 'item' as const, kicker: t('item.kicker'), title: t('item.key'), detail: t('item.keyDetail'), art: image(art.key, 'key') }] : []),
+    ];
+    const opened = TASKS.reduce((n, x) => n + hints[x].texts.length, 0), active = TASKS.filter((x) => open[x] && hints[x].total > 0), { left, total } = helpsOf(hints);
+    this.screens.casefile({
+      title: t('jr.title'), heading: t('jr.objectives'), elapsed: [t('jr.elapsed'), time(elapsed(s, now), true)], close: ['Tab', t('jr.close')], side: t('jr.evidenceItems'), empty: t('jr.empty'),
+      tabs: [{ id: 'objectives', label: t('jr.objectives'), icon: 'flag' }, { id: 'evidence', label: t('jr.evidence'), icon: 'note', count: String(cards.filter((c) => c.kind === 'evidence').length) }, { id: 'items', label: t('jr.items'), icon: 'badge', count: String(cards.filter((c) => c.kind === 'item').length) }, { id: 'hints', label: t('jr.hints'), icon: 'bulb', count: String(opened) }],
+      chapters: [
+        chapter('chapter.prologue', 'chapter.undertow', solved.prologue, !solved.prologue, s.parts.prologue, [step('step.float', false, true), step('step.swim', false, false), step('step.force', false, false)]),
+        chapter('chapter.oneNumber', 'chapter.office', solved.door, solved.prologue && !solved.door, s.parts.chapter1, [step('task.unlock', solved.unlock, true), step('task.helpdesk', solved.pin, solved.unlock), step('task.email', solved.badge, solved.unlock), step('task.door', solved.door, solved.pin || solved.badge)]),
+        chapter('chapter.twoNumber', 'chapter.meeting', solved.robot, solved.door && !solved.robot, s.parts.chapter2, [step('task.robot', false, true)]),
+        chapter('chapter.threeNumber', 'chapter.suite', key, solved.robot && !key, s.parts.chapter3, [step('step.results', Boolean(s.briefing?.ready), true), step('task.briefing', solved.report, Boolean(s.briefing?.ready)), step('step.takeKey', false, solved.report)]),
+        chapter('chapter.epilogue', 'chapter.street', solved.finished, key && !solved.finished, 0, [step('step.down', false, true), step('step.outside', false, false)]),
+      ],
+      cards,
+      hints: active.map((x) => { const h = hints[x], wait = h.nextAt ? (h.nextAt - now) / 1000 : 0; return { task: x, heading: t(`task.${x}`), texts: h.texts, button: h.nextAt !== undefined && wait <= 0 ? t(x === 'robot' ? 'hint.next' : 'help.use') : undefined, wait: h.nextAt === undefined ? t('hint.none') : t('hint.in', { t: time(wait) }), cost: ROOM.includes(x) ? t('help.left', { n: left, total }) : t('hint.cost') }; }),
+      pair: { kicker: t('jr.device'), text: t('jr.deviceText'), code, note: t('jr.valid'), qr: qrSvg(`${location.origin}${solved.robot ? '/briefing/' : solved.door ? '/robot/' : '/prompt-injection/'}?pair=${this.#pair?.code ?? ''}`) },
+    });
+  }
+
+  #end() {
+    const s = useSession.getState().state!, { parts } = s, total = Math.max(1, parts.prologue + parts.chapter1 + parts.chapter2 + parts.chapter3);
+    this.screens.end({
+      kicker: t('end.over'), title: t('end.title'), subtitle: t('end.subtitle'), heading: t('end.saw'), lessons: [t('end.l1'), t('end.l2'), t('end.l3'), t('end.l4')], bonus: [s.bonus && t('end.bonus'), s.briefing?.star && t('end.star')].filter(Boolean).join(' · ') || undefined,
+      stats: [[t('end.time'), time(s.elapsed, true)], [t('end.hints'), String(s.hintsOpened)], [t('end.rank'), s.rank, true]], buttons: [t('end.again'), t('end.share'), t('menu.toTitle')],
+      parts: [{ label: t('chapter.prologue'), time: time(parts.prologue, true), share: parts.prologue / total, tone: 'bone' }, { label: t('chapter.oneNumber'), time: time(parts.chapter1, true), share: parts.chapter1 / total, tone: 'brass' }, { label: t('chapter.twoNumber'), time: time(parts.chapter2, true), share: parts.chapter2 / total, tone: 'signal' }, { label: t('chapter.threeNumber'), time: time(parts.chapter3, true), share: parts.chapter3 / total, tone: 'green' }],
+    });
+  }
+
+  #act(act: string, value?: unknown) {
+    const { menu } = game(), go = (m: Menu) => { this.#back = menu; set({ menu: m }); };
+    switch (act) {
+      case 'continue': this.#actions.play(); break;
+      case 'new': void this.#restart(); break;
+      case 'resume': this.#actions.resume(); break;
+      case 'settings': case 'chapters': case 'credits': go(act); break;
+      case 'casefile': set({ menu: 'casefile' }); break;
+      case 'chapter': this.#actions.play(value as Chapter); break;
+      case 'title': this.#actions.title(); break;
+      case 'back': this.escape(); break;
+      case 'hint': void post('/hint', { task: value as Task }).then((r) => setState(r.state), () => {}); break;
+      case 'share': void this.#share(); break;
+      case 'set': { const { key, value: v } = value as { key: string; value: unknown }; useSettings.getState().set({ [key]: v } as Partial<Values>); break; }
+    }
+  }
+  /** Esc or the back button: one level up. Returns false when the menu has to stay. */
+  escape() {
+    const { menu, started } = game();
+    if (menu === 'settings' || menu === 'chapters' || menu === 'credits') {
+      const { quality } = useSettings.getState();
+      // A new preset rebuilds the renderer, so the page starts again at the checkpoint.
+      if (quality !== this.#quality) { this.#quality = quality; location.reload(); return; }
+      set({ menu: started && this.#back === 'title' ? 'pause' : this.#back });
+    } else if (menu === 'casefile' || menu === 'pause') this.#actions.resume();
+  }
+  async #share() {
+    const s = useSession.getState().state!, text = t('end.shareText', { t: time(s.elapsed, true), r: s.rank, h: s.hintsOpened, u: location.origin });
+    try { await navigator.clipboard.writeText(text); this.screens.host.querySelector('[data-act="share"]')?.replaceChildren(t('end.copied')); } catch { prompt(t('end.share'), text); }
+  }
+  /** A new session needs a new note, PIN and course. A fresh session that was not used yet can start at once. */
+  async #restart() {
+    const s = useSession.getState().state;
+    if (s?.mode === 'game' && !s.solved.prologue && !s.solved.unlock && !game().started) { this.#actions.play('prologue'); return; }
+    await open('game', true);
+    for (const k of ['tw-notes', 'tw-code']) localStorage.removeItem(k);
+    sessionStorage.setItem('tw-autostart', '1');
+    location.reload();
+  }
+}

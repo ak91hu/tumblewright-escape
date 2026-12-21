@@ -1,0 +1,158 @@
+import * as THREE from 'three/webgpu';
+import { abs, dot, exp, float, floor, Fn, fract, If, length, mix, mrt, normalView, output, pass, pow, renderOutput, screenUV, sin, smoothstep, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { ao } from 'three/addons/tsl/display/GTAONode.js';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
+import { smaa } from 'three/addons/tsl/display/SMAANode.js';
+import { qa } from '../qa';
+import type { Quality } from '../settings';
+
+type N = any;
+
+export interface Preset { /** Samples per pixel of the scene pass: 1 or 4. */ samples: number; scale: number; minScale: number; shadow: number; ao: number; smaa: boolean; bloom: number; mirror: boolean; effects: 0 | 1 | 2; vignette: number }
+export const PRESETS: Record<Quality, Preset> = {
+  lite: { samples: 4, scale: 0.78, minScale: 0.6, shadow: 2048, ao: 0, smaa: false, bloom: 0, mirror: false, effects: 0, vignette: 0 },
+  standard: { samples: 1, scale: 1, minScale: 0.78, shadow: 4096, ao: 0.5, smaa: true, bloom: 0.1, mirror: true, effects: 1, vignette: 0 },
+  high: { samples: 1, scale: 1, minScale: 1, shadow: 4096, ao: 1, smaa: true, bloom: 0.14, mirror: true, effects: 2, vignette: 0.16 },
+};
+
+for (const p of Object.values(PRESETS)) Object.assign(p, qa.override);
+
+/** Look of a place, applied after tone mapping. */
+export interface Grade { exposure: number; contrast: number; saturation: number; tint: [number, number, number] }
+export const GRADES: Record<'office' | 'stairs' | 'suite' | 'street', Grade> = {
+  office: { exposure: 0.76, contrast: 1.34, saturation: 1.06, tint: [0.992, 1, 1.008] },
+  stairs: { exposure: 0.8, contrast: 1.2, saturation: 0.96, tint: [1, 1, 1] },
+  suite: { exposure: 0.86, contrast: 1.34, saturation: 1.08, tint: [1.006, 1, 0.99] },
+  street: { exposure: 1.5, contrast: 1.22, saturation: 0.86, tint: [0.985, 1.012, 0.985] },
+};
+
+const hash = (p: N): N => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
+/** The swimmer's eyes: how the picture looks under water, right at the surface, and through the drops that run off. */
+class Eyes {
+  /** 1 while any of it can be seen; the pixels skip the work otherwise. */
+  #on = uniform(0);
+  /** Height of the surface over the eye, in metres. */
+  #surface = uniform(-9);
+  /** World-up in the directions of the picture, and half its size at 10 cm. */
+  #up = uniform(new THREE.Vector3(0, 1, 0));
+  #half = uniform(new THREE.Vector2());
+  #drops = uniform(0);
+  #time = uniform(0);
+  #under = false;
+  /** Seconds since the head went under: that is when most of the air escapes. */
+  #breath = uniform(0);
+  /** Positive where the picture is under water. The surface trembles along its line. */
+  #depth(): N {
+    const at: N = vec3(screenUV.x.sub(0.5).mul(2).mul(this.#half.x), float(0.5).sub(screenUV.y).mul(2).mul(this.#half.y), -0.1);
+    return this.#surface.sub(dot(at, this.#up)).add(sin(screenUV.x.mul(9).add(this.#time.mul(3.1))).mul(0.0022)).add(sin(screenUV.x.mul(23).sub(this.#time.mul(5.3))).mul(0.0011));
+  }
+  /** Where each pixel takes its picture from. */
+  bend(): N {
+    return Fn(() => {
+      const at: N = screenUV.toVar();
+      If(this.#on.greaterThan(0.5), () => {
+        const s: N = this.#depth().toVar(), under: N = smoothstep(0, 0.002, s), t = this.#time;
+        at.addAssign(vec2(sin(screenUV.y.mul(14).add(t.mul(1.9))).add(sin(screenUV.y.mul(31).sub(t.mul(2.7))).mul(0.5)), sin(screenUV.x.mul(17).add(t.mul(2.3)))).mul(0.0055).mul(under));
+        // The skin of the water climbs the eye and acts as a lens.
+        at.y.addAssign(exp(abs(s).mul(-420)).mul(0.07));
+        for (const [cells, speed, seed] of [[9, 0.05, 0], [17, 0.02, 7.3]] as const) {
+          const grid: N = vec2(cells * 1.78, cells), p: N = vec2(screenUV.x, screenUV.y.sub(t.mul(speed))).mul(grid).toVar(), cell: N = floor(p).add(seed).toVar(), rnd: N = vec2(hash(cell), hash(cell.add(31.7))).toVar();
+          const d: N = fract(p).sub(rnd.mul(0.5).add(0.25)).mul(vec2(1, 0.8)).toVar(), size: N = hash(cell.add(5.1)).sub(0.45).max(0).mul(0.5).mul(smoothstep(0, 0.35, this.#drops)).mul(smoothstep(hash(cell.add(9.4)).mul(0.8), 1, this.#drops.add(0.35)));
+          at.addAssign(d.mul(smoothstep(size, size.mul(0.55), length(d))).mul(size.greaterThan(0.01).select(1, 0)).mul(-1.4).div(grid).mul(under.oneMinus()));
+        }
+        at.assign(at.clamp(0.001, 0.999));
+      });
+      return at;
+    })();
+  }
+  /** Silt swallows the light within an arm's length; bubbles rise past the eye. */
+  colour(picture: N): N {
+    return Fn(() => {
+      const c: N = picture.toVar();
+      If(this.#on.greaterThan(0.5), () => {
+        const s: N = this.#depth().toVar(), under: N = smoothstep(0, 0.0016, s).toVar(), t = this.#time, high: N = float(0.5).sub(screenUV.y).add(this.#up.z.mul(-0.5)).toVar(), deep: N = smoothstep(0, 0.7, this.#surface);
+        const beam: N = sin(screenUV.x.mul(7).add(high.mul(2.2)).add(t.mul(0.35))).mul(sin(screenUV.x.mul(17).sub(high.mul(3)).sub(t.mul(0.5)))).max(0).mul(smoothstep(-0.35, 0.6, high));
+        const murk: N = vec3(0.05, 0.064, 0.036).mul(smoothstep(-0.7, 0.8, high).mul(1.9).add(0.3)).add(vec3(0.09, 0.105, 0.06).mul(beam)).mul(deep.mul(-0.35).add(1));
+        const w: N = mix(c.mul(vec3(0.8, 0.9, 0.6)), murk, deep.mul(0.22).add(0.56)).toVar();
+        for (const [cells, speed, seed] of [[7, 0.5, 3.1], [13, 0.38, 11.9], [24, 0.3, 23.7]] as const) {
+          const column: N = floor(screenUV.x.mul(cells * 1.78)), p: N = vec2(screenUV.x.mul(cells * 1.78).add(sin(t.mul(3).add(column)).mul(0.12)), screenUV.y.mul(cells).add(t.mul(speed * cells)).add(hash(vec2(column, seed)).mul(9))).toVar(), cell: N = floor(p).toVar(), swarm: N = sin(screenUV.x.mul(8.3).add(seed).add(sin(t.mul(0.7)).mul(0.6))).mul(0.5).add(0.5), size: N = hash(cell.add(seed)).sub(swarm.mul(-0.3).add(0.98).sub(exp(this.#breath.mul(-1.1)).mul(0.22))).max(0).mul(1.1).min(0.34).toVar();
+          const q: N = fract(p).sub(0.5).sub(vec2(sin(cell.x.mul(7).add(cell.y.mul(3))).mul(0.14), 0)).mul(vec2(1, 1.25)), d: N = length(q), rim: N = smoothstep(size.mul(0.72), size.mul(0.97), d).mul(smoothstep(size.add(0.02), size, d)), shine: N = smoothstep(size.mul(0.4), 0, length(q.add(size.mul(0.4))));
+          w.addAssign(rim.mul(0.11).add(shine.mul(0.24)).mul(size.greaterThan(0.015).select(1, 0)).mul(vec3(0.85, 1, 0.8)));
+        }
+        c.assign(mix(c, w, under));
+        c.mulAssign(exp(abs(s.sub(0.0012)).mul(-900)).mul(-0.55).add(1));
+        c.addAssign(exp(abs(s.add(0.0016)).mul(-1100)).mul(0.1));
+      });
+      return c;
+    })();
+  }
+  /** `surface` is the height of the water at the eye; undefined on dry land. Returns whether the head is under water. */
+  set(camera: THREE.PerspectiveCamera, surface: number | undefined, dt: number): boolean {
+    const over = surface === undefined ? -9 : surface - camera.position.y, under = over > 0, e = camera.matrixWorld.elements, half = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.1;
+    this.#time.value += dt;
+    this.#surface.value = over;
+    this.#up.value.set(e[1], e[5], e[9]);
+    this.#half.value.set(half * camera.aspect, half);
+    this.#drops.value = under ? 0 : this.#under ? 1 : Math.max(0, this.#drops.value - dt / 3.2);
+    this.#breath.value = under ? (this.#under ? this.#breath.value + dt : 0) : 9;
+    this.#under = under;
+    this.#on.value = over > -0.12 || this.#drops.value > 0 ? 1 : 0;
+    return under;
+  }
+}
+
+/** Scene, contact shadows, restrained bloom, tone mapping, grading and antialiasing. Nothing blurs the picture. */
+export class Post {
+  grade = { contrast: uniform(1), saturation: uniform(1), tint: uniform(new THREE.Vector3(1, 1, 1)) };
+  /** White flash and fade, 0 to 1. */
+  flash = uniform(0);
+  eyes = new Eyes();
+  #pipeline: N;
+  #scene: N;
+  #renderer: THREE.WebGPURenderer;
+  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.Camera, quality: Quality) {
+    // Measured on integrated graphics: multisampling is the cheaper one on WebGPU, the filter on WebGL2.
+    const webgl = Boolean((renderer.backend as N).isWebGLBackend), p = quality === 'lite' && webgl ? { ...PRESETS.lite, samples: 1, smaa: true } : PRESETS[quality], scenePass: N = pass(scene, camera, { samples: p.samples > 1 ? p.samples : 0 });
+    this.#scene = scenePass;
+    this.#renderer = renderer;
+    renderer.toneMapping = THREE.AgXToneMapping;
+    const bend: N = this.eyes.bend();
+    let color: N;
+    if (p.ao) {
+      scenePass.setMRT(mrt({ output, normal: normalView }));
+      color = scenePass.getTextureNode('output');
+      const gtao: N = ao(scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera);
+      gtao.resolutionScale = p.ao;
+      gtao.radius.value = 0.35;
+      gtao.thickness.value = 0.6;
+      // The occlusion is filtered along the surfaces; its noise would show on bright, smooth things.
+      const occlusion: N = denoise(gtao.getTextureNode(), scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera), lit: N = color.sample(bend).rgb.mul(mix(1, occlusion.r, 0.8));
+      color = vec4(p.bloom ? lit.add((bloom(color, p.bloom, 0.35, 1.6) as N).rgb) : lit, 1);
+    } else color = scenePass.getTextureNode('output').sample(bend);
+    const shown: N = (renderOutput(color) as N).rgb, luma: N = dot(shown, vec3(0.2126, 0.7152, 0.0722));
+    let out: N = mix(vec3(luma), shown, this.grade.saturation).max(0);
+    out = mix(out, smoothstep(0, 1, out), this.grade.contrast.sub(1).mul(2.4)).mul(this.grade.tint);
+    if (p.vignette) out = out.mul(float(1).sub(pow(length(screenUV.sub(0.5)).mul(1.414), 2.4).mul(p.vignette)));
+    out = mix(this.eyes.colour(out), vec3(0.93, 0.95, 1), this.flash);
+    this.#pipeline = new (THREE as N).RenderPipeline(renderer);
+    this.#pipeline.outputColorTransform = false;
+    this.#pipeline.outputNode = p.smaa ? smaa(vec4(out, 1)) : vec4(out, 1);
+  }
+  set(renderer: THREE.WebGPURenderer, g: Grade, exposure: number) {
+    renderer.toneMappingExposure = g.exposure * exposure;
+    this.grade.contrast.value = g.contrast;
+    this.grade.saturation.value = g.saturation;
+    this.grade.tint.value.set(...g.tint);
+  }
+  /** Compiles every shader of the visible scene for the pass that draws it, so that the first look around does not stutter. */
+  compile(other?: THREE.Scene): Promise<void> {
+    const pass = this.#scene, { scene, camera } = pass;
+    // Another scene needs its own camera too: the renderer keeps one list of lights for each pair.
+    if (other) Object.assign(pass, { scene: other, camera: camera.clone() });
+    try { return pass.compileAsync(this.#renderer); }
+    finally { Object.assign(pass, { scene, camera }); }
+  }
+  render() { this.#pipeline.render(); }
+  dispose() { this.#pipeline.dispose?.(); }
+}

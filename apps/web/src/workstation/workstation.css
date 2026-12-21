@@ -1,0 +1,14 @@
+.ws { position: fixed; inset: 0; overflow: hidden; }
+.overlay { position: absolute; inset: 0; pointer-events: none; transition: opacity .35s .25s; }
+.overlay.hidden { opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
+.quad { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: auto; will-change: transform; }
+/* Glass of the monitor: a soft reflection of the window front and a few smears, above the live page. */
+.reflection { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(112deg, transparent 58%, #ffffff0b 62%, #ffffff05 78%, transparent 80%), radial-gradient(160px 60px at 18% 82%, #ffffff07, transparent), radial-gradient(220px 70px at 71% 24%, #ffffff06, transparent), linear-gradient(90deg, #0000001f, transparent 8% 92%, #0000001f); }
+.paper { border: 0; padding: 0; background: none; display: block; filter: brightness(.86) saturate(.9) drop-shadow(-3px 5px 5px #0007); }
+img.paper { pointer-events: none; }
+.paper img { display: block; }
+button.paper { cursor: zoom-in; }
+button.paper:hover, button.paper:focus-visible { outline: 3px solid var(--signal); outline-offset: 5px; border-radius: 4px; }
+.frame-host { position: absolute; inset: 0; pointer-events: none; }
+.mode { position: absolute; left: 2.75em; bottom: 2.3em; display: flex; gap: .8em; align-items: center; z-index: 5; }
+.tw.back { position: absolute; left: 50%; bottom: 2.2em; transform: translateX(-50%); z-index: 5; }

@@ -1,0 +1,19 @@
+{
+  "name": "@tumblewright/robot-sim",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./course": "./src/course.ts",
+    "./replay": "./src/replay.ts",
+    "./source": "./src/source.ts"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@jitl/quickjs-singlefile-mjs-release-sync": "^0.32.0",
+    "quickjs-emscripten-core": "^0.32.0"
+  }
+}

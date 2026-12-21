@@ -1,0 +1,355 @@
+import * as THREE from 'three';
+import { rng, type Builder, type V3 } from './builder.ts';
+import type { MaterialName } from './palette.ts';
+import { AUTUMN, foliage, GREEN, SHRUB, tree } from './props.ts';
+import { extrude, rocks, sag, shards, strut, tube, weeds } from './ruin.ts';
+
+/**
+ * The world outside, months after the collapse (tools/blender/scenes/scene_street.py). The gutted headquarters stands
+ * at x < 0, the flooded boulevard and the park at x > 14.
+ */
+export const ENTRANCE = { x: -1.2, y: -4, w: 1.9, h: 2.5 };
+export const LOBBY_DOOR: V3 = [-5.8, 1.5, 0];
+export const STREET_VOLUME = { min: [-5.85, -30, 0] as V3, max: [14, 14, 5.7] as V3, res: [40, 88, 12] as V3 };
+export const FIRE: V3 = [20.4, -7, 0.55];
+export const BEACON: V3 = [18.4, 12, 0.87];
+export const FLOOD = { x: [16.6, 38], y: [-95, 50], z: 0.075 };
+/** Where the lightning leaves the clouds; far behind the park. */
+export const BOLT: V3 = [240, 470, 330];
+/** Burnt floors that still glow: storey, from y, to y. */
+export const BURNT: [number, number, number][] = [[1, 3, 13.5], [4, 12, 22.5]];
+
+const Y0 = -90, Y1 = 25, FLOOR = 4, FLOORS = 9, GROUND = 6, BH = GROUND + (FLOORS - 1) * FLOOR, CY = (Y0 + Y1) / 2, LEN = Y1 - Y0;
+const IVY: V3[] = [[0.03, 0.06, 0.02], [0.05, 0.09, 0.03], [0.08, 0.12, 0.035]];
+/** Places that loose debris must leave free: [x, y, radius]. */
+const KEEP: V3[] = [[20.4, -7, 2.8], [21.2, 5, 2.8], [18.4, 12, 1.4], [20.6, 12, 1.4], [4.9, -11.5, 0.6], [4.9, 3.5, 0.6], [6.4, 1.2, 1.5], [10.5, 9, 1.7], [10.5, -24, 1.6], [12.2, -8, 0.6], [12.2, 6, 0.6]];
+const clear = (x: number, y: number, s: number) => KEEP.every(([a, c, r]) => Math.hypot(x - a, y - c) > r + s) && !(x > 8.1 && x < 10.9 && y > -18.5 && y < 5) && !(x < 9 && y > -10 && y < -2.5);
+
+export function buildStreet(b: Builder) {
+  headquarters(b);
+  lobby(b);
+  ground(b);
+  plaza(b);
+  boulevard(b);
+  checkpoint(b);
+  vegetation(b);
+}
+
+function headquarters(b: Builder) {
+  const r = rng(11);
+  for (let f = 0; f < FLOORS; f++) {
+    b.box('spandrel', [-0.15, CY, GROUND + f * FLOOR], [0.35, LEN, 0.55], { bevel: 0.01 });
+    b.box('gutted', [-7.3, CY, GROUND + f * FLOOR], [14, LEN, 0.3], { bevel: 0 });
+  }
+  b.box('spandrel', [-0.15, CY, BH + 0.3], [0.4, LEN, 0.6], { bevel: 0.01 });
+  b.box('gutted', [-14.5, CY, (GROUND + BH) / 2], [0.4, LEN, BH - GROUND], { bevel: 0 });
+  b.box('concrete', [-24.6, CY, BH / 2], [19.8, LEN, BH], { bevel: 0 });
+  for (let k = 0; k < Math.floor(LEN / 7.5); k++) for (const x of [-4, -10.5]) b.cyl('gutted', [x, Y0 + 3.75 + k * 7.5, (GROUND + BH) / 2], 0.32, BH - GROUND, { segs: 12 });
+  for (let i = 0; i <= LEN / 1.5; i++) b.box('spandrel', [-0.12, Y0 + i * 1.5, GROUND + (BH - GROUND) / 2], [0.24, 0.07, BH - GROUND], { bevel: 0.005 });
+  // Panes: most are whole, about a sixth is blown out, a tenth is cracked, the burnt floors have none.
+  for (let f = 0; f < FLOORS - 1; f++) for (let i = 0; i < Math.floor(LEN / 1.5); i++) {
+    const y = Y0 + (i + 0.5) * 1.5, burnt = BURNT.some(([s, a, c]) => s === f && y > a && y < c), u = r(), z = GROUND + (f + 0.5) * FLOOR;
+    if (burnt || u < 0.17) continue;
+    if (u < 0.26) crackedPane(b, [-0.3, y, z], 1.43, FLOOR - 0.56, u > 0.215);
+    else b.wall('facadeGlass', [-0.3, y, z], [1.43, FLOOR - 0.56], Math.PI / 2);
+  }
+  for (const [k, [f, ya, yb]] of BURNT.entries()) {
+    const z = GROUND + f * FLOOR, n = 4;
+    b.label(`soot${k}`, [0.03, (ya + yb) / 2 + 0.75, z + FLOOR + 1.8], [yb - ya + 3, 4.6], Math.PI / 2);
+    for (let i = 0; i < n; i++) {
+      const y = ya + ((i + 0.5) * (yb - ya)) / n;
+      rocks(b, 'gutted', Array.from({ length: 5 }, (): V3 => [-3 + (r() - 0.5) * 4, y + (r() - 0.5) * 2.4, 0.2 + r() * 0.25]), 40 + k * 10 + i, z + 0.15);
+      b.box('ember', [-5.4 - r() * 3, y, z + 0.5], [0.8 + r(), 1.2 + r(), 0.5 + r() * 0.6], { bevel: 0.1 });
+    }
+  }
+  // Entrance canopy: soffit panels torn off, one of them on the plaza.
+  b.box('spandrel', [2, -4, GROUND - 0.2], [6.6, 16, 0.35], { bevel: 0.02 });
+  for (const y of [-11.5, 3.5]) b.cyl('anthracite', [4.9, y, GROUND / 2 - 0.2], 0.15, GROUND - 0.4, { segs: 24, solid: true });
+  for (const [y, a] of [[-7.5, 0.7], [-1, 0.45]]) b.box('spandrel', [3.6, y + 0.55 * Math.sin(a), GROUND - 0.38 - 0.55 * Math.cos(a)], [1.2, 0.02, 1.1], { bevel: 0.003, rot: [a, 0, 0] });
+  b.box('spandrel', [6.4, 1.2, 0.05], [1.2, 2.2, 0.03], { bevel: 0.003, rot: [0.02, -0.04, 0.3] });
+  for (let k = 0; k < 5; k++) {
+    const y = -11 + k * 3.6 + (r() - 0.5), l = 0.8 + 1.4 * r();
+    foliage(b, [5.3, y, GROUND - 0.37 - l / 2], [0.09, 0.25, l / 2], Math.round(46 * l), 0.24, IVY, 500 + k);
+  }
+  for (const [k, [ya, yb, top]] of ([[-15, -9.4, 12], [6.5, 14.5, 17], [18.5, 24.5, 9]] as const).entries()) for (let s = 0; s < 6; s++) {
+    const w = (yb - ya) / 6, h = top * (0.45 + 0.55 * r());
+    foliage(b, [0.12, ya + w * (s + 0.5), h / 2], [0.12, w * 0.62, h / 2], Math.round(34 * h * w), 0.34, IVY, 600 + 10 * k + s);
+  }
+}
+
+/** Pane with unit UVs, so that the fracture pattern fills it once. `yaw` 90 degrees faces the street. */
+function crackedPane(b: Builder, at: V3, w: number, h: number, flip = false, yaw = Math.PI / 2) {
+  const g = new THREE.PlaneGeometry(w, h);
+  if (flip) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 1 - uv.getX(i), 1 - uv.getY(i)); }
+  b.add('crackedGlass', g, at, [Math.PI / 2, 0, yaw]);
+}
+
+function lobby(b: Builder) {
+  const y0 = -40, y1 = 15, cy = (y0 + y1) / 2, len = y1 - y0, r = rng(12);
+  b.box('lobbyWall', [-6, cy, GROUND / 2], [0.3, len, GROUND], { bevel: 0, solid: true });
+  for (const y of [y0, y1]) b.box('lobbyWall', [-3.6, y, GROUND / 2], [4.8, 0.3, GROUND], { bevel: 0, solid: true });
+  b.plane('lobbyFloor', [-3, cy, 0.01], [6, len]);
+  b.plane('lobbyCeiling', [-3, cy, GROUND - 0.3], [6, len], true);
+  b.box('benchWood', [-3.8, -10.2, 0.55], [1, 4.4, 1.1], { bevel: 0.03, solid: true });
+  b.label('company', [-5.845, -10.2, 2.6], [3.6, 0.7], Math.PI / 2);
+  b.box('plasticWhite', [-5.82, -4, 2.75], [0.06, 0.42, 0.2], { bevel: 0.006 });
+  b.label('exit', [-5.785, -4, 2.75], [0.36, 0.15], Math.PI / 2);
+  if (b.baking) b.wall('bakeGreen', [-5.7, -4, 2.75], [1, 0.7], Math.PI / 2);
+  // Stairwell door.
+  b.in([LOBBY_DOOR[0] - 0.02, LOBBY_DOOR[1], 0.01], Math.PI / 2, () => {
+    b.box('fireDoor', [0, -0.01, 1.04], [0.94, 0.03, 2.06]);
+    for (const s of [-1, 1]) b.box('fireDoor', [s * 0.49, -0.02, 1.06], [0.04, 0.06, 2.12]);
+    b.box('fireDoor', [0, -0.02, 2.1], [1.02, 0.06, 0.04]);
+    b.box('alu', [-0.38, -0.05, 1.05], [0.12, 0.02, 0.02]);
+  });
+  rocks(b, 'ceilingTile', Array.from({ length: 9 }, (): V3 => [-4.6 + r() * 2.6, -20 + r() * 8, 0.06 + r() * 0.12]), 13, 0.01);
+  for (let k = 0; k < 7; k++) b.box('ceilingTile', [-4.8 + r() * 3, -24 + k * 5.1 + r(), 0.025], [0.6, 0.6, 0.016], { bevel: 0.002, rot: [r() * 0.03, r() * 0.03, r() * 3] });
+  for (let k = 0; k < 6; k++) tube(b, 'cable', sag([-4.6 + r() * 2, -30 + k * 7, 5.7], [-4 + r() * 2, -27 + k * 7, 5.7], 0.8 + r() * 1.4), 0.008, 5);
+  // Front: boards with spray paint, cracked and missing panes.
+  const { x, y: ey, w, h } = ENTRANCE, d0 = ey - w / 2, d1 = ey + w / 2;
+  for (let i = 0; i < Math.floor(LEN / 2.5); i++) {
+    const c = Y0 + (i + 0.5) * 2.5, u = r(), near = c > -8.8 && c < 1.2;
+    if (c > d0 - 1.2 && c < d1 + 1.2) continue;
+    if (near || u < 0.4 || i === 30 || i === 40) b.box('plywood', [-1.05, c, 1.25], [0.02, 2.36, 2.44], { bevel: 0.002, rot: [0, 0, (r() - 0.5) * 0.02] });
+    else if (u < 0.8) crackedPane(b, [x, c, GROUND / 2], 2.42, GROUND - 0.1);
+  }
+  for (let y = Y0; y <= Y1; y += 2.5) if (y < d0 - 0.1 || y > d1 + 0.1) b.box('anthracite', [x, y, GROUND / 2], [0.12, 0.08, GROUND], { bevel: 0.003 });
+  // Boards close the bays next to the door; light only falls through the gaps between them.
+  for (const [a, c] of [[d0 - 1.55, d0], [d1, d1 + 1.55]]) for (let k = 0; k < 5; k++) b.box('plywood', [x + 0.02 * (k % 2), (a + c) / 2, 0.28 + k * 0.5], [0.02, 1.5, 0.42], { bevel: 0.002, rot: [(r() - 0.5) * 0.08, 0, 0] });
+  for (const y of [d0, d1]) b.box('anthracite', [x, y, GROUND / 2], [0.14, 0.1, GROUND], { bevel: 0.003 });
+  b.box('anthracite', [x, ey, h + 0.05], [0.14, w, 0.1], { bevel: 0.003 });
+  b.box('plastic', [x - 0.09, d1 + 0.02, 1.1], [0.03, 0.08, 0.14], { bevel: 0.006 });
+  b.label('graffitiPower', [-1.036, -13.75, 1.45], [2.2, 1.1], Math.PI / 2);
+  b.label('graffitiSealed', [-1.036, 11.25, 1.4], [2.2, 1], Math.PI / 2);
+  b.solid([x, (-40 + d0) / 2, 1.5], [0.3, d0 + 40, 3]);
+  b.solid([x, (d1 + 15) / 2, 1.5], [0.3, 15 - d1, 3]);
+  b.anchor('entrance', [x - 0.1, ey, 1.15]);
+}
+
+function ground(b: Builder) {
+  b.plane('paving', [6.4, -30, 0], [15.2, 120]);
+  b.solid([5, -10, -0.1], [40, 90, 0.2]);
+  b.box('curb', [14.05, -30, 0.06], [0.25, 120, 0.15], { bevel: 0.01 });
+  b.plane('sidewalk', [15.6, -30, 0.12], [3, 120]);
+  b.box('curb', [17.15, -30, 0.06], [0.25, 120, 0.15], { bevel: 0.01 });
+  for (const x of [20.6, 33.4]) {
+    b.plane('asphalt', [x, -30, 0], [7, 140]);
+    for (let y = -95; y < 30; y += 6) b.box('lanePaint', [x, y, 0.003], [0.12, 3, 0.006], { bevel: 0 });
+  }
+  b.plane('mud', [27, -30, 0], [6, 140]);
+  b.box('curb', [37.05, -30, 0.06], [0.25, 140, 0.15], { bevel: 0.01 });
+  b.plane('sidewalk', [38.6, -30, 0.12], [3, 140]);
+  b.plane('grass', [190, -30, 0.05], [300, 700]);
+  b.plane('grass', [0, 0, -0.04], [900, 900]);
+  for (const xc of [25.6, 28.4]) for (const d of [-0.7175, 0.7175]) b.box('rust', [xc + d, -30, 0.083], [0.07, 140, 0.124], { bevel: 0.005 });
+}
+
+function jersey(b: Builder, x: number, y: number, yaw: number, z: number) {
+  b.in([x, y, z], yaw, () => {
+    extrude(b, 'jersey', [[-0.3, 0], [0.3, 0], [0.3, 0.08], [0.2, 0.25], [0.08, 0.81], [-0.08, 0.81], [-0.2, 0.25], [-0.3, 0.08]], 2, 0.012);
+    for (const s of [-0.6, 0.6]) b.box('stripeRed', [s, -0.156, 0.55], [0.32, 0.008, 0.12], { bevel: 0, rot: [-0.21, 0, 0] });
+  });
+}
+
+function plaza(b: Builder) {
+  const r = rng(21);
+  for (let y = -40; y < 20; y += 3) {
+    if (r() < 0.2) b.cyl('anthracite', [13.7, y, 0.09], 0.09, 0.9, { segs: 18, rot: [0, Math.PI / 2, (r() - 0.5) * 0.8] });
+    else b.cyl('anthracite', [13.4, y, 0.45], 0.09, 0.9, { segs: 18 });
+  }
+  b.in([10.5, -24, 0], 0, () => {
+    b.box('concrete', [0, 0, 0.22], [0.6, 2.4, 0.44], { bevel: 0.02 });
+    for (let s = 0; s < 5; s++) b.box('benchWood', [-0.24 + s * 0.12, 0, 0.465], [0.09, 2.4, 0.04], { bevel: 0.005 });
+  });
+  b.solid([10.5, -24, 0.25], [0.6, 2.4, 0.5]);
+  // The second bench lies on its back.
+  b.in([10.5, 9, 0.3], 0.15, () => {
+    b.box('concrete', [0.22, 0, 0], [0.44, 2.4, 0.6], { bevel: 0.02 });
+    for (let s = 0; s < 5; s++) b.box('benchWood', [0.465, 0, -0.24 + s * 0.12], [0.04, 2.4, 0.09], { bevel: 0.005 });
+  });
+  b.solid([10.7, 9, 0.3], [0.6, 2.4, 0.6], 0.15);
+  for (const [k, [x, y]] of ([[9.5, -16], [9.5, 2.5], [6, 14]] as const).entries()) {
+    b.box('concrete', [x, y, 0.3], [2, 4, 0.6], { bevel: 0.02, solid: true });
+    b.box('soil', [x, y, 0.59], [1.86, 3.86, 0.04], { bevel: 0 });
+    foliage(b, [x, y, 0.95], [0.95, 1.85, 0.5], 620, 0.3, SHRUB, 70 + k);
+    weeds(b, (q) => [x + (q() - 0.5) * 1.8, y + (q() - 0.5) * 3.8, 0.6], 420, [0.2, 0.75], 80 + k, 0.014);
+  }
+  // Weeds follow the joints of the paving, the kerbs and the foot of the facade.
+  weeds(b, (q) => {
+    if (q() < 0.55) {
+      const a = 0.5 + q() * 13, c = -32 + q() * 50, off = (q() - 0.5) * 0.02;
+      return q() < 0.5 ? [Math.round(a / 0.8) * 0.8 + off, c, 0] : [a, Math.round(c / 0.8) * 0.8 + off, 0];
+    }
+    if (q() < 0.5) return [q() * 0.5, -40 + q() * 60, 0];
+    const [x, z] = ([[13.88, 0], [14.22, 0.12], [17, 0.12], [17.32, 0]] as const)[Math.floor(q() * 4)];
+    return [x + (q() - 0.5) * 0.06, -45 + q() * 70, z];
+  }, 9000, [0.06, 0.32], 9, 0.011);
+  rocks(b, 'concrete', Array.from({ length: 90 }, (): V3 => [0.3 + r() * 3.2, -18 + r() * 40, 0.05 + r() * 0.23]).filter(([x, y, s]) => clear(x, y, s)), 3);
+  shards(b, 'glassShard', [0, 5], [-18, 22], 1500, 5);
+  for (let k = 0; k < 24; k++) {
+    const x = 1 + r() * 12, y = -22 + r() * 34, rot: V3 = [(r() - 0.5) * 0.06, (r() - 0.5) * 0.06, r() * 3.1];
+    if (clear(x, y, 0.3)) b.box('wetPaper', [x, y, 0.004], [0.21, 0.297, 0.001], { bevel: 0, rot });
+  }
+  // Concrete barriers close both ends of the plaza.
+  for (const y of [-28.5, 17]) for (const [k, x] of [1.2, 3.4, 5.6, 7.8, 10, 12.2].entries()) jersey(b, x, y, k % 2 ? 0.05 : -0.04, 0);
+  for (const [at, size] of [[[13.5, -7, 1], [0.2, 50, 2]], [[6, -28.5, 1], [16, 0.6, 2]], [[6, 17, 1], [16, 0.6, 2]]] as [V3, V3][]) b.solid(at, size);
+}
+
+function boulevard(b: Builder) {
+  const r = rng(31);
+  rocks(b, 'concrete', Array.from({ length: 40 }, (): V3 => [17.8 + r() * 5.8, -25 + r() * 35, 0.04 + r() * 0.12]).filter(([x, y, s]) => clear(x, y, s)), 4);
+  // Street lamps are dark; one snapped and lies across the sidewalk.
+  for (let y = -75; y < 30; y += 18) {
+    if (y === -3) {
+      const a = Math.PI + 0.25, p: V3 = [16.05, y - 0.03, 0.66], q: V3 = [p[0] + Math.cos(a) * 8.78, p[1] + Math.sin(a) * 8.78, 0.08];
+      tube(b, 'anthracite', [p, q], 0.075, 14);
+      b.box('anthracite', [q[0] - 0.2, q[1] - 0.3, 0.1], [0.7, 0.28, 0.1], { bevel: 0.02, rot: [0, -0.1, a] });
+      b.cyl('anthracite', [16.2, y, 0.42], 0.085, 0.6, { segs: 16 });
+      b.solid([(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0.2], [8.8, 0.3, 0.5], a);
+      continue;
+    }
+    b.cyl('anthracite', [16.2, y, 4.5], 0.08, 9, { r2: 0.06, segs: 12 });
+    b.box('anthracite', [16.9, y, 8.95], [1.6, 0.12, 0.1]);
+    b.box('anthracite', [17.6, y, 8.88], [0.7, 0.28, 0.1], { bevel: 0.02 });
+  }
+  // Overhead line: the tram pushed one pole over, its wire snapped and trails in the water.
+  const poles = [-80, -55, -30, -5, 20];
+  for (const y of poles) b.in([24.1, y, 0], 0, () => {
+    const lean = y === -5 ? 0.19 : 0, arm: V3 = [Math.sin(lean) * 6.9, 0, Math.cos(lean) * 6.9];
+    tube(b, 'anthracite', [[0, 0, 0], [Math.sin(lean) * 7.6, 0, Math.cos(lean) * 7.6]], 0.12, 14);
+    strut(b, 'anthracite', arm, [arm[0] + 4.2 * Math.cos(lean), 0, arm[2] - 4.2 * Math.sin(lean)], 0.08, 0.08);
+  });
+  for (const xc of [25.6, 28.4]) for (let i = 0; i < poles.length - 1; i++) {
+    const a = poles[i], c = poles[i + 1];
+    if (xc === 25.6 && a === -30) tube(b, 'cable', [...sag([xc, a, 6.4], [xc + 0.3, -9, 2], 0.6), [xc + 0.6, -7.5, 0.08], [xc + 0.9, -4, 0.08]], 0.012, 5);
+    else tube(b, 'cable', sag([xc, a, 6.4], [xc, c, 6.4], a === -5 ? 0.9 : 0.18), 0.012, 5);
+  }
+  // Tram stop with a caved-in roof.
+  b.box('anthracite', [27, 34, 2.45], [1.6, 6, 0.1], { bevel: 0.01, rot: [0.09, 0.06, 0] });
+  for (const y of [31.1, 36.9]) b.box('anthracite', [27.75, y, 1.2], [0.08, 0.08, 2.35]);
+  b.box('benchWood', [27.45, 34, 0.45], [0.4, 2.4, 0.06], { bevel: 0.01 });
+  weeds(b, (q) => {
+    const x = 24.2 + q() * 5.6, y = -60 + q() * 110;
+    return (x > 24.3 && x < 27.8 && y > 0.5 && y < 31.5) || (x > 25.9 && y > 30.8 && y < 37.2) ? undefined : [x, y, 0];
+  }, 12000, [0.25, 0.85], 10, 0.016);
+  tram(b);
+  car(b, 20.4, -7, 0.14, 'burnt', true);
+  car(b, 21.2, 5, -0.24, 'carBlue');
+  car(b, 11, 29, 0.66, 'carWhite');
+  // Broken skyline; some of its floors burn.
+  for (const [k, [x, w, h]] of ([[-30, 40, 22], [18, 26, 15], [52, 34, 19]] as const).entries()) {
+    const y = 135 + 6 * k;
+    b.box('farBuilding', [x, y, h / 2], [w, 18, h], { bevel: 0 });
+    for (const c of [1, 3]) b.box('farBuilding', [x - w / 2 + ((c + 0.5) * w) / 4, y, h + 1 + r()], [(w / 4) * (0.5 + 0.4 * r()), 18, 2 + r() * 2], { bevel: 0 });
+    for (let f = 1; f < Math.floor(h / 3.5); f++) {
+      b.box('farWindow', [x, y - 9.02, f * 3.5], [w, 0.05, 1.3], { bevel: 0 });
+      for (let s = 0; s < w / 3 - 1; s++) if (r() < (f > 1 ? 0.12 : 0.05)) b.box('fireWindow', [x - w / 2 + (s + 0.5) * 3, y - 9.06, f * 3.5], [2.6, 0.04, 1.2], { bevel: 0 });
+    }
+  }
+  b.add('farBuilding', new THREE.CylinderGeometry(52, 46, 24, 40).rotateX(Math.PI / 2), [115, 120, 12]);
+}
+
+/** Derailed articulated tram with smashed windows. */
+function tram(b: Builder) {
+  const L = 28, gap = 0.5, len = (L - 2 * gap) / 3, r = rng(23);
+  b.in([26, 16, 0.03], 0.024, () => {
+    for (let s = 0; s < 3; s++) {
+      const yc = -L / 2 + len / 2 + s * (len + gap), nw = Math.floor(len / 1.85);
+      b.box('tramPaint', [0, yc, 1.86], [2.36, len, 2.92], { bevel: 0.14 });
+      b.box('tramGrey', [0, yc, 0.36], [2.28, len - 0.4, 0.32], { bevel: 0.03 });
+      b.box('tramGrey', [0, yc, 3.48], [1.5, 3.2, 0.34], { bevel: 0.05 });
+      for (const side of [-1, 1]) for (let w = 0; w < nw; w++) {
+        const wy = yc - len / 2 + ((w + 0.5) * len) / nw;
+        if ((s === 1 && w === 1) || (s === 2 && w === 2)) b.box(side < 0 && s === 1 ? 'hole' : 'carGlass', [side * 1.186, wy, 1.42], [0.02, 1.3, 2.1], { bevel: 0.004 });
+        else b.box(r() < 0.3 ? 'hole' : 'carGlass', [side * 1.186, wy, 2.05], [0.02, len / nw - 0.26, 1.15], { bevel: 0.004 });
+      }
+      if (s < 2) b.box('rubber', [0, yc + len / 2 + gap / 2, 1.85], [2.2, gap + 0.1, 2.7], { bevel: 0.02 });
+    }
+    const n = -L / 2, pz = 3.69, py = -L / 2 + len * 1.5 + gap;
+    b.box('tramPaint', [0, n - 0.35, 1.78], [2.3, 0.9, 2.76], { bevel: 0.32 });
+    crackedPane(b, [0, n - 0.815, 2.1], 1.45, 1.1, false, 0);
+    b.box('hole', [0, n - 0.81, 2.78], [1.2, 0.03, 0.18]);
+    for (const x of [-0.55, 0.55]) b.box('lensDead', [x, n - 0.805, 0.98], [0.26, 0.03, 0.11], { bevel: 0.01 });
+    b.box('tramGrey', [0, py, pz], [1, 1.2, 0.08], { bevel: 0.01 });
+    for (const x of [-0.35, 0.35]) {
+      strut(b, 'railSteel', [x, py - 0.5, pz + 0.04], [x * 0.4, py + 0.55, pz + 0.32], 0.04, 0.04);
+      strut(b, 'railSteel', [x * 0.4, py + 0.55, pz + 0.32], [x, py - 0.2, pz + 0.52], 0.03, 0.03);
+    }
+    b.box('railSteel', [0, py - 0.2, pz + 0.54], [1.6, 0.06, 0.04], { bevel: 0.005 });
+  });
+}
+
+/** Car of no recognisable make: an extruded body with wheel arches, separate glasshouse and pillars. */
+function car(b: Builder, x: number, y: number, yaw: number, paint: MaterialName, burnt = false) {
+  // Clockwise from the rear; the wheel arches cut into the sill.
+  const arch = (c: number): [number, number][] => Array.from({ length: 10 }, (_, i) => [c + 0.39 * Math.cos((Math.PI * i) / 9), 0.3 + 0.39 * Math.sin((Math.PI * i) / 9)]);
+  const body: [number, number][] = [[-2.2, 0.3], [-2.27, 0.6], [-2.18, 0.92], [-1.12, 0.97], [1.12, 0.92], [2.12, 0.8], [2.26, 0.56], [2.2, 0.3], ...arch(1.36), ...arch(-1.36)];
+  b.in([x, y, burnt ? -0.13 : 0], yaw, () => {
+    extrude(b, paint, body, 1.8, 0.03);
+    if (!burnt) extrude(b, 'carGlass', [[-1.12, 0.95], [1.12, 0.9], [0.47, 1.4], [-0.62, 1.42]], 1.54, 0.03);
+    b.box(paint, [0, -0.08, 1.425], [1.52, 1.12, 0.05], { bevel: 0.02 });
+    for (const s of [-0.775, 0.775]) {
+      strut(b, paint, [s, 1.12, 0.91], [s, 0.47, 1.41], 0.04, 0.07);
+      strut(b, paint, [s, -1.12, 0.96], [s, -0.62, 1.43], 0.04, 0.12);
+      b.box(paint, [s, -0.08, 1.18], [0.04, 0.09, 0.48]);
+      b.box(paint, [s * 1.2, 0.95, 1], [0.18, 0.08, 0.1], { bevel: 0.015 });
+      for (const wy of [-1.36, 1.36]) {
+        if (!burnt) b.cyl('rubber', [s * 1.03, wy, 0.3], 0.3, 0.2, { segs: 28, rot: [0, Math.PI / 2, 0] });
+        b.cyl(burnt ? 'burnt' : 'railSteel', [s * 1.04, wy, 0.31], 0.19, 0.2, { segs: 20, rot: [0, Math.PI / 2, 0] });
+      }
+      b.box(burnt ? 'burnt' : 'lensDead', [s * 0.8, 2.2, 0.68], [0.34, 0.06, 0.12], { bevel: 0.01 });
+      b.box(burnt ? 'burnt' : 'lensRed', [s * 0.84, -2.24, 0.8], [0.3, 0.05, 0.12], { bevel: 0.01 });
+    }
+  });
+}
+
+function checkpoint(b: Builder) {
+  const r = rng(41);
+  for (const [x, yaw, dy, z] of [[15.4, 0, 0, 0.12], [18.4, 0.03, 0, 0], [20.6, -0.02, 0.08, 0], [23, 0.5, 1, 0]]) jersey(b, x, 12 + dy, yaw, z);
+  for (let row = 0; row < 3; row++) for (let k = 0; k < 4 - row; k++) b.box('sandbag', [14.6 + (k + row * 0.5) * 0.58, 13.4, 0.23 + row * 0.2], [0.55, 0.34, 0.2], { bevel: 0.07, rot: [0, (r() - 0.5) * 0.1, (r() - 0.5) * 0.16] });
+  tube(b, 'railSteel', Array.from({ length: 620 }, (_, i): V3 => {
+    const t = i / 620, a = t * Math.PI * 2 * 42, x = 14.8 + t * 7;
+    return [x, 10.6 + 0.42 * Math.cos(a), (x < 17 ? 0.12 : 0) + 0.44 + 0.42 * Math.sin(a)];
+  }), 0.005, 4);
+  for (const x of [15.4, 16.6]) b.box('anthracite', [x, 11.35, 1.06], [0.05, 0.05, 1.88]);
+  b.box('plasticWhite', [16, 11.31, 1.6], [1.3, 0.02, 0.8]);
+  b.label('evacuation', [16, 11.298, 1.6], [1.28, 0.78]);
+  b.cyl('beacon', BEACON, 0.07, 0.12, { segs: 24 });
+  b.in([20.2, 25, 0], 3, () => {
+    b.box('anthracite', [0, 0.1, 0.85], [0.9, 7.8, 0.25], { bevel: 0.01 });
+    b.box('olive', [0, 3, 2.15], [2.45, 1.9, 2], { bevel: 0.06 });
+    b.box('carGlass', [0, 3.96, 2.65], [2.1, 0.03, 0.8]);
+    b.box('anthracite', [0, 4.05, 1.05], [2.4, 0.2, 0.3], { bevel: 0.02 });
+    b.box('olive', [0, -1.4, 1.35], [2.5, 6.6, 0.3], { bevel: 0.03 });
+    b.box('tarp', [0, -1.4, 2.6], [2.5, 6.6, 2.2], { bevel: 0.15 });
+    for (const wy of [3, -0.6, -2.4]) for (const x of [-1.05, 1.05]) b.cyl('rubber', [x, wy, 0.55], 0.55, 0.42, { segs: 28, rot: [0, Math.PI / 2, 0] });
+  });
+}
+
+function vegetation(b: Builder) {
+  for (const [k, y] of [-46, -8, 6, 20].entries()) {
+    tree(b, 12.2, y, 11, 3.8, { cards: 2400, size: 0.4, seed: 40 + k, crowns: 11, tone: k % 2 ? GREEN : AUTUMN });
+    b.solid([12.2, y, 1], [0.5, 0.5, 2]);
+  }
+  for (let k = 0, y = -81; y < 70; k++, y += 9) tree(b, 39.5, y, b.uniform(13, 17), 5, { cards: 1000, size: 0.68, seed: 60 + k, crowns: 9, tone: k % 3 ? GREEN : AUTUMN });
+  for (let k = 0; k < 40; k++) tree(b, b.uniform(45, 95), b.uniform(-40, 85), b.uniform(14, 20), b.uniform(4.5, 6.5), { cards: 300, size: 1.25, seed: 100 + k, crowns: 7, tone: b.random() < 0.65 ? GREEN : AUTUMN });
+  for (let k = 0; k < 26; k++) tree(b, b.uniform(98, 150), b.uniform(-30, 140), b.uniform(18, 24), b.uniform(6, 8), { cards: 160, size: 2.1, seed: 200 + k, crowns: 5, tone: b.random() < 0.6 ? GREEN : AUTUMN });
+  for (let k = 0; k < 14; k++) tree(b, -12 + k * 5.5, b.uniform(70, 96), b.uniform(14, 19), b.uniform(5, 7), { cards: 240, size: 1.5, seed: 300 + k, crowns: 6, tone: b.random() < 0.7 ? GREEN : AUTUMN });
+}
+
+/** Branched leader of the lightning: polylines of points with a relative thickness. */
+export function boltPaths(seed: number): { points: V3[]; radius: number }[] {
+  const r = rng(seed), out: { points: V3[]; radius: number }[] = [], gauss = (s: number) => (r() + r() + r() - 1.5) * s * 1.15;
+  const channel = (from: V3, steps: number, radius: number, depth: number, drift: number) => {
+    let [x, y, z] = from;
+    const points: V3[] = [[x, y, z]];
+    for (let i = 0; i < steps && z > 0; i++) {
+      x += drift + gauss(5.4); y += gauss(3.4); z -= 3 + 4.5 * r();
+      points.push([x, y, z]);
+      if (depth < 2 && r() < 0.08) channel([x, y, z], 8 + Math.floor(r() * 15), radius * 0.45, depth + 1, r() < 0.5 ? -2.2 : 2.2);
+    }
+    out.push({ points, radius });
+  };
+  channel([BOLT[0] + (r() - 0.5) * 160, BOLT[1], BOLT[2]], 120, 0.62, 0, 0);
+  return out;
+}

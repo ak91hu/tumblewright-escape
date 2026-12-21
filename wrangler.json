@@ -1,0 +1,19 @@
+{
+  "name": "tumblewright-escape",
+  "pages_build_output_dir": "apps/web/dist",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tumblewright-escape",
+      "database_id": "set-by-tools/deploy.mjs"
+    }
+  ],
+  "vars": {
+    "LLM_URL": "https://opencode.ai/inference/openai/v1",
+    "LLM_MODEL": "gpt-6-luna"
+  }
+}
