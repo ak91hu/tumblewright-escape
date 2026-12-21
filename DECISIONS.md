@@ -160,10 +160,10 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Méret:** ami a játékos által elérhető helyekről sosem látszik közelről, annak a legfinomabb szintje kimarad a fájlból. Az utca így több tárggyal is kisebb lett (8,5 helyett 8,3 MB).
 - **Utófeldolgozás:** egy színlépcsőnyi zaj a sávosodás ellen, High-on halvány szemcse. Mélységélesség és mozgáselmosás továbbra sincs.
 
-## ADR-030 – 25 MB az első játszható állapotra
-- A specifikáció 12 MB-ot enged. A megrendelő 2026-12-22-én 25 MB-ra emelte, hogy az iroda finomabb fényt, modelleket és felületeket kaphasson.
-- A többi keret nem változott. Lite-on a teljes játék 32 MB marad, ezért a finomabb fájlokat csak a Standard és a High töltheti le.
-- 25 Mbps-on 25 MB letöltése 8 mp. Az 5 mp-es indulás csak úgy tartható, ha a prológus a finomabb fájlok nélkül is elindul.
+## ADR-030 – 50 MB az első játszható állapotra
+- A specifikáció 12 MB-ot enged. A megrendelő 2026-12-22-én előbb 25, majd 50 MB-ra emelte, az OpenGame ajánlása szerint, hogy az iroda finomabb fényt, modelleket és felületeket kaphasson.
+- Vele emelkedett az 1. szoba kerete (18-ról 46 MB) és a teljes játéké Standardon és Highon (56-ról 70 MB), különben az 50 MB nem volna kihasználható. A többi keret nem változott. Lite-on a teljes játék 32 MB marad, ezért a finomabb fájlokat csak a Standard és a High töltheti le.
+- Az 50 MB felső határ, nem cél: 25 Mbps-on 16 mp a letöltése, az ajánlás viszont 10 mp-en belüli indulást is kér. Az 5 mp-es indulás csak úgy tartható, ha a prológus a finomabb fájlok nélkül is elindul.
 
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
