@@ -469,7 +469,7 @@ export function buildOutside(b: Builder) {
   b.plane('grass', [60, 0, -12], [400, 400]);
   for (let k = 0; k < 18; k++) {
     const h = b.uniform(13, 17.5);
-    tree(b, b.uniform(12, 30), -30 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1080, size: 0.62, seed: k + 3, tone: k % 5 === 2 ? AUTUMN : GREEN });
+    tree(b, b.uniform(12, 30), -30 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 900, size: 0.68, seed: k + 3, tone: k % 5 === 2 ? AUTUMN : GREEN });
   }
   for (let k = 0; k < 9; k++) {
     const h = 24 + b.uniform(-6, 12), x = b.uniform(95, 150), y = -80 + k * 22;
@@ -479,6 +479,6 @@ export function buildOutside(b: Builder) {
   // The trees go on past the rooms in the north.
   for (let k = 0; k < 3; k++) {
     const h = b.uniform(13, 17.5);
-    tree(b, b.uniform(12, 30), 24 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1080, size: 0.62, seed: k + 21, tone: k === 1 ? AUTUMN : GREEN });
+    tree(b, b.uniform(12, 30), 24 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 900, size: 0.68, seed: k + 21, tone: k === 1 ? AUTUMN : GREEN });
   }
 }

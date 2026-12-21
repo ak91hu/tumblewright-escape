@@ -34,8 +34,8 @@ function reachable({ levels, far }, reach) {
 
 /** Rounded numbers compress far better. The grid is the same everywhere, so faces that touch still do. */
 const GRID = 8192, snap = (v) => Math.round(v * GRID) / GRID;
-/** Models for one fixed place: the stage, the anchor of the eye, and the metres up to which each level is kept. */
-const VIEWS = { desk: { stage: 'office', eye: 'seat', upTo: [2, 6.5] }, robot: { stage: 'office', eye: 'tv', upTo: [7, 12], lightmap: true } };
+/** Models for one fixed place: the stage, the anchor of the eye, and the metres up to which each level is kept. `ahead`: the eye always looks north, so trees beside and behind it are left out. */
+const VIEWS = { desk: { stage: 'office', eye: 'seat', upTo: [2, 6.5], ahead: true }, robot: { stage: 'office', eye: 'tv', upTo: [7, 12], lightmap: true } };
 const centreOf = (g) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); return c.set(snap(c.x), snap(c.y), snap(c.z)); };
 const trianglesOf = (g) => (g.index?.count ?? g.attributes.position.count) / 3;
 
@@ -92,11 +92,12 @@ function chunks(name, lists, size) {
 }
 
 /** One geometry of a material, in which every part has the level that its distance from the eye asks for. */
-function seen(name, lists, eye, upTo) {
+function seen(name, lists, eye, { upTo, ahead }) {
   const pick = (g) => { g.computeBoundingSphere(); const d = eye.distanceTo(g.boundingSphere.center) - g.boundingSphere.radius; return d < upTo[0] ? 0 : d < upTo[1] ? 1 : 2; };
-  if (!PLANTS[name]) return [{ levels: [mergeGeometries(lists[0].map((g, i) => lists[pick(g)][i]))], far: [] }];
+  const inView = (g) => { g.computeBoundingSphere(); return !ahead || g.boundingSphere.center.z < eye.z - 4; };
+  if (!PLANTS[name]) return [{ levels: [mergeGeometries(lists[0].flatMap((g, i) => (name !== 'bark' || inView(g) ? [lists[pick(g)][i]] : [])))], far: [] }];
   const all = mergeGeometries(lists[0]), levels = [0, 1, 2].map((level) => plants(all, PLANTS[name], level, 10));
-  return [{ levels: [mergeGeometries([...levels[0]].map(([key, g]) => levels[pick(g)].get(key)))], far: [] }];
+  return [{ levels: [mergeGeometries([...levels[0]].filter(([, g]) => inView(g)).map(([key, g]) => levels[pick(g)].get(key)))], far: [] }];
 }
 
 /** Nothing but mugs, keys, paper and the like: no part is larger than 40 cm. */
@@ -131,7 +132,7 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
   doc.createExtension(KHRMeshQuantization).setRequired(true);
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const accessor = (array, type, normalized = false) => doc.createAccessor().setArray(array).setType(type).setNormalized(normalized).setBuffer(buffer);
-  const cut = (name, lists) => (view ? seen(name, lists, new THREE.Vector3(...b.anchors[view.eye]), view.upTo) : chunks(name, lists, CELL[stage]).map((c) => reachable(c, REACH[stage])));
+  const cut = (name, lists) => (view ? seen(name, lists, new THREE.Vector3(...b.anchors[view.eye]), view) : chunks(name, lists, CELL[stage]).map((c) => reachable(c, REACH[stage])));
   let meshes = 0;
   for (const name of b.parts.keys()) { const tiny = small(b.parts.get(name)); for (const [cell, chunk] of cut(name, levels.map((l) => l.parts.get(name))).entries()) {
     const centre = centreOf(chunk.levels[0]), node = doc.createNode(`${name}.${cell}`).setTranslation(centre.toArray());
