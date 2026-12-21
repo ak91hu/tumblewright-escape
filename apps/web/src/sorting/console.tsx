@@ -62,7 +62,7 @@ export function Console({ stock: { photos, table, slots } }: { stock: Stock }) {
       <h1>{t('so.doneTitle')}</h1>
       <div>{sorting!.photos.map((p) => <Picture key={p.id} parcel={p} width={132} model={examined} />)}</div>
       <p>{t('so.lesson')}</p>
-      {embedded ? <button className="primary" autoFocus onClick={() => tell(parent, { type: 'tw:leave', payload: 'e' })}>{t('so.continue')}</button> : <a className="primary" href="/briefing/">{t('so.next')}</a>}
+      {embedded ? <button className="primary" onClick={() => tell(parent, { type: 'tw:leave', payload: 'e' })}>{t('so.continue')}</button> : <a className="primary" href="/briefing/">{t('so.next')}</a>}
       <small>{t('so.done')}</small>
     </section>
   );

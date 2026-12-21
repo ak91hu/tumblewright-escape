@@ -37,6 +37,9 @@ function pause() {
   director!.prologue.key('KeyE', false);
 }
 
+/** Takes the keyboard back from an embedded page. */
+function releaseKeyboard() { if (document.activeElement instanceof HTMLIFrameElement) { document.activeElement.blur(); window.focus(); } }
+
 /** Keyboard and mouse of the whole game. */
 function controls(d: Director, host: HTMLElement): () => void {
   const off = new AbortController(), { signal } = off, closeUp = () => ['note', 'zoom'].includes(game().mode);
@@ -79,7 +82,12 @@ function controls(d: Director, host: HTMLElement): () => void {
     else if (g.mode === 'walk') { d.player.keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); }
   }, { signal });
   addEventListener('keyup', (e) => { d.player.keys.delete(e.code); if (PROLOGUE.includes(game().mode) || game().mode === 'cutscene') d.prologue.key(e.code, false); }, { signal });
-  addEventListener('blur', () => { d.player.keys.clear(); if (game().mode === 'push') d.prologue.key('KeyE', false); }, { signal });
+  addEventListener('blur', () => {
+    d.player.keys.clear();
+    if (game().mode === 'push') d.prologue.key('KeyE', false);
+    // A page that changes behind the scenes must not take the keyboard away from the walking player.
+    setTimeout(() => { if (FREE.includes(game().mode) && !game().menu) releaseKeyboard(); });
+  }, { signal });
   addEventListener('mousemove', (e) => {
     if (document.pointerLockElement && FREE.includes(game().mode)) d.player.look(e.movementX, e.movementY);
     else if (dragging && closeUp()) d.drag(e.movementX, e.movementY);
@@ -136,7 +144,7 @@ function Game() {
     else if (mode === 'sorter') sorter.current?.focus();
     else if (mode === 'desk') desk.current?.focus();
     else if (mode === 'board') board.current?.focus();
-    else if (document.activeElement instanceof HTMLIFrameElement) { document.activeElement.blur(); window.focus(); }
+    else releaseKeyboard();
     if (ready) keypad.show(mode === 'keypad');
   }, [mode, ready]);
 
