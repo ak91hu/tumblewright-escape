@@ -25,7 +25,7 @@ function Room() {
     return () => removeEventListener('keydown', key);
   }, []);
   if (!stock || !started) return <Splash error={error} />;
-  return <main className="sorting" style={fit}><Console stock={stock} /></main>;
+  return <main className="sorting scroller" style={fit}><Console stock={stock} /></main>;
 }
 
 function Page() {

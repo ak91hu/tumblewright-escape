@@ -47,3 +47,29 @@
 .tv-pair .qr { width: 104px; height: 104px; background: #fff; border-radius: 6px; overflow: hidden; flex: none; }
 .tv-pair b { display: block; font: 600 24px/1.2 var(--cond); letter-spacing: .04em; }
 @media (max-width: 900px) { .rb { grid-template: 64px 45% 1fr / 1fr; } }
+
+/* ---- phones */
+:root[data-small] .rb { position: absolute; grid-template: 48px minmax(0, 42%) minmax(0, 1fr) / 1fr; }
+:root[data-small] .rb > header { padding: 0 12px; gap: 10px; } :root[data-small] .rb > header h1 { font-size: 21px; gap: 8px; white-space: nowrap; }
+:root[data-small] .rb > header :is(.path, .pill) { display: none; }
+:root[data-small] .pair { flex-wrap: nowrap; } :root[data-small] .pair input { width: 118px; }
+:root[data-small] .view > .glass { gap: 8px; padding: 4px 8px; }
+:root[data-small] .seg.cams { left: 8px; top: 8px; } :root[data-small] .seg.speed { right: 8px; top: 8px; } :root[data-small] .seg.glass { padding: 0; gap: 0; }
+:root[data-small] .seg.glass button { min-width: 44px; min-height: 44px; padding: 0 9px; font-size: 14px; letter-spacing: .04em; }
+:root[data-small] .readout { left: 8px; right: 8px; bottom: 8px; gap: 4px 16px; } :root[data-small] .readout :is(.sensors, .sensors + div, .course) { display: none; } :root[data-small] .readout .tools { margin-left: auto; } :root[data-small] .readout b.num { font-size: 17px; } :root[data-small] .readout b { font-size: 14px; } :root[data-small] .readout .state { gap: 8px; }
+:root[data-small] .certificate { max-height: 96%; overflow: auto; padding: 18px; } :root[data-small] .certificate h2 { font-size: 25px; }
+:root[data-small] .panel { padding: 12px; font-size: 15px !important; }
+:root[data-small] .tabs button { min-height: 44px; padding: 0 18px; }
+:root[data-small] .task { flex: none; min-height: 0; max-height: none; overflow: visible; padding: 2px 14px 10px; } :root[data-small] .task pre { font-size: 12.5px; overflow-x: auto; white-space: pre; }
+:root[data-small] .code { min-height: 200px; } :root[data-small] .file { flex-wrap: wrap; font-size: 14px; } :root[data-small] .file em { text-align: left; }
+:root[data-small] textarea.editor { width: 100%; min-height: 150px; border: 0; border-radius: 0; background: none; resize: none; font: 14px/1.5 'JetBrains Mono Variable', monospace; white-space: pre; overflow: auto; }
+:root[data-small] .panel .cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } :root[data-small] .panel .result button { min-height: 44px; }
+:root[data-small] .panel h4 { letter-spacing: .08em; } :root[data-small] .verdict li { grid-template-columns: 16px 1fr auto; } :root[data-small] .verdict li small { grid-column: 2 / -1; } :root[data-small] .limits { font-size: 13px; }
+:root[data-small] .tv { position: absolute; font-size: 15px; } :root[data-small] .tv > header { height: 48px; padding-block: 0; } :root[data-small] .tv > header b { font-size: 22px; } :root[data-small] .tv > header button { display: none; }
+:root[data-small] .tv .panel { display: flex; padding: 10px 12px; }
+@media (min-width: 640px) {
+  :root[data-small] .rb { grid-template: 48px minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
+  :root[data-small] .tv .panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 42%); gap: 8px 14px; }
+  :root[data-small] .tv .panel > :is(.task, .code) { height: auto; }
+  :root[data-small] .tv .panel > .code { height: calc(100dvh - 130px); min-height: 170px; }
+}

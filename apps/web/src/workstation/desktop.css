@@ -174,3 +174,43 @@ form.read { display: flex; flex-direction: column; gap: 10px; }
 .asset { position: absolute; left: 33px; bottom: 26px; color: #aeb8c5; font-size: 16px; }
 /* Pointer of the fictional system. */
 .os, .os button { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='28' viewBox='0 0 26 28'%3E%3Cpath d='M3 2.500l17.500 11.800-8.100 1.500-4.300 7.200z' fill='%23fbfaf7' stroke='%2316191d' stroke-width='1.600' stroke-linejoin='round'/%3E%3C/svg%3E") 3 2, default; }
+
+/* ---- phones: one window at a time, the way a phone shows its apps */
+:root[data-small] .os { width: 100%; height: 100%; font-size: calc(15px * var(--s)); cursor: auto; }
+:root[data-small] .lock { overflow-y: auto; padding: 10px 16px 16px; display: grid; align-content: start; justify-items: center; }
+:root[data-small] .lock :is(.org, .asset, .tray) { display: none; }
+:root[data-small] .lock .time { padding-top: 4px; font-size: 46px; letter-spacing: -1px; } :root[data-small] .lock .date { font-size: 15px; margin-top: 2px; }
+:root[data-small] .lock form { margin-top: 12px; width: 100%; } :root[data-small] .avatar { width: 52px; height: 52px; font-size: 20px; } :root[data-small] .lock .name { font-size: 19px; margin-top: 6px; } :root[data-small] .lock .user { margin-bottom: 8px; }
+:root[data-small] .pw { width: min(360px, 100%); height: 56px; } :root[data-small] .pw button { width: 46px; }
+:root[data-small] .icons { inset: 64px 12px auto; grid-template-columns: repeat(4, 1fr); } :root[data-small] .icons button { width: auto; font-size: 14px; }
+:root[data-small] .window { inset: 0 0 50px; width: auto; height: auto; border-radius: 0; animation: none; }
+:root[data-small] .window > header { height: 48px; padding: 0 6px 0 12px; } :root[data-small] .window > header .url { visibility: hidden; } :root[data-small] .window > header button { width: 44px; height: 44px; }
+:root[data-small][data-embed] .window > header button:not(:last-child) { display: none; }
+:root[data-small] .taskbar { gap: 4px; } :root[data-small] .taskbar button { width: 64px; height: 46px; }
+:root[data-small] .helpdesk { grid-template-columns: minmax(0, 1fr) 232px; } :root[data-small] .helpdesk aside { padding: 12px; gap: 9px; }
+:root[data-small] .messages { padding: 12px; gap: 10px; } :root[data-small] .messages .msg { max-width: 88%; } :root[data-small] .messages small { font-size: 13px; }
+:root[data-small] .chat form { padding: 8px 10px; gap: 8px; } :root[data-small] .chat form button { min-height: 48px; padding: 0 16px; }
+:root[data-small] .mail { grid-template: auto minmax(0, 1fr) minmax(0, 32%) / 210px minmax(0, 1fr); }
+:root[data-small] .mail > nav { grid-area: 1 / 1; padding: 8px; gap: 2px; border-bottom: 1px solid #e6e9ee; max-height: 60vh; } :root[data-small] .mail > nav > button { min-height: 44px; align-items: center; } :root[data-small] .mail > nav > button.new { margin-bottom: 2px; }
+:root[data-small] .mail .list { grid-area: 2 / 1 / 4 / 2; } :root[data-small] .mail .list button { min-height: 48px; padding: 8px 12px; font-size: 14px; } :root[data-small] .mail .list small { font-size: 13px; }
+:root[data-small] .read { grid-area: 1 / 2 / 3 / 3; height: auto; padding: 12px; } :root[data-small] .read :is(label, dl) { grid-template-columns: 66px 1fr; } :root[data-small] .read textarea { min-height: 90px; }
+:root[data-small] :is(.sent button, .toast.tip button, .plain, .helps button, .mail .send) { min-height: 44px; }
+:root[data-small] .log { position: static; grid-area: 3 / 2; height: auto; min-height: 0; font-size: 13px; } :root[data-small] .log header { padding: 6px 12px; font-size: 14px; } :root[data-small] .log header span { font-size: 13px; } :root[data-small] .log > div { padding: 8px 12px; }
+:root[data-small] .os .cards { display: block; overflow-y: auto; } :root[data-small] :is(.guide, .clues) { overflow: visible; padding: 14px; border: 0; } :root[data-small] .cards h2 { flex-wrap: wrap; } :root[data-small] .cards h2 small { font-size: 13px; }
+:root[data-small] .deck { grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); } :root[data-small] .deck button { font-size: 14px; }
+:root[data-small] .os .helps { position: static; max-height: none; font-size: 14px; } :root[data-small] .helps li { flex-wrap: wrap; } :root[data-small] .helps div { min-width: 60%; }
+:root[data-small] .toast, :root[data-small] .toast.news, :root[data-small] .toast.news:has(.card) { left: 12px; right: 12px; top: 56px; width: auto; max-width: 480px; margin-inline: auto; padding: 12px 14px; }
+:root[data-small] .toast .card { zoom: .62; }
+@media (max-width: 639px) {
+  :root[data-small] .helpdesk { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); } :root[data-small] .helpdesk aside { max-height: 24vh; border: 0; border-top: 1px solid #e6e9ee; }
+  :root[data-small] .mail { grid-template: auto auto minmax(0, 1fr) minmax(0, 24%) / minmax(0, 1fr); }
+  :root[data-small] .mail > nav { flex-direction: row; flex-wrap: wrap; max-height: 26vh; } :root[data-small] .mail > nav > button { flex: 1 1 auto; justify-content: center; gap: 8px; margin: 0; } :root[data-small] .mail-hints { width: 100%; }
+  :root[data-small] .mail .list { grid-area: 2 / 1; max-height: 22vh; border-bottom: 1px solid #e6e9ee; } :root[data-small] .mail:has(form.read) .list { display: none; }
+  :root[data-small] .read { grid-area: 3 / 1; } :root[data-small] .log { grid-area: 4 / 1; }
+}
+/* While the keyboard is open, the field and what belongs to it have the rest of the screen. */
+@media (max-height: 270px) {
+  :root[data-small] :is(.window > header, .taskbar, .helpdesk aside, .mail > nav, .mail .list, .log, .lock > :is(.time, .date), .avatar, .lock .user) { display: none; }
+  :root[data-small] .window { bottom: 0; } :root[data-small] .helpdesk { grid-template: minmax(0, 1fr) / minmax(0, 1fr); } :root[data-small] .read { grid-area: 1 / 1 / -1 / -1; }
+  :root[data-small][data-embed] .lock form { margin-top: 0; } :root[data-small][data-embed] :is(.read, .messages, .notepad) { padding-left: 60px; }
+}

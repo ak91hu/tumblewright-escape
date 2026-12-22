@@ -11,7 +11,8 @@ import { t } from '../i18n';
 import { qa } from '../qa';
 import { embedded, open, poll, send, tell, useSession } from '../session';
 import { useSettings } from '../settings';
-import { PairForm, Splash } from '../ui/common';
+import { Icon, PairForm, Splash } from '../ui/common';
+import { useDevice } from '../ui/device';
 import { Desktop, urlOf, useRoute } from './desktop';
 
 /** In the game only the screen is drawn; the monitor around it belongs to the 3D scene of the game. */
@@ -33,7 +34,7 @@ function Embedded() {
 
 function Standalone() {
   const [route, go] = useRoute(), state = useSession((s) => s.state!), { solved, mode } = state;
-  const [ready, setReady] = useState(false), [error, setError] = useState(''), [zoom, setZoom] = useState(false), [notes, setNotes] = useState<{ note: string; standup: string }>();
+  const small = useDevice((d) => d.small), [ready, setReady] = useState(false), [error, setError] = useState(''), [zoom, setZoom] = useState(false), [notes, setNotes] = useState<{ note: string; standup: string }>();
   const screen = useRef<HTMLDivElement>(null), note = useRef<HTMLButtonElement>(null), standup = useRef<HTMLImageElement>(null), frame = useRef<HTMLDivElement>(null), hud = useRef<Hud>(undefined);
   const rig = useRef(new CameraRig()), mouse = useRef({ x: 0, y: 0 }), wheel = useRef(1), view = useRef({ zoom, route });
   view.current = { zoom, route };
@@ -62,13 +63,13 @@ function Standalone() {
     const h = hud.current!;
     h.station(zoom ? undefined : station(urlOf(route), solved));
     h.inspect(zoom ? { kicker: t('inspect.evidence', { n: '01' }), title: t('inspect.note'), text: t('inspect.noteText'), transcript: [t('inspect.transcript'), SIGNS.transcript(state.note)], icon: 'note' } : undefined);
-    h.keys(zoom ? [[['Q'], t('menu.back')], [['Scroll'], t('keys.zoom')]] : solved.unlock ? [] : [[['Q'], `${t('act.inspect')} · ${t('act.note')}`]]);
-    h.pill(zoom ? undefined : !solved.unlock ? t('ws.typePassword') : mode === 'game' && solved.badge && !solved.badgePicked ? t('ws.passWaiting') : solved.pin && solved.badge ? t('ws.done') : route === 'email' ? t('ws.makeAct') : route === 'helpdesk' ? t('ws.askBot') : t('ws.openApps'), !solved.unlock ? 'keyboard' : route === 'email' ? 'mail' : route === 'helpdesk' ? 'chat' : 'bulb');
+    h.keys(small ? [] : zoom ? [[['Q'], t('menu.back')], [['Scroll'], t('keys.zoom')]] : solved.unlock ? [] : [[['Q'], `${t('act.inspect')} · ${t('act.note')}`]]);
+    h.pill(zoom || small ? undefined : !solved.unlock ? t('ws.typePassword') : mode === 'game' && solved.badge && !solved.badgePicked ? t('ws.passWaiting') : solved.pin && solved.badge ? t('ws.done') : route === 'email' ? t('ws.makeAct') : route === 'helpdesk' ? t('ws.askBot') : t('ws.openApps'), !solved.unlock ? 'keyboard' : route === 'email' ? 'mail' : route === 'helpdesk' ? 'chat' : 'bulb');
     h.visible = ready;
-  }, [zoom, route, ready, state]);
+  }, [zoom, route, ready, state, small]);
   return (
     <main className="ws">
-      <View3D stages={['office']} page="desk" onError={(e) => setError(e.message)}
+      <View3D stages={['office']} page="desk" running={!small || zoom || !ready} onError={(e) => setError(e.message)}
         onReady={async ({ world, post, camera }) => {
           world.targetChair!.visible = false;
           const { pictures } = world.current!;
@@ -95,7 +96,7 @@ function Standalone() {
         {notes && <button className="quad paper" ref={note} aria-label={`${t('ws.notePrev')}: ${state.note}`} onClick={() => setZoom(true)}><img src={notes.note} width={160} height={160} alt="" /></button>}
       </div>
       <div ref={frame} className="frame-host" />
-      {ready && !zoom && <div className="mode tw"><span className="chip">{t(mode === 'game' ? 'mode.paired' : 'mode.standalone')}</span>{mode === 'standalone' && !solved.unlock && <PairForm />}</div>}
+      {ready && !zoom && <div className="mode tw">{small && !solved.unlock && <button className="btn line" onClick={() => setZoom(true)}><Icon name="note" />{t('act.note')}</button>}<span className="chip">{t(mode === 'game' ? 'mode.paired' : 'mode.standalone')}</span>{mode === 'standalone' && !solved.unlock && <PairForm />}</div>}
       {zoom && <button className="back tw btn line" onClick={() => setZoom(false)}>{t('ws.backMonitor')}</button>}
       {(!ready || error) && <Splash error={error} />}
     </main>

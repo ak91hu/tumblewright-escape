@@ -43,3 +43,42 @@
 .released > svg { color: #06160f; background: var(--green); border-radius: 50%; padding: 11px; } .released h1 { font: 400 50px/1.1 var(--serif); }
 .released > div { display: grid; grid-template-columns: repeat(6, 132px); gap: 10px; } .released canvas { border-radius: 5px; }
 .released p { max-width: 760px; font-size: 19px; color: #e2ddd2; } .released small { color: #bdb8ae; font-size: 15px; } .released a { text-decoration: none; }
+
+/* ---- phones: photos, rack and test table one below the other; what the machine says and its button stay in sight */
+:root[data-small] .sorting { width: 100%; height: 100%; font-size: 15px; }
+:root[data-small] .sorting :is(.inside, .rack) { position: static; width: auto; padding: 8px 12px 0; }
+:root[data-small] .sorting h2 { height: auto; min-height: 34px; flex-wrap: wrap; gap: 2px 12px; padding: 5px 0; }
+:root[data-small] .sorting h2 small { font-size: 14px; }
+:root[data-small] :is(.inside, .rack) > div { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; max-height: none; overflow: visible; }
+:root[data-small] .inside > div { padding: 8px; }
+:root[data-small] :is(.photo, .empty) { width: 100%; height: auto; }
+:root[data-small] .empty { min-height: 98px; }
+:root[data-small] .photo canvas, :root[data-small] .table canvas { width: 100% !important; height: auto !important; }
+:root[data-small] .photo b { flex: none; height: 26px; }
+:root[data-small] .table { display: contents; }
+:root[data-small] .table > :is(h2, div, .note, .fault, .ghost) { margin: 8px 12px 0; }
+:root[data-small] .table .note { position: static; }
+:root[data-small] .table h2 button { min-height: 44px; }
+:root[data-small] .table > div { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+:root[data-small] .table figure { width: auto; }
+:root[data-small] .table figcaption { height: auto; min-height: 32px; flex-wrap: wrap; gap: 0 5px; padding: 3px 4px; }
+:root[data-small] .table figcaption b { font-size: 15px; }
+:root[data-small] .table footer { position: sticky; order: 9; bottom: 0; margin-top: 12px; padding: 8px 12px; gap: 12px; background: #0a0d11; border-top: 1px solid var(--line); z-index: 7; }
+:root[data-small] .table footer p { font-size: 13px; line-height: 1.3; }
+:root[data-small] .table footer .primary { min-width: 0; padding: 10px 16px; }
+.score { display: none; }
+:root[data-small] .score { display: block; font: 600 19px/1.1 var(--cond); color: var(--brass) !important; white-space: nowrap; }
+:root[data-small] .released { position: static; min-height: 100%; padding: 16px; gap: 12px; }
+:root[data-small] .released h1 { font-size: 32px; }
+:root[data-small] .released > div { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); width: 100%; max-width: 560px; }
+:root[data-small] .released canvas { width: 100% !important; height: auto !important; }
+:root[data-small] .released p { font-size: 16px; }
+@media (min-width: 640px) {
+  :root[data-small] .sorting:not(:has(.released)) { display: grid; grid-template-columns: 1fr 1fr; align-content: start; align-items: start; }
+  :root[data-small] .sorting > :is(.top, .rack), :root[data-small] .table footer { grid-column: 1 / -1; }
+  :root[data-small] .inside { grid-row: 2 / span 5; }
+  :root[data-small] .rack { order: 8; }
+  :root[data-small] .inside > div { grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; }
+  :root[data-small] .table > div { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-left: 0; }
+  :root[data-small] .table > :is(h2, .note, .fault, .ghost) { margin-left: 0; }
+}

@@ -118,4 +118,10 @@ export const en = {
   // End
   'end.over': 'Escape complete', 'end.title': 'You made it out.', 'end.subtitle': 'The city didn’t.', 'end.time': 'Total time', 'end.hints': 'Hints used', 'end.rank': 'Rank', 'end.star': 'Bonus star: five results from a single request', 'end.bonus': 'Bonus star: the robot took near-optimal routes', 'end.saw': 'What you saw today', 'end.again': 'Play again', 'end.share': 'Share result', 'end.copied': 'Copied',
   'end.shareText': 'I made it out of Tumblewright in {t}, rank {r}, {h} hints used. {u}',
+  // Phone
+  'phone.turn': 'Turn your phone sideways', 'phone.turnText': 'The rooms look best on a wide screen.', 'phone.stay': 'Play upright',
+  'phone.look': 'Left thumb: walk · Right thumb: look around', 'phone.swim': 'Left thumb: swim · Push to the edge for hard strokes', 'phone.stroke': 'Stroke', 'phone.skip': 'Skip',
+  'phone.sensitivity': 'Look sensitivity', 'phone.teleport': 'Tap to move', 'phone.teleportHelp': 'A tap on the view jumps to the spot in its centre. Helps against motion sickness.', 'phone.liteNote': 'Phones and tablets', 'phone.doneText': 'Everything is on this device now.',
+  'phone.rackNote': 'Tap a photo to put it in or to take it out. Somebody has written a word on each of them.', 'phone.allPlacedText': 'Tap a task in the list to take it back, or send everything off.',
+  'phone.lost': 'The graphics system stopped working. Close other apps and reload this page. Your progress is saved.',
 };

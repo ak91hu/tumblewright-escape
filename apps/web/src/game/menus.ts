@@ -7,6 +7,7 @@ import { elapsed } from '../elapsed';
 import { t, time, type Key } from '../i18n';
 import { helpsOf, open, ROOM, serverNow, setState, useSession } from '../session';
 import { useSettings, type Values } from '../settings';
+import { useDevice } from '../ui/device';
 import { qrSvg } from '../ui/qr';
 import type { Chapter } from './director';
 import { game, set, useGame, type Menu } from './store';
@@ -17,13 +18,14 @@ export const useLoading = create<{ share: number; label: Key; text: Key; art: Pa
 export interface Actions { play(chapter?: Chapter): void; resume(): void; title(): void }
 
 const TASKS: Task[] = ['unlock', 'helpdesk', 'email', 'door', 'robot', 'sorting', 'briefing', 'dispatch', 'studio'];
+const touch = () => useDevice.getState().touch;
 const percent = (v: number) => `${Math.round(v * 100)}%`;
 const options = (prefix: string, ids: string[]): [string, string][] => ids.map((id) => [id, t(`${prefix}.${id}` as Key)]);
 const pages = (): SettingsPage[] => [
   { id: 'gameplay', label: t('set.gameplay'), icon: 'flag', controls: [
-    { key: 'sensitivity', label: t('set.sensitivity'), type: 'range', min: 0.3, max: 2.5, step: 0.1, show: (v) => v.toFixed(1) },
+    { key: 'sensitivity', label: t(touch() ? 'phone.sensitivity' : 'set.sensitivity'), type: 'range', min: 0.3, max: 2.5, step: 0.1, show: (v) => v.toFixed(1) },
     { key: 'invertY', label: t('set.invert'), type: 'switch' },
-    { key: 'teleport', label: t('set.teleport'), help: t('set.teleportHelp'), type: 'switch' },
+    { key: 'teleport', label: t(touch() ? 'phone.teleport' : 'set.teleport'), help: t(touch() ? 'phone.teleportHelp' : 'set.teleportHelp'), type: 'switch' },
     { key: 'textScale', label: t('set.text'), help: t('set.textHelp'), type: 'range', min: 0.9, max: 1.3, step: 0.05, show: percent }] },
   { id: 'audio', label: t('set.audio'), icon: 'sound', controls: [
     { key: 'volume', label: t('set.volume'), type: 'range', min: 0, max: 1, step: 0.05, show: percent },
@@ -78,7 +80,7 @@ export class Menus {
     this.screens.title({
       kicker: t('menu.kicker'), title: t('app.title'), tagline: t('menu.tagline'), version: `v${__VERSION__}`, host: location.host, headphones: t('menu.headphones'), note: error ? `${t('app.error')}: ${error}` : t('menu.privacy'),
       items: [...(begun ? [{ act: 'continue', label: t('menu.continue'), detail: `${where} · ${time(elapsed(s, serverNow()), true)}`, disabled: !ready }] : []), { act: 'new', label: t('menu.new'), disabled: !ready }, { act: 'chapters', label: t('menu.chapters'), disabled: !ready }, { act: 'settings', label: t('menu.settings') }, { act: 'credits', label: t('menu.credits') }],
-      stream: { label: t(label), loaded: percent(share), share, text: t(text) },
+      stream: { label: t(label), loaded: percent(share), share, text: t(text === 'load.doneText' && touch() ? 'phone.doneText' : text) },
     });
   }
   #chapters() {
@@ -88,7 +90,7 @@ export class Menus {
   #settings() {
     this.screens.settings({
       title: t('menu.settings'), back: t('menu.back'), pages: pages(), values: useSettings.getState() as unknown as Record<string, unknown>, preview: { label: t('set.preview'), who: 'Kate', text: t('set.previewText') },
-      presets: { label: t('set.download'), note: t('set.downloadNote'), key: 'quality', list: (['lite', 'standard', 'high'] as const).map((id) => ({ id, name: t(`set.${id}`), note: t(`set.${id}Note`), size: t(`set.${id}Size`) })) },
+      presets: { label: t('set.download'), note: t('set.downloadNote'), key: 'quality', list: (['lite', 'standard', 'high'] as const).map((id) => ({ id, name: t(`set.${id}`), note: t(id === 'lite' && touch() ? 'phone.liteNote' : `set.${id}Note`), size: t(`set.${id}Size`) })) },
     });
   }
 

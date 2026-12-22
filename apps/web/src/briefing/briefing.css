@@ -129,3 +129,51 @@
 .lesson { position: absolute; left: 28px; bottom: 22px; width: 470px; color: #d9d4c9; font-size: 16px; }
 .compare > .primary { position: absolute; left: 520px; bottom: 24px; }
 :root[data-motion='reduced'] .briefing *, :root[data-motion='reduced'] .briefing *::before { animation: none !important; transition: none !important; }
+
+/* ---- phones: first the pile, then what the board wants, then the assistant */
+:root[data-small] .briefing { width: 100%; height: 100%; font-size: 15px; }
+:root[data-small] .call { padding: 4px 12px; gap: 8px; }
+:root[data-small] .call span { font-size: 13px; letter-spacing: .04em; }
+:root[data-small] .call b { font-size: 20px; min-width: 50px; }
+:root[data-small] .pile { position: static; width: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; padding: 12px; }
+:root[data-small] .pile article { position: relative; inset: auto !important; width: auto; height: 168px; rotate: none !important; }
+:root[data-small] .pile label { min-height: 48px; font-size: 13px; padding: 5px 7px; }
+:root[data-small] .pile label svg { display: none; }
+:root[data-small] .briefing input:is([type=checkbox], [type=radio]) { width: 22px; height: 22px; }
+:root[data-small] .hand { position: static; grid-column: 1 / -1; font-size: 15px; }
+:root[data-small] .briefing aside:not(.helps) { position: static; width: auto; overflow: visible; padding: 8px 12px 14px; gap: 12px; }
+:root[data-small] .briefing aside h2 { font-size: 21px; }
+:root[data-small] .wanted { gap: 8px; }
+:root[data-small] .assistant { position: static; order: 5; width: auto; flex: none; padding: 14px 12px 18px; border: 0; border-top: 1px solid var(--line); }
+:root[data-small] .assistant .log { overflow: visible; }
+:root[data-small] .say > i { width: 30px; height: 30px; font-size: 13px; }
+:root[data-small] .result h4, :root[data-small] .settle header h3 { font-size: 21px; }
+:root[data-small] .versus { grid-template-columns: 1fr auto 1fr; } :root[data-small] .versus > b, :root[data-small] .versus p { grid-column: 1 / -1; }
+:root[data-small] .settle label { min-height: 48px; }
+:root[data-small] .settle .row { flex-wrap: wrap; }
+:root[data-small] .reader { position: fixed; place-items: stretch; }
+:root[data-small] .reader .page { width: 100%; max-height: none; font-size: 15px; }
+:root[data-small] .reader .sheet { padding: 1.4em 1.2em; } :root[data-small] .reader .sheet.notes { padding: 0; }
+:root[data-small] .reader .sheet.list { padding: 1.2em .5em; } :root[data-small] .reader .sheet.list table { font-size: 13px; }
+:root[data-small] .reader .shut { position: fixed; right: 10px; top: calc(var(--vt, 0px) + 8px); width: 48px; height: 48px; color: #f3efe6; }
+:root[data-small] .compare { position: static; display: flex; flex-direction: column; }
+:root[data-small] .compare .top { position: static; height: auto; flex-wrap: wrap; padding: 10px 14px; }
+:root[data-small][data-embed] .compare .top { padding-left: 60px; }
+:root[data-small] .compare .top > i { display: none; }
+:root[data-small] .compare .top h1 { font-size: 22px; }
+:root[data-small] .compare .top dl { margin: 0; flex-wrap: wrap; gap: 8px 22px; width: 100%; }
+:root[data-small] .compare .top dt { letter-spacing: .04em; }
+:root[data-small] .compare .top dd { font-size: 19px; }
+:root[data-small] .compare > :is(h2, .grid, .final, .lesson, .primary) { position: static; width: auto; margin: 12px 14px 0 !important; }
+:root[data-small] .compare .is { order: 1; } :root[data-small] .compare .final { order: 2; height: auto; padding: 20px 18px; } :root[data-small] .compare .was { order: 3; } :root[data-small] .compare .grid { order: 4; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; } :root[data-small] .compare .lesson { order: 5; } :root[data-small] .compare > .primary { order: 6; align-self: flex-start; margin-bottom: 16px !important; }
+:root[data-small] .compare .grid button { height: 168px; } :root[data-small] .compare .grid button > b { font-size: 13px; }
+:root[data-small] .threads { display: none; }
+:root[data-small] .final h3 { font-size: 26px; } :root[data-small] .final section small { font-size: 13px; } :root[data-small] .final li span { width: auto; margin-right: .6em; }
+@media (min-width: 640px) {
+  :root[data-small] .briefing:not(:has(.compare)) { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); align-content: start; }
+  :root[data-small] .briefing > .top { grid-column: 1 / -1; }
+  :root[data-small] .pile { grid-column: 1; grid-row: 2; }
+  :root[data-small] .briefing aside:not(.helps) { grid-column: 1; grid-row: 3; }
+  :root[data-small] .assistant { grid-column: 2; grid-row: 2 / span 2; border-top: 0; border-left: 1px solid var(--line); }
+}
+@media (max-width: 639px) { :root[data-small] .settle fieldset { grid-template-columns: 1fr; } }

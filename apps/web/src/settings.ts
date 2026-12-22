@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { handheld } from './ui/device';
 
 export type Quality = 'lite' | 'standard' | 'high';
 export interface Values {
@@ -15,15 +16,17 @@ export interface Values {
 }
 export interface Settings extends Values { set(values: Partial<Values>): void }
 
-/** Recommends a preset from the name of the GPU on the first start. */
+/** Recommends a preset from the name of the GPU. Phones have little memory and get warm, whatever their GPU can do for a minute. */
+export function presetFor(name: string, hand: boolean): Quality {
+  if (hand || !name || /swiftshader|llvmpipe|basic render|hd graphics|uhd graphics|adreno(?!.* x\d)|mali|immortalis|xclipse|powervr/i.test(name)) return 'lite';
+  return /rtx|radeon rx|apple m\d (pro|max|ultra)/i.test(name) ? 'high' : 'standard';
+}
 function recommend(): Quality {
   const gl = document.createElement('canvas').getContext('webgl2');
   const info = gl?.getExtension('WEBGL_debug_renderer_info');
   const name = gl && info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  if (/swiftshader|llvmpipe|basic render|hd graphics|uhd graphics/i.test(name) || !name) return 'lite';
-  if (/rtx|radeon rx|apple m\d (pro|max|ultra)/i.test(name)) return 'high';
-  return 'standard';
+  return presetFor(name, handheld);
 }
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;

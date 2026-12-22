@@ -14,6 +14,8 @@ export interface Notice { kicker: string; title: string; detail?: string; icon: 
 export interface Subtitle { who?: string; text: string }
 export interface Lock { label: string; state: 'done' | 'now' | 'locked' }
 export interface Workstation { kicker: string; title: string; link: string; locks: Lock[]; code?: { label: string; check: string; value?: string } }
+/** Stands for the key `code`: `bar` is a small one without a visible text. */
+export interface HudButton { code: string; icon: IconName; label: string; place: 'bar' | 'main' | 'side' | 'back' }
 export interface Inspect { kicker: string; title: string; text: string; transcript?: [string, string]; icon: IconName }
 
 /**
@@ -22,6 +24,8 @@ export interface Inspect { kicker: string; title: string; text: string; transcri
  */
 export class Hud {
   root: HTMLElement;
+  /** What can be used becomes a button. It names its key in `data-code`; the game listens. */
+  touch = false;
   onCode?: (code: string) => Promise<string | undefined>;
   #slots = new Map<string, { el: HTMLElement; html: string }>();
   #noticeTimer?: ReturnType<typeof setTimeout>;
@@ -31,7 +35,7 @@ export class Hud {
     this.root = document.createElement('div');
     this.root.className = 'tw hud';
     host.append(this.root);
-    for (const id of ['scrim', 'alert', 'bars', 'objective', 'elapsed', 'compass', 'station', 'notice', 'voicemail', 'markers', 'brackets', 'prompts', 'hold', 'rhythm', 'breath', 'chips', 'subtitle', 'keys', 'chapter', 'inspect', 'pill', 'reticle']) {
+    for (const id of ['scrim', 'alert', 'bars', 'objective', 'elapsed', 'compass', 'station', 'notice', 'voicemail', 'markers', 'brackets', 'prompts', 'hold', 'rhythm', 'breath', 'chips', 'subtitle', 'keys', 'chapter', 'inspect', 'pill', 'reticle', 'buttons']) {
       const el = document.createElement('div');
       el.className = `s-${id}`;
       el.hidden = true;
@@ -74,10 +78,10 @@ export class Hud {
     void el.offsetWidth;
     el.classList.add(kind);
   }
-  prompts(list: Prompt[]) { this.#set('prompts', list.length ? list.map((p) => `<div class="prompt">${cap(p.key)}<div><b>${esc(p.label)}</b>${p.detail ? `<small>${esc(p.detail)}</small>` : ''}</div></div>`).join('') : undefined); }
+  prompts(list: Prompt[]) { this.#set('prompts', list.length ? list.map((p) => `${this.touch ? `<button class="prompt" data-code="Key${p.key}">${icon(p.key === 'E' ? 'hand' : 'eye', '1.5em')}` : `<div class="prompt">${cap(p.key)}`}<div><b>${esc(p.label)}</b>${p.detail ? `<small>${esc(p.detail)}</small>` : ''}</div>${this.touch ? '</button>' : '</div>'}`).join('') : undefined); }
   hold(h?: Hold, progress = 0) {
     this.#el('hold').classList.toggle('done', Boolean(h?.done));
-    this.#set('hold', h && `<div class="ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><circle class="arc" cx="40" cy="40" r="36" pathLength="100"/></svg>${h.done ? icon('check', '1.6em') : cap(h.key)}</div><div><span class="label">${esc(h.kicker)}</span><b>${esc(h.label)}</b>${h.detail ? `<small>${esc(h.detail)}</small>` : ''}${h.versus ? `<div class="versus"><span>${esc(h.versus[0])}</span><span>${esc(h.versus[1])}</span><div class="cells">${'<i></i>'.repeat(10)}</div></div>` : ''}</div>`);
+    this.#set('hold', h && `${this.touch ? `<button class="ring" data-code="Key${h.key}" aria-label="${esc(h.label)}">` : '<div class="ring">'}<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><circle class="arc" cx="40" cy="40" r="36" pathLength="100"/></svg>${h.done ? icon('check', '1.6em') : this.touch ? icon('hand', '2em') : cap(h.key)}${this.touch ? '</button>' : '</div>'}<div><span class="label">${esc(h.kicker)}</span><b>${esc(h.label)}</b>${h.detail ? `<small>${esc(h.detail)}</small>` : ''}${h.versus ? `<div class="versus"><span>${esc(h.versus[0])}</span><span>${esc(h.versus[1])}</span><div class="cells">${'<i></i>'.repeat(10)}</div></div>` : ''}</div>`);
     const el = this.#el('hold');
     el.style.setProperty('--p', String(progress));
     if (h?.versus) el.querySelectorAll('.versus .cells i').forEach((c, i) => c.classList.toggle('on', i < Math.round(progress * 10)));
@@ -137,12 +141,15 @@ export class Hud {
   }
   chips(list: { icon: IconName; text: string; tone?: 'signal' }[], detail = '') { this.#set('chips', list.length ? `<p>${list.map((c) => `<span class="chip ${c.tone ?? ''}">${icon(c.icon)}${esc(c.text)}</span>`).join('')}</p>${detail ? `<small>${esc(detail)}</small>` : ''}` : undefined); }
   keys(list: [string[], string][]) { this.#set('keys', list.length ? list.map(([k, label]) => `<span>${k.map((x) => cap(x)).join('')}${esc(label)}</span>`).join('') : undefined); }
+  buttons(list: HudButton[]) {
+    this.#set('buttons', list.length ? (['back', 'bar', 'side', 'main'] as const).map((place) => { const own = list.filter((b) => b.place === place); return own.length ? `<div class="t-${place}">${own.map((b) => `<button data-code="${b.code}" aria-label="${esc(b.label)}">${icon(b.icon, '1.5em')}<span>${esc(b.label)}</span></button>`).join('')}</div>` : ''; }).join('') : undefined);
+  }
   pill(text?: string, name: IconName = 'bulb') { this.#set('pill', text && `${icon(name)}<span>${esc(text)}</span>`); }
   reticle(on: boolean) { this.#set('reticle', on ? ' ' : undefined); }
   alert(level: number) { this.#set('alert', level > 0 ? ' ' : undefined); this.#el('alert').style.setProperty('--level', String(level)); }
   /** Black bars of a cutscene, with the hold-to-skip ring. */
   bars(b?: { left: string; time: string; key: string; skip: string }, skip = 0) {
-    this.#set('bars', b && `<div><p>${icon('check')}<span class="label">${esc(b.left)}</span><b>${esc(b.time)}</b></p><p class="skip"><span class="skipring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><circle class="arc" cx="40" cy="40" r="36" pathLength="100"/></svg>${cap(b.key)}</span>${esc(b.skip)}</p></div><div></div>`);
+    this.#set('bars', b && `<div><p>${icon('check')}<span class="label">${esc(b.left)}</span><b>${esc(b.time)}</b></p>${this.touch ? '<button class="skip" data-code="Space">' : '<p class="skip">'}<span class="skipring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><circle class="arc" cx="40" cy="40" r="36" pathLength="100"/></svg>${this.touch ? icon('arrow') : cap(b.key)}</span>${esc(b.skip)}${this.touch ? '</button>' : '</p>'}</div><div></div>`);
     this.#el('bars').style.setProperty('--p', String(skip));
     this.root.classList.toggle('cinema', Boolean(b));
   }

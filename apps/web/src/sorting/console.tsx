@@ -5,6 +5,7 @@ import { drawHeat, drawParcel, drawPixels } from '../engine/parcel-art';
 import { t, type Key } from '../i18n';
 import { embedded, listen, send, tell, useSession } from '../session';
 import { Hints, Icon } from '../ui/common';
+import { useDevice } from '../ui/device';
 import type { Stock } from './main';
 
 const say = (p: Parcel, tag: string) => t('so.photo', { tag, mark: t(`so.${p.mark}`), tape: t(`so.${p.tape}`), card: t(`so.${p.card}`), mat: t(`so.${p.mat}`) });
@@ -35,7 +36,7 @@ function Tested({ parcel, verdict: v, model, eye }: { parcel: Parcel; verdict?: 
 }
 
 export function Console({ stock: { photos, table, slots } }: { stock: Stock }) {
-  const { sorting, solved } = useSession((s) => s.state!), last = sorting!.last, [chosen, setChosen] = useState(() => sorting!.photos.map((p) => p.id));
+  const touch = useDevice((d) => d.touch), { sorting, solved } = useSession((s) => s.state!), last = sorting!.last, [chosen, setChosen] = useState(() => sorting!.photos.map((p) => p.id));
   // `running` hides the result that the server already knows until the parcels have been through the machine.
   const [eye, setEye] = useState(false), [failed, setFailed] = useState(Boolean(last?.wrong)), [running, setRunning] = useState(false), [error, setError] = useState(''), [help, setHelp] = useState(false);
   const inside = useMemo(() => chosen.map((id) => photos.find((p) => p.id === id)!), [chosen, photos]), rack = photos.filter((p) => !chosen.includes(p.id));
@@ -84,12 +85,13 @@ export function Console({ stock: { photos, table, slots } }: { stock: Stock }) {
         {eye && <p className="note">{t('so.eyeNote')}</p>}
         {showFaults && <button className="ghost" onClick={() => setFailed(false)}>{t('so.backTable')}</button>}
         <footer>
+          {!showFaults && model && <b className="score" aria-hidden>{right} / {table.length}</b>}
           <p>{error ? <b role="alert">{error}</b> : t('so.releaseNote')}</p>
           <button className="primary" disabled={running || chosen.length !== slots || !model} onClick={() => void release()}>{running ? t('so.running') : chosen.length < slots ? t('so.needMore', { n: slots - chosen.length }) : t('so.release')}</button>
         </footer>
       </section>
       <section className="rack" aria-label={t('so.rack')}>
-        <h2>{t('so.rack')}<small>{t('so.rackNote')}</small></h2>
+        <h2>{t('so.rack')}<small>{t(touch ? 'phone.rackNote' : 'so.rackNote')}</small></h2>
         <div>{rack.map((p) => <Card key={p.id} photo={p} act="so.put" disabled={running} click={() => put(p.id)} />)}</div>
       </section>
     </>

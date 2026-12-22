@@ -12,3 +12,13 @@ button.paper:hover, button.paper:focus-visible { outline: 3px solid var(--signal
 .frame-host { position: absolute; inset: 0; pointer-events: none; }
 .mode { position: absolute; left: 2.75em; bottom: 2.3em; display: flex; gap: .8em; align-items: center; z-index: 5; }
 .tw.back { position: absolute; left: 50%; bottom: 2.2em; transform: translateX(-50%); z-index: 5; }
+
+/* ---- phones: the desktop fills the page; the room is only drawn for the look at the note */
+:root[data-small] .ws { position: absolute; display: flex; flex-direction: column; background: var(--ink); }
+:root[data-small] .ws > .overlay { position: relative; order: 2; flex: 1; min-height: 0; } :root[data-small] .ws.zoom > .overlay { display: none; }
+:root[data-small] .ws > .overlay .quad { position: static; width: 100%; height: 100%; transform: none !important; } :root[data-small] .ws :is(.paper, .reflection) { display: none; }
+:root[data-small] .ws:not(.zoom) > .frame-host { position: relative; order: 1; flex: none; z-index: 1; } :root[data-small] .ws:not(.zoom) .hud { position: static; } :root[data-small] .ws:not(.zoom) .hud > :not(.s-station) { display: none; }
+:root[data-small] .s-station { position: static; height: auto; background: #0a0d10; } :root[data-small] .s-station :is(.who, .locks) { display: none; }
+:root[data-small] .doorcode { position: static; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 4px 12px; } :root[data-small] .doorcode label { font-size: 14px; letter-spacing: .04em; } :root[data-small] .doorcode div { margin-left: auto; } :root[data-small] .doorcode input { width: 8.4em; height: 44px; letter-spacing: .3em; } :root[data-small] .doorcode output { font-size: 14px; } :root[data-small] .doorcode output:empty { display: none; }
+:root[data-small] .ws > .mode { position: static; order: 3; justify-content: space-between; padding: 6px 12px; } :root[data-small] .mode .chip { display: none; }
+@media (max-height: 270px) { :root[data-small] .ws > .mode, :root[data-small] .ws:not(:has(.doorcode :focus)) > .frame-host { display: none; } }

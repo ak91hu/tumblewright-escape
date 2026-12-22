@@ -12,7 +12,7 @@ jobs:
     env: { E2E_RUNTIME: pages }
     strategy:
       fail-fast: false
-      matrix: { part: [pages, game, descent, elsewhere, load] }
+      matrix: { part: [pages, game, descent, elsewhere, phone, load] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -40,6 +40,10 @@ jobs:
         env: { E2E_HEADLESS: "1" }
       - if: matrix.part == 'elsewhere'
         run: pnpm e2e:elsewhere
+        env: { E2E_HEADLESS: "1" }
+      # An emulated phone: fingers, sizes of targets and text on every page.
+      - if: matrix.part == 'phone'
+        run: pnpm e2e:phone
         env: { E2E_HEADLESS: "1" }
       # The pictures show how the rooms are solved, so they are encrypted: node tools/vault.mjs unlock <file> <folder>
       - if: ${{ !cancelled() }}

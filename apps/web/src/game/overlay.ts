@@ -10,6 +10,8 @@ import { VOICEMAIL, type Director } from './director';
 import { sound } from './audio';
 import { station } from './station';
 import { game, goal, useGame } from './store';
+import { buttons, type Touch } from './touch';
+import { handheld, useDevice } from '../ui/device';
 
 interface Beacon { label: string; at: V3; compass: boolean; tone?: Marker['tone'] }
 
@@ -49,6 +51,7 @@ export function beacon(d: Director): Beacon | undefined {
 /** The heads-up display of the game: reads the stores and the director once per frame. */
 export class Overlay {
   hud: Hud;
+  touch?: Touch;
   #d?: Director;
   #noteSeen = false;
 
@@ -94,6 +97,8 @@ export class Overlay {
     const d = this.#d, { hud } = this, g = game(), state = useSession.getState().state;
     hud.visible = Boolean(d && state && g.started && !g.menu && !g.fade);
     if (!d?.camera || !state || !g.started || g.menu) return;
+    const { touch } = useDevice.getState();
+    hud.touch = touch;
     const { mode, place } = g, prologue = place === 'prologue', cinema = mode === 'cutscene', free = mode === 'walk' || mode === 'rest', open = free || mode === 'float' || mode === 'swim' || mode === 'push';
     const p = d.prologue, clock = time(elapsed(state, serverNow()), true);
     const now = goal();
@@ -108,7 +113,7 @@ export class Overlay {
     if (mode === 'push') {
       const c = [[-0.4, 1.08], [0.46, 1.08], [-0.4, 0.86], [0.46, 0.86]].map(([x, z]) => this.#project([FIRE_DOOR.x + x, FIRE_DOOR.y - 0.2, z])), xs = c.map((q) => q.x), ys = c.map((q) => q.y), x = Math.min(...xs), y = Math.min(...ys);
       hud.brackets({ x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y });
-    } else if (mode === 'seat' && !state.solved.unlock) {
+    } else if (mode === 'seat' && !state.solved.unlock && !handheld) {
       const s = 0.052, c = this.#project([5.28 - s, -1.6856, 1.13 + s]), e = this.#project([5.28 + s, -1.6856, 1.13 - s]);
       hud.brackets({ x: c.x, y: c.y, w: e.x - c.x, h: e.y - c.y });
     } else hud.brackets();
@@ -129,15 +134,18 @@ export class Overlay {
       hud.compass(deg(look.x, -look.z), b?.compass && distance > 1.8 ? { label: b.label, distance: metres, bearing: deg(b.at[0] - eye.x, b.at[1] + eye.z) } : undefined);
     } else hud.compass();
 
-    hud.reticle(free && g.pointer);
+    hud.reticle(free && (g.pointer || touch));
     hud.prompts(open ? g.prompts.map((x) => ({ key: x.key, label: t(x.label), detail: x.detail && t(x.detail) })) : []);
     const items = Number(state.solved.pin) + Number(state.solved.badgePicked) + Number(g.hasKey);
     hud.chips(free && !prologue && place !== 'street' ? [...(g.soaked > 0 ? [{ icon: 'drop' as const, text: t('hud.soaked'), tone: 'signal' as const }] : []), { icon: 'badge', text: t('hud.items', { n: items }) }] : [], g.soaked > 0 ? t('hud.soakedDetail', { n: Math.ceil(g.soaked / 60) }) : '');
     const toggle = useSettings.getState().holdMode === 'toggle';
-    if (mode === 'float') hud.keys([[['Esc'], t('menu.pause')]]);
+    const guide = b && mode === 'walk' && ['office', 'meeting', 'sorting', 'suite', 'dispatch', 'studio'].includes(place) && distance > 2.5 ? b.label : '';
+    hud.buttons(touch ? buttons({ mode, guide: Boolean(guide), replay: state.solved.voicemail && place !== 'street', locked: !state.solved.unlock, holds: hold }).map((x) => ({ ...x, label: t(x.label, { place: guide }) })) : []);
+    if (touch) hud.keys([]);
+    else if (mode === 'float') hud.keys([[['Esc'], t('menu.pause')]]);
     else if (mode === 'swim') hud.keys([[['W', 'A', 'S', 'D'], t('keys.swim')], [['Shift'], t('keys.stroke')]]);
     else if (mode === 'push') hud.keys([[['E'], t(toggle ? 'keys.pushToggle' : 'keys.push')], [[t('key.space')], t('keys.kick')]]);
-    else if (free) hud.keys([[['Tab'], t('jr.title')], ...(b && mode === 'walk' && (place === 'office' || place === 'meeting' || place === 'sorting' || place === 'suite' || place === 'dispatch' || place === 'studio') && distance > 2.5 ? [[['F'], t('keys.go', { place: b.label })] as [string[], string]] : []), ...(state.solved.voicemail && place !== 'street' ? [[['V'], t('keys.replay')] as [string[], string]] : []), ...(g.prompts.length ? [] : [[['E'], t('keys.interact')] as [string[], string]])]);
+    else if (free) hud.keys([[['Tab'], t('jr.title')], ...(guide ? [[['F'], t('keys.go', { place: guide })] as [string[], string]] : []), ...(state.solved.voicemail && place !== 'street' ? [[['V'], t('keys.replay')] as [string[], string]] : []), ...(g.prompts.length ? [] : [[['E'], t('keys.interact')] as [string[], string]])]);
     else if (mode === 'note' || mode === 'zoom') hud.keys([[['Q'], t('menu.back')], [['Scroll'], t('keys.zoom')], [['Drag'], t('keys.look')]]);
     else if (mode === 'seat') hud.keys([[['Esc'], t('act.stand')], ...(state.solved.unlock ? [] : [[['Q'], t('act.note')] as [string[], string]])]);
     else if (mode === 'desk') hud.keys([[['Esc'], t('act.stand')]]);
@@ -145,9 +153,9 @@ export class Overlay {
     else if (mode === 'watch' || mode === 'line' || mode === 'tubes' || mode === 'press') hud.keys([[['Esc'], t('hud.skipRun')]]);
     else hud.keys([]);
 
-    hud.station(mode === 'seat' ? station(this.#route(d), state.solved) : undefined);
+    hud.station(mode === 'seat' && !handheld ? station(this.#route(d), state.solved) : undefined);
     hud.inspect(mode === 'note' ? { kicker: t('inspect.evidence', { n: '01' }), title: t('inspect.note'), text: t('inspect.noteText'), transcript: [t('inspect.transcript'), SIGNS.transcript(state.note)], icon: 'note' } : mode === 'zoom' && g.inspected === 'decoy' ? { kicker: t('inspect.look'), title: t('inspect.decoy'), text: t('inspect.decoyText'), icon: 'note' } : undefined);
-    const pill = g.watching ? g.watching : free && !g.pointer ? t('hud.lookAround') : mode === 'seat' && !state.solved.unlock ? t('ws.typePassword') : undefined;
+    const pill = g.watching ? g.watching : touch ? (this.touch?.known ? undefined : mode === 'swim' ? t('phone.swim') : mode === 'walk' ? t('phone.look') : undefined) : free && !g.pointer ? t('hud.lookAround') : mode === 'seat' && !state.solved.unlock ? t('ws.typePassword') : undefined;
     hud.pill(pill, g.watching ? 'robot' : mode === 'seat' ? 'keyboard' : 'eye');
   }
   #route(d: Director) { try { return (d.screens.monitor as HTMLIFrameElement | null)?.contentWindow?.location.pathname ?? ''; } catch { return ''; } }

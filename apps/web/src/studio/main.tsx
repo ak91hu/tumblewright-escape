@@ -11,7 +11,7 @@ function Room() {
   const started = useSession((s) => Boolean(s.state!.studio)), [error, setError] = useState(''), fit = useFit();
   useEffect(() => { if (!started) send('/studio/start').catch((e: Error) => setError(e.message)); }, [started]);
   useEmbed();
-  return started ? <main className="studio" style={fit}><Press /></main> : <Splash error={error} />;
+  return started ? <main className="studio scroller" style={fit}><Press /></main> : <Splash error={error} />;
 }
 
 function Page() {
