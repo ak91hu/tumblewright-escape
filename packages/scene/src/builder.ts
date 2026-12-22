@@ -187,9 +187,9 @@ export class Builder {
   }
 
   /** Horizontal quad facing up, or facing down when `down` is set. */
-  plane(m: MaterialName, [x, y, z]: V3, [w, d]: [number, number], down = false, [du, dv] = [0, 0]) {
+  plane(m: MaterialName, [x, y, z]: V3, [w, d]: [number, number], down = false, phase?: [number, number]) {
     const g = new THREE.PlaneGeometry(w, d), uv = g.attributes.uv, p = g.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) + x - du, p.getY(i) + y - dv);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) + x - (phase?.[0] ?? 0), phase && down ? p.getY(i) - y + phase[1] : p.getY(i) + y - (phase?.[1] ?? 0));
     this.add(m, g, [x, y, z], down ? [Math.PI, 0, 0] : [0, 0, 0]);
   }
 
