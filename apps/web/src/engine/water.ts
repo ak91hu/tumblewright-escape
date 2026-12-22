@@ -76,14 +76,14 @@ export class StairWater {
     m.positionNode = vec3(positionGeometry.x, this.#level.add(s.x), positionGeometry.z);
     const at: N = varying(p), f: N = surface(at).toVar(), small: N = noise(at.mul(0.9).add(time.mul(0.02))).rg.sub(0.5).add(noise(at.mul(1.7).sub(time.mul(0.03))).gr.sub(0.5)).mul(0.1)
       // Fine ripples break the mirror up close.
-      .add(noise(at.mul(4.6).add(time.mul(0.07))).rg.sub(0.5).add(noise(at.mul(7.9).sub(time.mul(0.09))).gr.sub(0.5)).mul(0.06)).mul(this.#calm);
+      .add(noise(at.mul(4.6).add(time.mul(0.07))).rg.sub(0.5).add(noise(at.mul(7.9).sub(time.mul(0.09))).gr.sub(0.5)).mul(0.035)).mul(this.#calm);
     const normal: N = normalize(vec3(f.y.negate().sub(small.x), 1, f.z.add(small.y))).toVar();
     m.normalNode = transformNormalToView(normal);
     const near: N = length(at.sub(this.#swimmer.xy)), streak: N = pow(max(0, sin(at.x.sub(FIRE_DOOR.x).mul(17).add(at.y.mul(6)).add(time.mul(9)))), 3);
     const door: N = exp(length(at.sub(vec2(FIRE_DOOR.x, WELL.y1))).mul(-1.6)).mul(this.#pull);
     silt(m, smoothstep(0.5, 0.05, near).mul(this.#effort).mul(0.42).add(door.mul(streak.mul(0.35).add(0.12))));
     // Silt drifts through the water in clouds.
-    m.colorNode = (m.colorNode as N).mul(noise(at.mul(0.16).add(time.mul(0.006))).g.mul(0.6).add(noise(at.mul(0.47).sub(time.mul(0.011))).g.mul(0.4)).mul(1.5).add(0.1));
+    m.colorNode = (m.colorNode as N).mul(noise(at.mul(0.16).add(time.mul(0.006))).g.mul(0.6).add(noise(at.mul(0.47).sub(time.mul(0.011))).g.mul(0.4)).mul(0.6).add(0.62));
     if (reflections) {
       // A real mirror image: the railings, the door and the lamps stand on the water.
       const mirror: N = (this.#mirror = reflector({ resolutionScale: 0.5, bounces: false } as N));

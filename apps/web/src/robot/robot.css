@@ -69,7 +69,7 @@
 :root[data-small] .tv .panel { display: flex; padding: 10px 12px; }
 @media (max-width: 639px) {
   :root[data-small] .rb { grid-template-rows: auto minmax(0, 38%) minmax(0, 1fr); }
-  :root[data-small] .rb > header { flex-wrap: wrap; gap: 4px 10px; padding-block: 6px; } :root[data-small] .rb > header > .right { flex: 1 0 auto; justify-content: flex-end; margin-left: auto; }
+  :root[data-small] .rb > header { flex-wrap: wrap; gap: 4px 10px; padding-block: 6px; } :root[data-small] .rb > header > .right { flex: 1 1 auto; min-width: 0; gap: 8px; justify-content: flex-end; margin-left: auto; } :root[data-small] .rb .pair input { flex: 1 1 60px; min-width: 60px; width: 114px; padding-inline: 8px; } :root[data-small] .rb .pair .ghost { padding-inline: 9px; }
 }
 @media (min-width: 640px) {
   :root[data-small] .rb { grid-template: 48px minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }

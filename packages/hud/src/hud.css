@@ -202,7 +202,7 @@
 .screen { position: fixed; inset: 0; z-index: 20; }
 .screen .scroll { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgb(243 239 230 / 30%) transparent; }
 .backdrop, .shade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.screen.title .shade { background: linear-gradient(90deg, rgb(5 6 8 / 90%), rgb(5 6 8 / 52%) 48%, rgb(5 6 8 / 28%)), linear-gradient(0deg, rgb(5 6 8 / 72%), transparent 40%); }
+.screen.title .shade { background: linear-gradient(90deg, rgb(5 6 8 / 86%), rgb(5 6 8 / 46%) 46%, rgb(5 6 8 / 4%) 78%), linear-gradient(0deg, rgb(5 6 8 / 72%), transparent 40%); }
 .screen.title main { position: absolute; inset: 0; padding: 6.3em 6em 2.6em; display: flex; flex-direction: column; align-items: flex-start; }
 .screen.title .kicker { font-size: .98em; gap: 1.3em; margin-left: .5em; }
 .screen.title h1 { font: 400 8.45em/1.02 var(--serif); letter-spacing: -.025em; margin: .08em 0 .06em; }
