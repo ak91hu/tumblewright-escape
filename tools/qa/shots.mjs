@@ -72,6 +72,25 @@ const points = {
   },
 };
 
+/** The same places from a camera that moves 4 mm in every frame and then stops; `T` with the filter over time. */
+const FRAMES = 26, KEPT = [16, 17, 18, 19, 25];
+for (const id of ['camA', 'camD', 'belt']) for (const t of ['', 'T']) points[`motion${id}${t}`] = {
+  path: `/?qa=1&shot=${id}${t && '&set=temporal:1'}`,
+  run: points[id].run,
+  sequence: (p) => p.evaluate(([n, kept]) => new Promise((done) => {
+    const out = [], canvas = document.querySelector('canvas');
+    let i = 0;
+    window.__qa.drift = 0.004;
+    const f = () => {
+      if (window.director.world.sorter && location.search.includes('belt')) window.director.world.sorter.update(1 / 60);
+      if (kept.includes(i)) out.push(canvas.toDataURL('image/png'));
+      if (i === 19) window.__qa.drift = 0;
+      if (++i < n) requestAnimationFrame(f); else done(out);
+    };
+    requestAnimationFrame(f);
+  }), [FRAMES, KEPT]),
+};
+
 for (const quality of qualities) for (const [id, point] of Object.entries(points)) {
   if (only.length && !only.includes(id)) continue;
   const context = await browser.newContext({ viewport: { width, height } });
@@ -85,6 +104,7 @@ for (const quality of qualities) for (const [id, point] of Object.entries(points
     await page.goto(base + point.path + (webgl ? '&webgl=1' : '') + (set ? `&set=${set}` : '') + (perf ? '&pace=1' : ''));
     await point.run(page);
     await settle(page, perf ? 30 : 12);
+    if (point.sequence) for (const [i, url] of (await point.sequence(page)).entries()) writeFileSync(`${out}${name}-f${KEPT[i]}.png`, Buffer.from(url.split(',')[1], 'base64'));
     const row = { name, secondsToReady: (Date.now() - t) / 1000 };
     if (perf) {
       // Nothing may load, bake or compile in the background while the frames are timed, and the dynamic resolution has to settle.
