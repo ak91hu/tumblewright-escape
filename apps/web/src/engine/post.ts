@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { abs, Break, dot, exp, float, floor, Fn, fract, getScreenPosition, getViewPosition, If, interleavedGradientNoise, length, Loop, min, mix, mrt, normalize, normalView, output, pass, pow, reflect, renderOutput, rtt, screenCoordinate, screenSize, screenUV, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, Break, dot, exp, float, floor, Fn, fract, getScreenPosition, getViewPosition, If, interleavedGradientNoise, length, Loop, max, min, mix, mrt, normalize, normalView, output, pass, pow, reflect, renderOutput, rtt, screenCoordinate, screenSize, screenUV, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
@@ -188,8 +188,9 @@ export class Post {
     const bend: N = this.eyes.bend();
     let color: N;
     if (p.ao) {
-      // The length of a normal says how much of a mirror the pixel is. What is transparent blends in like its colour, or a drop of rain would leave a hole in a puddle.
-      scenePass.setMRT(mrt({ output, normal: vec4(mix(normalView, facet, step(0.05, gloss)).mul(gloss.add(1)), output.a) }).setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)));
+      // The length of a normal says how much of a mirror the pixel is. Rain, mist and glass only shorten what lies behind them: a drop leaves no hole in a puddle.
+      const mirrors: N = step(0.05, gloss);
+      scenePass.setMRT(mrt({ output, normal: vec4(mix(normalView, facet, mirrors).mul(gloss.add(1)).mul(max(step(0.999, output.a), mirrors)), output.a) }).setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)));
       color = scenePass.getTextureNode('output');
       const gtao: N = ao(scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera);
       gtao.resolutionScale = p.ao;
