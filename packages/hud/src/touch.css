@@ -17,7 +17,7 @@
 .t-back { left: calc(14px + var(--sl)); top: calc(10px + var(--st)); }
 .tw .t-back button, .tw .t-side button { padding: 0 18px 0 14px; }
 .t-side { right: calc(14px + var(--sr)); top: calc(74px + var(--st)); flex-direction: column; align-items: flex-end; }
-.tw .t-side button { min-height: 48px; }
+.tw .t-side button { min-height: 48px; max-width: min(19em, 44vw); }
 .t-side svg { color: var(--brass); }
 .t-main { right: calc(18px + var(--sr)); bottom: calc(18px + var(--sb)); }
 .tw .t-main button { flex-direction: column; gap: 5px; width: 104px; height: 104px; padding: 0 6px; border-radius: 50%; border-color: var(--signal); text-align: center; }
@@ -64,7 +64,7 @@
 :root[data-small] .s-pill { bottom: auto; top: calc(76px + var(--st)); white-space: normal; text-align: center; width: max-content; max-width: min(32em, 62vw); padding: .5em 1em; text-wrap: balance; }
 :root[data-small] .s-chips { left: calc(14px + var(--sl)); top: calc(86px + var(--st)); bottom: auto; }
 :root[data-small] .s-chips .chip:not(.signal), :root[data-small] .s-chips small { display: none; }
-:root[data-small] .s-rhythm { width: 21em; margin-left: -10.5em; padding: .7em 1em; }
+:root[data-small] .s-rhythm { width: 23em; margin-left: -11.5em; padding: .7em 1em; }
 :root[data-small] .s-subtitle, :root[data-small] .hud:has(.s-pill:not([hidden])) .s-subtitle { bottom: calc(14px + var(--sb)); max-width: min(30em, 100vw - 410px); }
 :root[data-small] .hud:has(.s-prompts:not([hidden])) .s-subtitle { left: calc(50% - 56px); max-width: calc(100vw - 466px); }
 :root[data-small] .hud:has(.s-rhythm:not([hidden])) .s-subtitle { bottom: calc(118px + var(--sb)); }
@@ -89,6 +89,7 @@
   :root[data-small] .s-pill, :root[data-small] .s-notice, :root[data-small] .s-voicemail { top: calc(172px + var(--st)); }
   :root[data-small] .s-pill { max-width: calc(100vw - 32px); }
   :root[data-small] .s-subtitle, :root[data-small] .hud:has(.s-pill:not([hidden])) .s-subtitle, :root[data-small] .hud:has(.s-inspect:not([hidden])) .s-subtitle, :root[data-small] .hud:has(.s-prompts:not([hidden])) .s-subtitle, :root[data-small] .hud:has(.s-hold:not([hidden])) .s-subtitle { left: 50%; bottom: calc(184px + var(--sb)); max-width: calc(100vw - 28px); width: max-content; }
+  :root[data-small] .s-bars p { white-space: normal; }
   :root[data-small] .s-rhythm { bottom: calc(136px + var(--sb)); }
   :root[data-small] .hud:has(.s-rhythm:not([hidden])) .s-subtitle { bottom: calc(240px + var(--sb)); }
   :root[data-small] .s-inspect section { width: auto; right: 14px; }

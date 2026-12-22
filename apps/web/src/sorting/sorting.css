@@ -64,7 +64,7 @@
 :root[data-small] .table > div { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 :root[data-small] .table figure { width: auto; }
 :root[data-small] .table figcaption { height: auto; min-height: 32px; flex-wrap: wrap; gap: 0 5px; padding: 3px 4px; }
-:root[data-small] .table figcaption b { font-size: 15px; }
+:root[data-small] .table figcaption b { font-size: 14px; letter-spacing: 0; } :root[data-small] .table figcaption svg { width: 15px; height: 15px; }
 :root[data-small] .table footer { position: sticky; order: 9; bottom: 0; margin-top: 12px; padding: 8px 12px; gap: 12px; background: #0a0d11; border-top: 1px solid var(--line); z-index: 7; }
 :root[data-small] .table footer p { font-size: 13px; line-height: 1.3; }
 :root[data-small] .table footer .primary { min-width: 0; padding: 10px 16px; }

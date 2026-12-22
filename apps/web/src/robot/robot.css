@@ -67,6 +67,10 @@
 :root[data-small] .panel h4 { letter-spacing: .08em; } :root[data-small] .verdict li { grid-template-columns: 16px 1fr auto; } :root[data-small] .verdict li small { grid-column: 2 / -1; } :root[data-small] .limits { font-size: 13px; }
 :root[data-small] .tv { position: absolute; font-size: 15px; } :root[data-small] .tv > header { height: 48px; padding-block: 0; } :root[data-small] .tv > header b { font-size: 22px; } :root[data-small] .tv > header button { display: none; }
 :root[data-small] .tv .panel { display: flex; padding: 10px 12px; }
+@media (max-width: 639px) {
+  :root[data-small] .rb { grid-template-rows: auto minmax(0, 38%) minmax(0, 1fr); }
+  :root[data-small] .rb > header { flex-wrap: wrap; gap: 4px 10px; padding-block: 6px; } :root[data-small] .rb > header > .right { flex: 1 0 auto; justify-content: flex-end; margin-left: auto; }
+}
 @media (min-width: 640px) {
   :root[data-small] .rb { grid-template: 48px minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr); }
   :root[data-small] .tv .panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 42%); gap: 8px 14px; }

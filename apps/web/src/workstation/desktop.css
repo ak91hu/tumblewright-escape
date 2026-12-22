@@ -201,6 +201,9 @@ form.read { display: flex; flex-direction: column; gap: 10px; }
 :root[data-small] .os .helps { position: static; max-height: none; font-size: 14px; } :root[data-small] .helps li { flex-wrap: wrap; } :root[data-small] .helps div { min-width: 60%; }
 :root[data-small] .toast, :root[data-small] .toast.news, :root[data-small] .toast.news:has(.card) { left: 12px; right: 12px; top: 56px; width: auto; max-width: 480px; margin-inline: auto; padding: 12px 14px; }
 :root[data-small] .toast .card { zoom: .62; }
+/* Who writes needs the room; the log is back as soon as the mail is sent. */
+:root[data-small] .window .mail:has(form.read) .log { display: none; } :root[data-small] .window .mail form.read { grid-row-end: -1; } :root[data-small] .window .mail form.read textarea { flex: 1 0 90px; }
+:root[data-small] .window :is(.row, .guide, .deck) small { font-size: 13px; }
 @media (max-width: 639px) {
   :root[data-small] .window .helpdesk { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); } :root[data-small] .window .helpdesk aside { max-height: 24vh; border: 0; border-top: 1px solid #e6e9ee; }
   :root[data-small] .window .mail { grid-template: auto auto minmax(0, 1fr) minmax(0, 24%) / minmax(0, 1fr); }

@@ -135,10 +135,10 @@
 :root[data-small] .call { padding: 4px 12px; gap: 8px; }
 :root[data-small] .call span { font-size: 13px; letter-spacing: .04em; }
 :root[data-small] .call b { font-size: 20px; min-width: 50px; }
-:root[data-small] .pile { position: static; width: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; padding: 12px; }
-:root[data-small] .pile article { position: relative; inset: auto !important; width: auto; height: 168px; rotate: none !important; }
+:root[data-small] .pile { position: static; width: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); align-content: start; gap: 10px; padding: 12px; }
+:root[data-small] .pile article { position: relative; inset: auto !important; width: auto; height: 148px; rotate: none !important; }
 :root[data-small] .pile label { min-height: 48px; font-size: 13px; padding: 5px 7px; }
-:root[data-small] .pile label svg { display: none; }
+:root[data-small] .pile label svg { display: none; } :root[data-small] .pile label span { min-width: 0; overflow-wrap: anywhere; }
 :root[data-small] .briefing input:is([type=checkbox], [type=radio]) { width: 22px; height: 22px; }
 :root[data-small] .hand { position: static; grid-column: 1 / -1; font-size: 15px; }
 :root[data-small] .briefing aside:not(.helps) { position: static; width: auto; overflow: visible; padding: 8px 12px 14px; gap: 12px; }
@@ -174,6 +174,11 @@
   :root[data-small] .briefing > .top { grid-column: 1 / -1; }
   :root[data-small] .pile { grid-column: 1; grid-row: 2; }
   :root[data-small] .briefing aside:not(.helps) { grid-column: 1; grid-row: 3; }
-  :root[data-small] .assistant { grid-column: 2; grid-row: 2 / span 2; border-top: 0; border-left: 1px solid var(--line); }
+  /* The pile and the list scroll, the assistant stays beside them. */
+  :root[data-small] .briefing:not(:has(.compare)) { grid-template-rows: 48px auto 1fr; }
+  :root[data-small] .assistant { position: sticky; top: 48px; align-self: start; height: calc(var(--vh, 100dvh) - 48px); grid-column: 2; grid-row: 2 / span 2; border-top: 0; border-left: 1px solid var(--line); padding: 10px 12px; }
+  :root[data-small] .assistant .log { overflow: auto; }
+  :root[data-small] .assistant textarea { height: 52px; min-height: 0; }
 }
 @media (max-width: 639px) { :root[data-small] .settle fieldset { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { :root[data-small] .call span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
