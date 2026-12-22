@@ -61,7 +61,7 @@ export class Screens {
   }
   #control(key: string) { return this.#model?.pages.flatMap((p) => p.controls).find((c) => c.key === key); }
   #act(act: string, value?: string) {
-    if (act === 'page') { this.#page = value!; this.settings(this.#model!); return; }
+    if (act === 'page') { this.#page = value!; this.settings(this.#model!); this.#el!.scrollTop = 0; return; }
     if (act === 'tab') { this.#tab = value!; this.casefile(this.#case!); return; }
     if (act === 'toggle') { this.onAct?.('set', { key: value, value: !this.#model!.values[value!] }); return; }
     if (act === 'choose') { const [key, v] = value!.split('='); this.onAct?.('set', { key, value: v }); return; }

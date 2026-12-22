@@ -168,11 +168,12 @@
 :root[data-small] .screen.end nav { flex-wrap: wrap; }
 :root[data-small] .screen .btn { min-height: 48px; white-space: normal; }
 
+@media (min-width: 561px) { :root[data-small] .seg { flex: none; flex-wrap: nowrap; } }
 @media (max-width: 560px) {
   :root[data-small] .screen.title { grid-template-columns: 1fr; grid-template-rows: auto; align-content: start; }
   :root[data-small] .screen.title nav { grid-column: 1; grid-row: auto; margin: 1.6em 0; }
   :root[data-small] .screen.title :is(aside, footer) { grid-row: auto; }
-  :root[data-small] .screen.settings, :root[data-small] .sheet { grid-template-columns: minmax(0, 1fr); padding-left: calc(16px + var(--sl)); padding-right: calc(16px + var(--sr)); }
+  :root[data-small] .screen.settings, :root[data-small] .sheet { grid-template-columns: minmax(0, 1fr); align-content: start; padding-left: calc(16px + var(--sl)); padding-right: calc(16px + var(--sr)); }
   :root[data-small] .screen.settings nav, :root[data-small] .screen.casefile nav { flex-direction: row; flex-wrap: wrap; height: auto; z-index: 2; background: #0a0d10; margin: 0 -16px; padding: calc(6px + var(--st)) 12px 6px; border-bottom: 1px solid var(--line); max-height: none; }
   :root[data-small] .screen.settings nav h1, :root[data-small] .screen.casefile nav h1 { display: none; }
   :root[data-small] .screen.casefile nav footer { width: 100%; }

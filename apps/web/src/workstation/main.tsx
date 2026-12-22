@@ -95,7 +95,7 @@ function Standalone() {
         {notes && <button className="quad paper" ref={note} aria-label={`${t('ws.notePrev')}: ${state.note}`} onClick={() => setZoom(true)}><img src={notes.note} width={160} height={160} alt="" /></button>}
       </div>
       <div ref={frame} className="frame-host" />
-      {ready && !zoom && <div className="mode tw">{small && !solved.unlock && <button className="btn line" onClick={() => setZoom(true)}><Icon name="note" />{t('act.note')}</button>}<span className="chip">{t(mode === 'game' ? 'mode.paired' : 'mode.standalone')}</span>{mode === 'standalone' && !solved.unlock && <PairForm />}<Language /></div>}
+      {ready && !zoom && <div className="mode tw">{small && !solved.unlock && <button className="btn line" onClick={() => setZoom(true)}><Icon name="note" />{t('act.note')}</button>}<span className="chip">{t(mode === 'game' ? 'mode.paired' : 'mode.standalone')}</span>{mode === 'standalone' && !solved.unlock && <PairForm />}{!(small && solved.unlock) && <Language />}</div>}
       {zoom && <button className="back tw btn line" onClick={() => setZoom(false)}>{t('ws.backMonitor')}</button>}
       {(!ready || error) && <Splash error={error} />}
     </main>

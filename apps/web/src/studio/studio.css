@@ -61,4 +61,4 @@
   :root[data-small] .studio > .desk { grid-column: 3; padding-left: 0; }
   :root[data-small] .wall { max-width: 560px; }
 }
-@media (max-width: 480px) { :root[data-small] .studio .top .stars { display: none; } :root[data-small] .own { grid-template-columns: minmax(0, 1fr); } :root[data-small] .own canvas { max-width: 200px; } }
+@media (max-width: 480px) { :root[data-small] .studio .top .stars { display: none; } :root[data-small] .studio .top > button:not(.language) { font-size: 0; gap: 0; } :root[data-small] .own { grid-template-columns: minmax(0, 1fr); } :root[data-small] .own canvas { max-width: 200px; } }
