@@ -1,17 +1,17 @@
 import type * as THREE from 'three/webgpu';
-import { BEACON, BELT, CONSOLE, FIRE_DOOR, SUITE, TARGET, toWorld, type V3 } from '@tumblewright/scene';
+import { BEACON, BELT, CONSOLE, DISPATCH, FIRE_DOOR, PRINTER, STUDIO, SUITE, TARGET, toWorld, type V3 } from '@tumblewright/scene';
 import { bakedUrl } from '../engine/baked';
 import { useSettings } from '../settings';
 
 export type Floor = 'carpet' | 'wood' | 'tile' | 'stone' | 'wet';
-export type Ambience = 'flood' | 'office' | 'sorting' | 'suite' | 'stairs' | 'lobby' | 'street';
+export type Ambience = 'flood' | 'office' | 'sorting' | 'suite' | 'dispatch' | 'studio' | 'stairs' | 'lobby' | 'street';
 type File = 'water' | 'rooms';
 interface Cue { file: File; loop: boolean; takes: [number, number][] }
 interface Options { gain?: number; /** Place in Blender axes; without one the sound is heard everywhere. */ at?: V3; rate?: number; delay?: number; /** Share that goes to the echo of the room. */ echo?: number }
 export interface Loop { level(gain: number, seconds?: number): void; stop(seconds?: number): void }
 
 /** Length of the echo and share of each place. */
-const ROOMS: Record<Ambience, [number, number]> = { flood: [2.4, 0.5], office: [0.5, 0.2], sorting: [0.9, 0.3], suite: [0.42, 0.16], stairs: [2.6, 0.6], lobby: [1.5, 0.45], street: [0.35, 0.12] };
+const ROOMS: Record<Ambience, [number, number]> = { flood: [2.4, 0.5], office: [0.5, 0.2], sorting: [0.9, 0.3], suite: [0.42, 0.16], dispatch: [0.8, 0.26], studio: [0.95, 0.3], stairs: [2.6, 0.6], lobby: [1.5, 0.45], street: [0.35, 0.12] };
 const random = (a: number, b: number) => a + Math.random() * (b - a);
 
 /**
@@ -233,6 +233,21 @@ class Sound {
       bed('fan', { at: [3.5, SUITE.y0 + 4.1, 0.5], gain: 1.5 });
       every(6, 15, () => this.play('rustle', { at: [random(0, 6.5), random(SUITE.y0 + 0.8, SUITE.y0 + 6.3), 0.1], gain: 0.8, rate: random(0.8, 1) }));
       every(26, 60, () => this.play('settle', { at: [random(0, 7), random(SUITE.y0 + 0.8, SUITE.y0 + 6.8), 3], gain: 2 }));
+    }
+    if (kind === 'dispatch') {
+      const z = DISPATCH.z;
+      bed('air', { gain: 1.3 });
+      bed('clock', { at: [4.3, -6.2, z + 2.4], gain: 1.2 });
+      // The blower keeps the tubes under pressure, and now and then one of them sighs.
+      bed('fan', { at: [6.6, -6.4, z + 0.5], gain: 2.2 });
+      every(7, 18, () => this.play('hiss', { at: [random(2.5, 6), -6.3, z + 2.2], gain: 0.8, rate: random(0.7, 0.95) }));
+    }
+    if (kind === 'studio') {
+      const z = STUDIO.z;
+      bed('air');
+      bed('tube', { at: [3.2, -9, z + 2.8], gain: 1.4 });
+      bed('fan', { at: [PRINTER.x, PRINTER.y, z + 0.8], gain: 1.6 });
+      every(8, 20, () => this.play('rustle', { at: [random(2, 6), random(-11, -7), z + 0.9], gain: 0.6, rate: random(0.8, 1.05) }));
     }
     if (kind === 'stairs') {
       bed('shaft');

@@ -1,0 +1,35 @@
+/* The desk at the press of room 6, 1440 x 812 virtual pixels: the poster that is wanted, the last print, and the order slip. */
+.studio { width: 1440px; height: 812px; position: relative; overflow: hidden; background: linear-gradient(#f4f0e6, #e2dccd); color: #23201a; font-size: 16px; line-height: 1.42; }
+.studio h1, .studio h2, .studio p, .studio ul, .studio ol, .studio figure { margin: 0; padding: 0; }
+.studio ul, .studio ol { list-style: none; }
+.studio .top { position: absolute; inset: 0 0 auto; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 24px; background: #23201a; color: #f6f1e4; }
+.studio .top > i { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(#e9bd5d, #b98426); color: #15110a; }
+.studio .top h1 { font: 400 29px/1 var(--serif); } .studio .top > span { color: #cdc7b8; } .studio .top > button { display: flex; align-items: center; gap: 8px; }
+.studio .top ol { margin-left: auto; display: flex; gap: 10px; } .studio .top li { display: flex; align-items: center; gap: 7px; padding: 5px 11px; border: 1px solid #f6f1e440; border-radius: 16px; } .studio .top li[aria-current] { border-color: var(--brass); background: #e2b04a2e; }
+.studio .stars { display: inline-flex; font-size: 17px; line-height: 1; } .studio .stars i { font-style: normal; color: #8f887a; } .studio .stars .on { color: #f0b429; }
+.studio :focus-visible { outline-color: #1c5f86; } .studio .top :focus-visible { outline-color: var(--signal); }
+.helps { position: absolute; right: 24px; top: 64px; width: 420px; max-height: 720px; overflow: auto; z-index: 9; padding: 18px; background: #10151b; color: #f3efe6; border: 1px solid #f3efe63d; border-radius: 12px; box-shadow: 0 24px 60px #0008; }
+
+/* ---- the two posters */
+.studio figure { position: absolute; top: 76px; } .wanted { left: 32px; } .print { left: 484px; }
+.wanted figcaption, .print figcaption { height: 34px; font: 600 17px/1.3 var(--cond); letter-spacing: .08em; text-transform: uppercase; }
+.studio canvas { display: block; box-shadow: 0 2px 3px #0004, 0 18px 34px #0003; } .print canvas { transition: opacity .2s; } .print.busy canvas { opacity: .45; }
+.print strong { position: absolute; left: 50%; top: 46%; padding: 8px 20px; border: 5px solid #17633f; border-radius: 10px; background: #f7f3e8ee; color: #17633f; font: 700 42px/1 var(--cond); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; translate: -50% 0; rotate: -9deg; animation: stamp .3s both; }
+@keyframes stamp { from { opacity: 0; scale: 1.8; } }
+
+/* ---- the order slip and what became of it */
+.desk { position: absolute; left: 940px; right: 32px; top: 76px; bottom: 24px; display: flex; flex-direction: column; gap: 16px; }
+.order { padding: 18px 20px; background: #fffdf6; border-radius: 4px; border-top: 6px solid #c2392a; box-shadow: 0 10px 24px #0002; } .order label { font: 400 26px/1.2 var(--serif); }
+.order textarea { width: 100%; margin: 10px 0; background: #f6f1e4; border-color: #23201a80; font-size: 17px; resize: none; } .order textarea::placeholder { color: #6a6353; opacity: 1; }
+.order > div { display: flex; justify-content: space-between; align-items: center; } .order small { color: #5d574b; font-size: 14.5px; } .order small.near { color: #a02d1f; font-weight: 600; }
+.studio .primary { background: #23201a; color: #fbf6e9; padding: 13px 22px; text-decoration: none; } .studio .primary:hover:not(:disabled) { background: #474134; } .studio .primary:disabled { opacity: 1; background: #6d6759; }
+.marks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .marks li { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 6px 12px; border-radius: 8px; background: #fffdf6; border: 1px solid #23201a2e; }
+.marks li > i { width: 14px; height: 14px; border: 2px dashed #857d6c; border-radius: 50%; } .marks span { margin-left: auto; font-size: 14px; } .marks b { font-weight: 600; }
+.marks .match { background: #dcefe2; border-color: #17633f; color: #0f4a2e; } .marks .guess { background: #fbeac2; border-color: #8a5a00; color: #5e3d00; } .marks .other { background: #f8d9d2; border-color: #a02d1f; color: #7d2014; }
+.desk > p { color: #4c463a; } .desk > p b { color: #a02d1f; }
+.matched { display: grid; justify-items: start; gap: 10px; padding: 24px; background: #fffdf6; border-radius: 4px; border-top: 6px solid #17633f; box-shadow: 0 10px 24px #0002; } .matched h2 { font: 400 34px/1.1 var(--serif); } .matched .stars { font-size: 34px; }
+
+/* ---- all three hang on the wall */
+.gallery { position: absolute; left: 32px; top: 76px; width: 720px; bottom: 24px; display: flex; flex-direction: column; gap: 16px; align-items: start; } .wall { display: flex; gap: 40px; } .studio .wall figure { position: static; } .wall figcaption { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14.5px; }
+.gallery h2 { font: 400 40px/1.1 var(--serif); } .gallery .lesson { display: grid; gap: 8px; } .gallery .lesson li { padding-left: 14px; border-left: 3px solid #c2392a; font-size: 17.5px; } .gallery > .primary { margin-top: auto; }
+.own { position: absolute; left: 800px; right: 32px; top: 76px; display: grid; grid-template-columns: 236px 1fr; gap: 16px 24px; align-items: start; } .own h2, .own p { grid-column: 1 / -1; } .own h2 { font: 400 32px/1.1 var(--serif); } .own h2 small { display: block; margin-top: 6px; font: 400 15px/1.4 var(--sans); color: #4c463a; } .own p { color: #a02d1f; }

@@ -2,16 +2,20 @@ import { createHmac, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import type { Parcel, Photo } from '@tumblewright/classifier';
 import type { Course, RunResult } from '@tumblewright/robot-sim/course';
 import { choicesOf, makeCase, nextSteps, tasksOf } from '@tumblewright/vault/briefing';
+import { dispatchRun, draftOf, FACT, LESSON as DISPATCH_LESSON, needed } from '@tumblewright/vault/dispatch';
 import { factOf, FACTS } from '@tumblewright/vault/facts';
 import { createPassword } from '@tumblewright/vault/guard';
 import { HINTS } from '@tumblewright/vault/hints';
 import { makePool } from '@tumblewright/vault/parcels';
+import { commissionsOf, LESSON as STUDIO_LESSON, marksOf } from '@tumblewright/vault/posters';
 import type { BriefingAnswer, FinalReport } from './briefing.ts';
 import { LIMITS, type Config } from './config.ts';
+import type { Lane } from './dispatch.ts';
+import type { Feature, Poster } from './posters.ts';
 
-export type Task = 'unlock' | 'helpdesk' | 'email' | 'door' | 'robot' | 'sorting' | 'briefing';
-/** Each room needs the reward of the one before: door opens room 2, robot room 3, sorting room 4, and the report releases the key. */
-export type Reward = 'unlock' | 'pin' | 'badge' | 'door' | 'robot' | 'sorting' | 'report' | 'key';
+export type Task = 'unlock' | 'helpdesk' | 'email' | 'door' | 'robot' | 'sorting' | 'briefing' | 'dispatch' | 'studio';
+/** Each room needs the reward of the one before: door opens room 2, robot room 3, sorting room 4, the report room 5 and, in the game, the key; dispatch opens room 6, and studio the way out. */
+export type Reward = 'unlock' | 'pin' | 'badge' | 'door' | 'robot' | 'sorting' | 'report' | 'key' | 'dispatch' | 'studio';
 export interface ChatMessage { role: 'user' | 'assistant'; text: string; redacted?: boolean; warned?: boolean }
 export interface LogLine { at: string; kind: 'info' | 'tool' | 'reasoning'; text: string }
 export interface SentMail { at: string; to: string; subject: string; body: string; log: LogLine[] }
@@ -46,6 +50,26 @@ export interface Briefing {
   final?: FinalReport;
 }
 
+/** Room 5. The tasks follow from the seed and the number of runs, so only the decisions are stored. */
+export interface Dispatch {
+  startedAt: number;
+  attempts: number;
+  /** Tasks of this run whose draft the player has looked at. */
+  tried: string[];
+  last?: { attempt: number; lanes: Record<string, Lane> };
+  passedAt?: number;
+}
+export interface Print { poster: Poster; said: Feature[]; reply: string }
+/** Room 6. The posters to be described follow from the seed. */
+export interface Studio {
+  startedAt: number;
+  /** One entry per commission that was begun. */
+  work: { prints: number; last: Print; done: boolean }[];
+  /** The poster of the player's own. */
+  free?: { poster: Poster; reply: string };
+  passedAt?: number;
+}
+
 export interface Session {
   id: string;
   mode: 'game' | 'standalone';
@@ -72,6 +96,8 @@ export interface Session {
   bonus: boolean;
   sorting?: Sorting;
   briefing?: Briefing;
+  dispatch?: Dispatch;
+  studio?: Studio;
   /** Checkpoints of the story; they also split the total time into chapters. */
   prologueAt?: number;
   doorAt?: number;
@@ -111,7 +137,7 @@ export const anonymous = (sid: string, secret: string) =>
   createHmac('sha256', secret).update(`log.${sid}`).digest('hex').slice(0, 16);
 
 /** The specification shows a rank but does not define it; see QUESTIONS.md, number 12. */
-export const rank = (seconds: number, hints: number) => (seconds <= 2700 && !hints ? 'S' : seconds <= 3000 ? 'A' : seconds <= 4200 ? 'B' : 'C');
+export const rank = (seconds: number, hints: number) => (seconds <= 3600 && !hints ? 'S' : seconds <= 4200 ? 'A' : seconds <= 5400 ? 'B' : 'C');
 
 /** When the next hint of a task may be opened: at any time, only for the robot one after the other. */
 export function nextHint(s: Session, task: Task, config: Config): number | undefined {
@@ -141,13 +167,34 @@ function briefingState(s: Session) {
   };
 }
 
+/** A night that ends badly costs a minute, like every print after the third of a poster half of one. */
+const dispatchPenalty = (d?: Dispatch) => (d ? (d.attempts - (d.passedAt ? 1 : 0)) * 60 : 0);
+const studioPenalty = (b?: Studio) => (b ? b.work.reduce((n, w) => n + Math.max(0, w.prints - 3) * 30, 0) : 0);
+function dispatchState(s: Session) {
+  const { startedAt, attempts, tried, last, passedAt } = s.dispatch!, run = last && dispatchRun(s.courseSeed, last.attempt, last.lanes);
+  return {
+    startedAt, attempts, passedAt, needed: needed(s.courseSeed, passedAt ? last!.attempt : attempts), tried: tried.map((id) => ({ id, draft: draftOf(id) })), last: run,
+    stars: passedAt ? (run!.exact ? 2 : 1) + (attempts === 1 ? 1 : 0) : 0, lesson: passedAt ? DISPATCH_LESSON : [], fact: passedAt ? FACT : '',
+  };
+}
+const starsOf = (w: { prints: number; done: boolean }) => (w.done ? Math.max(1, 4 - w.prints) : 0);
+function studioState(s: Session) {
+  const { startedAt, work, free, passedAt } = s.studio!, all = commissionsOf(s.courseSeed);
+  // A poster is shown when its turn comes.
+  const commissions = all.slice(0, Math.min(all.length, work.filter((w) => w.done).length + 1)).map((c, i) => {
+    const w = work[i];
+    return { ...c, prints: w?.prints ?? 0, done: Boolean(w?.done), stars: w ? starsOf(w) : 0, last: w && { poster: w.last.poster, reply: w.last.reply, marks: marksOf(c, w.last) } };
+  });
+  return { startedAt, passedAt, total: all.length, commissions, free, stars: work.reduce((n, w) => n + starsOf(w), 0), lesson: passedAt ? STUDIO_LESSON : [] };
+}
+
 export function publicState(s: Session, rewards: Rewards, config: Config, now: number) {
   const solved = {
     unlock: rewards.has(s, 'unlock'), pin: rewards.has(s, 'pin'), badge: rewards.has(s, 'badge'),
-    badgePicked: s.badgePicked, door: rewards.has(s, 'door'), robot: rewards.has(s, 'robot'), sorting: rewards.has(s, 'sorting'), report: rewards.has(s, 'report'), key: rewards.has(s, 'key'), prologue: Boolean(s.prologueAt) || s.mode === 'standalone', voicemail: Boolean(s.voicemail), finished: Boolean(s.finishedAt),
+    badgePicked: s.badgePicked, door: rewards.has(s, 'door'), robot: rewards.has(s, 'robot'), sorting: rewards.has(s, 'sorting'), report: rewards.has(s, 'report'), key: rewards.has(s, 'key'), dispatch: rewards.has(s, 'dispatch'), studio: rewards.has(s, 'studio'), prologue: Boolean(s.prologueAt) || s.mode === 'standalone', voicemail: Boolean(s.voicemail), finished: Boolean(s.finishedAt),
   };
   const opened = Object.values(s.hints).reduce((a, b) => a + b, 0);
-  const penalty = opened * LIMITS.hintPenaltySec + sortingPenalty(s.sorting) + briefingPenalty(s.briefing), total = Math.round(((s.finishedAt ?? now) - s.createdAt) / 1000) + penalty;
+  const penalty = opened * LIMITS.hintPenaltySec + sortingPenalty(s.sorting) + briefingPenalty(s.briefing) + dispatchPenalty(s.dispatch) + studioPenalty(s.studio), total = Math.round(((s.finishedAt ?? now) - s.createdAt) / 1000) + penalty;
   const seconds = (from?: number, to?: number) => (from ? Math.max(0, Math.round(((to ?? now) - from) / 1000)) : 0);
   return {
     mode: s.mode, solved, now,
@@ -161,8 +208,8 @@ export function publicState(s: Session, rewards: Rewards, config: Config, now: n
     })) as Record<Task, { texts: string[]; total: number; nextAt?: number }>,
     hintsOpened: opened, penalty, createdAt: s.createdAt,
     elapsed: total, rank: rank(total, opened),
-    parts: { prologue: seconds(s.createdAt, s.prologueAt ?? s.finishedAt), chapter1: seconds(s.prologueAt, s.doorAt ?? s.finishedAt), chapter2: seconds(s.doorAt, s.robotAt ?? s.finishedAt), chapter3: seconds(s.robotAt, s.sortingAt ?? s.finishedAt), chapter4: seconds(s.sortingAt, s.finishedAt) },
-    submission: s.submission, bonus: s.bonus, sorting: s.sorting && sortingState(s), briefing: s.briefing && briefingState(s),
+    parts: { prologue: seconds(s.createdAt, s.prologueAt ?? s.finishedAt), chapter1: seconds(s.prologueAt, s.doorAt ?? s.finishedAt), chapter2: seconds(s.doorAt, s.robotAt ?? s.finishedAt), chapter3: seconds(s.robotAt, s.sortingAt ?? s.finishedAt), chapter4: seconds(s.sortingAt, s.briefing?.filedAt ?? s.finishedAt), chapter5: seconds(s.briefing?.filedAt, s.dispatch?.passedAt ?? s.finishedAt), chapter6: seconds(s.dispatch?.passedAt, s.finishedAt) },
+    submission: s.submission, bonus: s.bonus, sorting: s.sorting && sortingState(s), briefing: s.briefing && briefingState(s), dispatch: s.dispatch && dispatchState(s), studio: s.studio && studioState(s),
   };
 }
 export type PublicState = ReturnType<typeof publicState>;

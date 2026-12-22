@@ -25,6 +25,8 @@ export default defineConfig(({ command, mode }) => ({
         robot: page('./robot/index.html'),
         sorting: page('./sorting/index.html'),
         briefing: page('./briefing/index.html'),
+        dispatch: page('./dispatch/index.html'),
+        studio: page('./studio/index.html'),
       },
     },
   },

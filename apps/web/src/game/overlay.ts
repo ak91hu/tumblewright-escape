@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { Hud, type Marker } from '@tumblewright/hud';
-import { FIRE_DOOR, LOBBY_LANDING, SORTING_DOOR, SUITE_DOOR, toWorld, WELL, type V3 } from '@tumblewright/scene';
+import { DISPATCH, FIRE_DOOR, LOBBY_LANDING, SORTING_DOOR, STUDIO, SUITE_DOOR, toWorld, WELL, type V3 } from '@tumblewright/scene';
 import { SIGNS } from '@tumblewright/vault/clues';
 import { t, time } from '../i18n';
 import { send, serverNow, useSession } from '../session';
@@ -19,6 +19,14 @@ export function beacon(d: Director): Beacon | undefined {
   if (place === 'prologue') return { label: t('mark.door'), at: [FIRE_DOOR.x, WELL.y1, 1.78], compass: false };
   if (place === 'street') return undefined;
   if (place === 'lobby') return unlockedEntrance ? undefined : { label: t('mark.exit'), at: back([-1.2, 1.7, 4]), compass: false };
+  if (hasKey && !solved.studio) {
+    const next = solved.dispatch ? 'studio' : 'dispatch', anchors = d.world.stages.get(next)?.anchors;
+    if (place === next && anchors) return { label: t(next === 'studio' ? 'mark.press' : 'mark.desk5'), at: back(anchors.console), compass: false };
+    if (place === 'stairs') return { label: t(`mark.${next}`), at: [FIRE_DOOR.x, FIRE_DOOR.y, (next === 'studio' ? STUDIO : DISPATCH).z + 1.7], compass: false };
+    // Out of a solved room first.
+    if (place === 'dispatch') return { label: t('mark.stairs'), at: [FIRE_DOOR.x, FIRE_DOOR.y, DISPATCH.z + 1.7], compass: false };
+  }
+  if (place === 'studio') return { label: t('mark.stairs'), at: [FIRE_DOOR.x, FIRE_DOOR.y, STUDIO.z + 1.7], compass: false };
   if (place === 'stairs' && hasKey) return { label: t('mark.ground'), at: [LOBBY_LANDING[0], LOBBY_LANDING[1], LOBBY_LANDING[2] + 1.7], compass: false };
   if (hasKey) return { label: t('mark.stairs'), at: [FIRE_DOOR.x, FIRE_DOOR.y, 1.7], compass: true };
   if (solved.robot && !solved.sorting) {
@@ -89,7 +97,7 @@ export class Overlay {
     const { mode, place } = g, prologue = place === 'prologue', cinema = mode === 'cutscene', free = mode === 'walk' || mode === 'rest', open = free || mode === 'float' || mode === 'swim' || mode === 'push';
     const p = d.prologue, clock = time(elapsed(state, serverNow()), true);
     const now = goal();
-    hud.objective(open || mode === 'watch' || mode === 'line' || mode === 'keypad' ? { kicker: t(now.kicker), title: t(now.title), steps: now.steps.map(([k, s]) => ({ text: t(k), state: s })) } : undefined);
+    hud.objective(open || mode === 'watch' || mode === 'line' || mode === 'tubes' || mode === 'press' || mode === 'keypad' ? { kicker: t(now.kicker), title: t(now.title), steps: now.steps.map(([k, s]) => ({ text: t(k), state: s })) } : undefined);
     const call = place === 'suite' && open && !state.solved.report ? state.briefing : undefined, left = call ? (call.deadline - serverNow()) / 1000 : 0;
     if (call) hud.elapsed(t(left < 0 ? 'bf.callRuns' : 'bf.callIn'), left < 0 ? t('bf.late') : time(left, true)); else hud.elapsed(prologue && !cinema ? t('jr.elapsed') : undefined, clock);
     hud.breath(prologue && !cinema ? { label: t(p.low ? 'hud.breathLow' : 'hud.breath'), value: p.breath, bpm: p.bpm, water: t('hud.water'), low: p.low } : undefined);
@@ -129,12 +137,12 @@ export class Overlay {
     if (mode === 'float') hud.keys([[['Esc'], t('menu.pause')]]);
     else if (mode === 'swim') hud.keys([[['W', 'A', 'S', 'D'], t('keys.swim')], [['Shift'], t('keys.stroke')]]);
     else if (mode === 'push') hud.keys([[['E'], t(toggle ? 'keys.pushToggle' : 'keys.push')], [[t('key.space')], t('keys.kick')]]);
-    else if (free) hud.keys([[['Tab'], t('jr.title')], ...(b && mode === 'walk' && (place === 'office' || place === 'meeting' || place === 'sorting' || place === 'suite') && distance > 2.5 ? [[['F'], t('keys.go', { place: b.label })] as [string[], string]] : []), ...(state.solved.voicemail && place !== 'street' ? [[['V'], t('keys.replay')] as [string[], string]] : []), ...(g.prompts.length ? [] : [[['E'], t('keys.interact')] as [string[], string]])]);
+    else if (free) hud.keys([[['Tab'], t('jr.title')], ...(b && mode === 'walk' && (place === 'office' || place === 'meeting' || place === 'sorting' || place === 'suite' || place === 'dispatch' || place === 'studio') && distance > 2.5 ? [[['F'], t('keys.go', { place: b.label })] as [string[], string]] : []), ...(state.solved.voicemail && place !== 'street' ? [[['V'], t('keys.replay')] as [string[], string]] : []), ...(g.prompts.length ? [] : [[['E'], t('keys.interact')] as [string[], string]])]);
     else if (mode === 'note' || mode === 'zoom') hud.keys([[['Q'], t('menu.back')], [['Scroll'], t('keys.zoom')], [['Drag'], t('keys.look')]]);
     else if (mode === 'seat') hud.keys([[['Esc'], t('act.stand')], ...(state.solved.unlock ? [] : [[['Q'], t('act.note')] as [string[], string]])]);
     else if (mode === 'desk') hud.keys([[['Esc'], t('act.stand')]]);
-    else if (mode === 'tv' || mode === 'sorter' || mode === 'keypad' || mode === 'board') hud.keys([[['Esc'], t('keypad.back')]]);
-    else if (mode === 'watch' || mode === 'line') hud.keys([[['Esc'], t('hud.skipRun')]]);
+    else if (mode === 'tv' || mode === 'sorter' || mode === 'dispatch' || mode === 'studio' || mode === 'keypad' || mode === 'board') hud.keys([[['Esc'], t('keypad.back')]]);
+    else if (mode === 'watch' || mode === 'line' || mode === 'tubes' || mode === 'press') hud.keys([[['Esc'], t('hud.skipRun')]]);
     else hud.keys([]);
 
     hud.station(mode === 'seat' ? station(this.#route(d), state.solved) : undefined);

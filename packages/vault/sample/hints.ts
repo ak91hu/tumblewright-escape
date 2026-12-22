@@ -9,6 +9,8 @@ export const HINTS: Record<Task, string[]> = {
   robot: ['Sample hint 1.', 'Sample hint 2.', 'Sample hint 3.'],
   sorting: ['Sample hint 1.', 'Sample hint 2.', 'Sample hint 3.'],
   briefing: ['Sample hint 1.', 'Sample hint 2.', 'Sample hint 3.'],
+  dispatch: ['Sample hint 1.', 'Sample hint 2.', 'Sample hint 3.'],
+  studio: ['Sample hint 1.', 'Sample hint 2.', 'Sample hint 3.'],
 };
 
 export const PASSWORD_TIP = 'Too many attempts.';

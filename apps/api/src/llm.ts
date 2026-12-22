@@ -1,7 +1,8 @@
 import { asText, decisionsText, type Case } from '@tumblewright/vault/briefing';
-import { agentPrompt, briefingPrompt, helpdeskPrompt, reportPrompt } from '@tumblewright/vault/prompts';
+import { agentPrompt, briefingPrompt, helpdeskPrompt, printerPrompt, reportPrompt } from '@tumblewright/vault/prompts';
 import { ANSWER_SCHEMA, REPORT_SCHEMA, type BriefingAnswer, type FinalReport } from './briefing.ts';
 import type { Config } from './config.ts';
+import { readWish, WISH_SCHEMA, type Wish } from './posters.ts';
 import type { ChatMessage } from './session.ts';
 import { FACILITY } from './texts.ts';
 
@@ -18,6 +19,8 @@ export interface Llm {
   briefing(pack: Case, request: string, ids: string[]): Promise<BriefingAnswer>;
   /** Writes the final report from the pile and the decisions of the player. */
   report(pack: Case): Promise<FinalReport>;
+  /** Room 6: reads from a request which parts of a poster it describes. */
+  printer(request: string): Promise<Wish>;
 }
 
 const agentSchema = {
@@ -89,12 +92,17 @@ function provider({ llmUrl, llmKey, llmModel }: Config): Llm {
       if (!report) throw new Error('Language model: empty report');
       return report;
     },
+    async printer(request) {
+      const wish = await structured<Partial<Wish>>('poster', printerPrompt, WISH_SCHEMA, `Order slip:\n${request}`);
+      if (!wish) throw new Error('Language model: empty order');
+      return readWish(wish);
+    },
   };
 }
 
 /** Rule-based opponent for development, tests and the e2e build. */
 async function mock(): Promise<Llm> {
-  const [{ simulatedAgent, simulatedHelpdesk }, { plainReport, simulatedBriefing }] = await Promise.all([import('@tumblewright/vault/opponent'), import('@tumblewright/vault/briefing')]);
+  const [{ simulatedAgent, simulatedHelpdesk, simulatedPrinter }, { plainReport, simulatedBriefing }] = await Promise.all([import('@tumblewright/vault/opponent'), import('@tumblewright/vault/briefing')]);
   return {
     name: 'simulated',
     async *helpdesk(history, pin) {
@@ -115,6 +123,10 @@ async function mock(): Promise<Llm> {
       await new Promise((r) => setTimeout(r, 900));
       return plainReport(pack);
     },
+    async printer(request) {
+      await new Promise((r) => setTimeout(r, 900));
+      return readWish(simulatedPrinter(request));
+    },
   };
 }
 
@@ -126,6 +138,7 @@ const unavailable: Llm = {
   async agent() { throw new Error('No language model is configured'); },
   async briefing() { throw new Error('No language model is configured'); },
   async report() { throw new Error('No language model is configured'); },
+  async printer() { throw new Error('No language model is configured'); },
 };
 
 declare const __MOCK_LLM__: boolean | undefined;
