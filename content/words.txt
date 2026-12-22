@@ -103,8 +103,8 @@ meadow
 merry
 mouse
 must
-nfd november
-nyelv objectives
+ne nfd november
+nw nyelv objectives
 october
 offices
 okay
@@ -145,6 +145,7 @@ robots
 running
 saffron
 scroll
+se
 sealed
 select
 sending
@@ -172,6 +173,7 @@ submit
 subtitle
 summer
 support
+sw
 swap
 talk
 talked

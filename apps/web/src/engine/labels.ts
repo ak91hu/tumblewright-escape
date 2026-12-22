@@ -22,9 +22,9 @@ const INTER = '"Inter Variable", sans-serif', HAND = '"Caveat Variable", cursive
 export const fontsReady = () => Promise.all([`600 40px ${INTER}`, `300 40px ${INTER}`, `700 40px ${HAND}`, `500 40px ${MONO}`, "700 40px 'Barlow Condensed'", "400 40px 'Instrument Serif'"].map((f) => document.fonts.load(f, SAMPLE)));
 
 const fill = (c: Ctx, w: number, h: number, color: string) => { c.fillStyle = color; c.fillRect(0, 0, w, h); };
-const write = (c: Ctx, text: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'center') => {
+const write = (c: Ctx, text: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'center', most = Infinity) => {
   // A line that is too long for its sign becomes narrower.
-  c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(text, x, y, room(c, x, align));
+  c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(text, x, y, Math.min(most, room(c, x, align)));
 };
 /** Space between a point and the edges of the picture. */
 const room = (c: Ctx, x: number, align: CanvasTextAlign) => { const { e } = c.getTransform(), at = e + x, w = c.canvas.width; return Math.max(1, 0.97 * (align === 'center' ? 2 * Math.min(at, w - at) : align === 'left' ? w - at : at)); };
@@ -190,7 +190,7 @@ const ART: Record<string, Art> = {
     c.strokeStyle = '#1b1e22'; c.lineWidth = h * 0.09; c.beginPath(); c.arc(h * 0.42, h * 0.36, h * 0.2, 0, 7); c.moveTo(h * 0.42, h * 0.55); c.lineTo(h * 0.42, h * 0.92); c.stroke();
     write(c, 'Tumblewright', h * 0.95, h * 0.54, `650 ${h * 0.6}px ${INTER}`, '#1b1e22', 'left');
   }),
-  exit: plain(1200, (c, w, h) => { fill(c, w, h, '#0a8a45'); write(c, t('sign.exit'), w * 0.6, h * 0.54, `700 ${h * 0.6}px ${INTER}`, '#f2fff7'); c.fillStyle = '#f2fff7'; c.beginPath(); c.moveTo(w * 0.1, h / 2); c.lineTo(w * 0.22, h * 0.2); c.lineTo(w * 0.22, h * 0.4); c.lineTo(w * 0.32, h * 0.4); c.lineTo(w * 0.32, h * 0.6); c.lineTo(w * 0.22, h * 0.6); c.lineTo(w * 0.22, h * 0.8); c.fill(); }, { transparent: false, glow: 1.1 }),
+  exit: plain(1200, (c, w, h) => { fill(c, w, h, '#0a8a45'); write(c, t('sign.exit'), w * 0.65, h * 0.54, `700 ${h * 0.6}px ${INTER}`, '#f2fff7', 'center', w * 0.58); c.fillStyle = '#f2fff7'; c.beginPath(); c.moveTo(w * 0.1, h / 2); c.lineTo(w * 0.22, h * 0.2); c.lineTo(w * 0.22, h * 0.4); c.lineTo(w * 0.32, h * 0.4); c.lineTo(w * 0.32, h * 0.6); c.lineTo(w * 0.22, h * 0.6); c.lineTo(w * 0.22, h * 0.8); c.fill(); }, { transparent: false, glow: 1.1 }),
   phone: plain(3000, (c, w, h) => {
     fill(c, w, h, '#191b1e'); c.fillStyle = '#8fb7a6'; c.fillRect(w * 0.08, h * 0.05, w * 0.84, h * 0.26); write(c, t('sign.message'), w / 2, h * 0.18, `600 ${h * 0.09}px ${INTER}`, '#14201a');
     for (let i = 0; i < 12; i++) { const x = w * (0.2 + (i % 3) * 0.3), y = h * (0.42 + Math.floor(i / 3) * 0.155); c.fillStyle = '#3a3e44'; c.beginPath(); c.roundRect(x - w * 0.11, y - h * 0.055, w * 0.22, h * 0.11, 6); c.fill(); write(c, '123456789*0#'[i], x, y, `600 ${h * 0.075}px ${INTER}`, '#e8eaed'); }
@@ -355,7 +355,7 @@ function drawBriefing(c: Ctx, w: number, h: number) {
     for (let i = 0; i < 15; i++) c.fillRect(-70 * k, (-84 + i * 12) * k, (90 + ((i * 53) % 48)) * k, 3 * k);
     c.restore();
   }
-  c.fillStyle = '#f3efe614'; c.beginPath(); c.roundRect(500 * k, 90 * k, 560 * k, 66 * k, 14 * k); c.fill(); write(c, t('sign.hello'), 520 * k, 124 * k, `400 ${21 * k}px ${INTER}`, '#f3efe6', 'left');
+  c.fillStyle = '#f3efe614'; c.beginPath(); c.roundRect(500 * k, 90 * k, 560 * k, 66 * k, 14 * k); c.fill(); write(c, t('sign.hello'), 520 * k, 124 * k, `400 ${21 * k}px ${INTER}`, '#f3efe6', 'left', 520 * k);
   parts('sign.parts').forEach((part, i) => { c.strokeStyle = '#f3efe688'; c.lineWidth = 2 * k; c.strokeRect(1140 * k, (120 + i * 48) * k, 24 * k, 24 * k); write(c, part, 1180 * k, (133 + i * 48) * k, `400 ${21 * k}px ${INTER}`, '#d9d4c9', 'left'); });
 }
 /** The big screen: what the board still waits for, and in the end the papers of before next to the page of after. */
@@ -397,7 +397,7 @@ export function drawBoard(c: Ctx, w: number, h: number, b?: State['briefing'], r
 export function drawCountdown(c: Ctx, w: number, h: number, text: string, tone: 'idle' | 'late' | 'done' = 'idle') {
   fill(c, w, h, '#0a0c0f');
   const color = { idle: '#e2b04a', late: '#ff6a55', done: '#4cc38a' }[tone];
-  write(c, tone === 'done' ? t('sign.filed') : t('sign.boardCall'), w * 0.05, h / 2, `600 ${h * 0.42}px 'Barlow Condensed', ${INTER}`, '#cfcabf', 'left');
+  write(c, tone === 'done' ? t('sign.filed') : t('sign.boardCall'), w * 0.05, h / 2, `600 ${h * 0.42}px 'Barlow Condensed', ${INTER}`, '#cfcabf', 'left', w * 0.5);
   write(c, text, w * 0.95, h / 2, `600 ${h * 0.78}px 'Barlow Condensed', ${INTER}`, color, 'right');
 }
 /** Eight papers that fly about in room 4: letters, notes, a table, a chart, a bill, a form, a flyer and a drawing. */

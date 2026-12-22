@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { Hud, type Marker } from '@tumblewright/hud';
 import { DISPATCH, FIRE_DOOR, LOBBY_LANDING, SORTING_DOOR, STUDIO, SUITE_DOOR, toWorld, WELL, type V3 } from '@tumblewright/scene';
 import { SIGNS } from '@tumblewright/vault/clues';
-import { t, time } from '../i18n';
+import { parts, t, time } from '../i18n';
 import { send, serverNow, useSession } from '../session';
 import { useSettings } from '../settings';
 import { elapsed } from '../elapsed';
@@ -54,6 +54,7 @@ export class Overlay {
 
   constructor(host: HTMLElement) {
     this.hud = new Hud(host);
+    this.hud.winds = parts('hud.winds');
     this.hud.visible = false;
     this.hud.onCode = async (pin) => {
       const known = useSession.getState().state!.solved.pin, r = await send<{ pinOk: boolean; badgeOk: boolean; locked: boolean }>('/door', { pin, check: true }).catch(() => undefined);

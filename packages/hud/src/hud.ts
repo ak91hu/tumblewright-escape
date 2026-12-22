@@ -101,11 +101,13 @@ export class Hud {
       if (distance.textContent !== (m.distance ?? '')) distance.textContent = m.distance ?? '';
     }
   }
+  /** Names of the eight directions, clockwise from north. */
+  winds = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   /** Heading in degrees clockwise from north; the target is a search area, never the answer. */
   compass(heading?: number, target?: { label: string; distance: string; bearing: number }) {
     if (heading === undefined) { this.#set('compass', undefined); return; }
-    const marks: string[] = [], names = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-    for (let a = -90; a < 450; a += 15) { const k = (((a / 45) % 8) + 8) % 8; marks.push(`<i style="left:${a / 1.8}%"${a % 45 ? '' : ' class="big"'}>${a % 45 ? '' : `<b${k === 0 ? ' class="north"' : ''}>${names[k]}</b>`}</i>`); }
+    const marks: string[] = [];
+    for (let a = -90; a < 450; a += 15) { const k = (((a / 45) % 8) + 8) % 8; marks.push(`<i style="left:${a / 1.8}%"${a % 45 ? '' : ' class="big"'}>${a % 45 ? '' : `<b${k === 0 ? ' class="north"' : ''}>${esc(this.winds[k])}</b>`}</i>`); }
     this.#set('compass', `<div class="pointer"></div><div class="window"><div class="tape">${marks.join('')}</div></div><div class="goal"><i></i><p><span></span><b></b></p></div>`);
     const el = this.#el('compass'), h = ((heading % 360) + 360) % 360;
     el.style.setProperty('--h', String(h / 1.8));

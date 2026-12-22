@@ -121,7 +121,7 @@ export const en = {
   // The other language, by its own name
   'app.other': 'Magyar', 'set.language': 'Language / Nyelv', 'set.languageHelp': 'Changes when you close the settings; the game goes on at the last checkpoint.',
   // Robot faces, voices of things and what is written on walls, screens and paper
-  'face.wait': 'Waiting', 'face.luck': 'Good luck', 'face.way': 'This way', 'face.you': 'After you', 'face.again': 'Hello again', 'face.follow': 'Follow me', 'face.lift': 'Service lift', 'face.waiting': 'Waiting for you', 'face.me': 'After me', 'rb.sides': 'F|L|R',
+  'face.wait': 'Waiting', 'face.luck': 'Good luck', 'face.way': 'This way', 'face.you': 'After you', 'face.again': 'Hello again', 'face.follow': 'Follow me', 'face.lift': 'Service lift', 'face.waiting': 'Waiting for you', 'face.me': 'After me', 'rb.sides': 'F|L|R', 'hud.winds': 'N|NE|E|SE|S|SW|W|NW',
   'sign.name': 'Kate Horvath', 'sign.initials': 'KH', 'sign.guest': 'GUEST', 'sign.room2': 'Meeting 2', 'sign.pass': 'Meeting 2 · until 6:30 PM', 'sign.todo': '// Write the algorithm with any AI tool,|// then paste it here.', 'sign.useDisplay': 'Press E to use this display',
   'sign.meeting1': 'Meeting 1', 'sign.meeting3': 'Meeting 3', 'sign.floor3': '3rd floor', 'sign.standup': 'standup 9:30', 'sign.hours': 'Locked after 6:00 PM', 'sign.exit': 'EXIT', 'sign.message': '1 new message', 'sign.ready': 'Ready', 'sign.printer': 'Printer · 3rd floor',
   'sign.sprint': 'Sprint 18', 'sign.mail': 'mail', 'sign.assistant': 'assistant', 'sign.badgeApi': 'badge API', 'sign.demand': 'Σ demand × 1.2 → Q4',
