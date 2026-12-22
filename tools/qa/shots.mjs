@@ -72,10 +72,10 @@ const points = {
   },
 };
 
-/** The same places from a camera that moves 4 mm in every frame and then stops; `T` with the filter over time. */
+/** The same places from a camera that moves 4 mm in every frame and then stops: shows what flickers, crawls or drags. */
 const FRAMES = 26, KEPT = [16, 17, 18, 19, 25];
-for (const id of ['camA', 'camD', 'belt']) for (const t of ['', 'T']) points[`motion${id}${t}`] = {
-  path: `/?qa=1&shot=${id}${t && '&set=temporal:1'}`,
+for (const id of ['camA', 'camD', 'belt']) points[`motion${id}`] = {
+  path: points[id].path,
   run: points[id].run,
   sequence: (p) => p.evaluate(([n, kept]) => new Promise((done) => {
     const out = [], canvas = document.querySelector('canvas');

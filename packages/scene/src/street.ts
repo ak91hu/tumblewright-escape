@@ -67,6 +67,19 @@ function headquarters(b: Builder) {
   // Entrance canopy: soffit panels torn off, one of them on the plaza.
   b.box('spandrel', [2, -4, GROUND - 0.2], [6.6, 16, 0.35], { bevel: 0.02 });
   for (const y of [-11.5, 3.5]) b.cyl('anthracite', [4.9, y, GROUND / 2 - 0.2], 0.15, GROUND - 0.4, { segs: 24, solid: true });
+  b.trim(() => {
+    // Joints between the panels of the soffit and along its edge, a gutter, and columns on plates with bolts.
+    for (let k = 1; k < 11; k++) b.box('hole', [2, -12 + k * 1.455, GROUND - 0.376], [6.5, 0.014, 0.004], { bevel: 0 });
+    for (const x of [0.4, 2.4, 4.2]) b.box('hole', [x, -4, GROUND - 0.376], [0.014, 15.9, 0.004], { bevel: 0 });
+    for (let k = 1; k < 8; k++) b.box('hole', [5.301, -12 + k * 2, GROUND - 0.2], [0.004, 0.014, 0.33], { bevel: 0 });
+    b.box('alu', [5.33, -4, GROUND - 0.03], [0.07, 16.04, 0.05], { bevel: 0.008 });
+    for (const y of [-11.5, 3.5]) {
+      b.box('anthracite', [4.9, y, 0.012], [0.46, 0.46, 0.024], { bevel: 0.004 });
+      b.lathe('anthracite', [4.9, y, 0.024], [[0.19, 0], [0.19, 0.012], [0.155, 0.05], [0.15, 0.06]], 24);
+      b.box('anthracite', [4.9, y, GROUND - 0.385], [0.42, 0.42, 0.024], { bevel: 0.004 });
+      for (const e of [-1, 1]) for (const g of [-1, 1]) { b.cyl('railSteel', [4.9 + e * 0.185, y + g * 0.185, 0.034], 0.018, 0.022, { segs: 6 }); b.cyl('railSteel', [4.9 + e * 0.185, y + g * 0.185, 0.05], 0.009, 0.03, { segs: 8 }); }
+    }
+  });
   for (const [y, a] of [[-7.5, 0.7], [-1, 0.45]]) b.box('spandrel', [3.6, y + 0.55 * Math.sin(a), GROUND - 0.38 - 0.55 * Math.cos(a)], [1.2, 0.02, 1.1], { bevel: 0.003, rot: [a, 0, 0] });
   b.box('spandrel', [6.4, 1.2, 0.05], [1.2, 2.2, 0.03], { bevel: 0.003, rot: [0.02, -0.04, 0.3] });
   for (let k = 0; k < 5; k++) {

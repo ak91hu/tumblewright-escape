@@ -1,17 +1,16 @@
 import * as THREE from 'three/webgpu';
-import { abs, Break, dot, exp, float, floor, Fn, fract, getScreenPosition, getViewPosition, If, interleavedGradientNoise, length, Loop, max, min, mix, mrt, normalize, normalView, output, pass, pow, reflect, renderOutput, rtt, screenCoordinate, screenSize, screenUV, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4, velocity } from 'three/tsl';
+import { abs, Break, dot, exp, float, floor, Fn, fract, getScreenPosition, getViewPosition, If, interleavedGradientNoise, length, Loop, max, min, mix, mrt, normalize, normalView, output, pass, pow, reflect, renderOutput, rtt, screenCoordinate, screenSize, screenUV, sin, smoothstep, step, texture, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { ao } from 'three/addons/tsl/display/GTAONode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
-import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { qa } from '../qa';
 import type { Quality } from '../settings';
 import { facet, gloss } from './materials';
 
 type N = any;
 
-export interface Preset { /** Samples per pixel of the scene pass: 1 or 4. */ samples: number; scale: number; minScale: number; shadow: number; ao: number; smaa: boolean; bloom: number; mirror: boolean; effects: 0 | 1 | 2; vignette: number; /** Filters edges over several frames. */ temporal?: number }
+export interface Preset { /** Samples per pixel of the scene pass: 1 or 4. */ samples: number; scale: number; minScale: number; shadow: number; ao: number; smaa: boolean; bloom: number; mirror: boolean; effects: 0 | 1 | 2; vignette: number }
 export const PRESETS: Record<Quality, Preset> = {
   lite: { samples: 4, scale: 0.78, minScale: 0.6, shadow: 2048, ao: 0, smaa: false, bloom: 0, mirror: false, effects: 0, vignette: 0 },
   standard: { samples: 1, scale: 1, minScale: 0.78, shadow: 4096, ao: 0.5, smaa: true, bloom: 0.1, mirror: true, effects: 1, vignette: 0 },
@@ -200,7 +199,7 @@ export class Post {
     if (p.ao) {
       // The length of a normal says how much of a mirror the pixel is. Rain, mist and glass only shorten what lies behind them: a drop leaves no hole in a puddle.
       const mirrors: N = step(0.05, gloss);
-      scenePass.setMRT(mrt({ output, normal: vec4(mix(normalView, facet, mirrors).mul(gloss.add(1)).mul(max(step(0.999, output.a), mirrors)), output.a), ...(p.temporal && { velocity: vec4(velocity as N, 0, step(0.999, output.a)) }) }).setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)));
+      scenePass.setMRT(mrt({ output, normal: vec4(mix(normalView, facet, mirrors).mul(gloss.add(1)).mul(max(step(0.999, output.a), mirrors)), output.a) }).setBlendMode('normal', new THREE.BlendMode(THREE.MaterialBlending)));
       color = scenePass.getTextureNode('output');
       const gtao: N = ao(scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera);
       gtao.resolutionScale = p.ao;
@@ -215,7 +214,6 @@ export class Post {
         lit = mirrored(color, depth, scenePass.getTextureNode('normal'), camera)(plain).add(this.#shafts.color);
       }
       color = vec4(p.bloom ? lit.add((bloom(min(color as N, 8) as N, p.bloom, 0.35, 1.6) as N).rgb) : lit, 1);
-      if (p.temporal) color = traa(color, scenePass.getTextureNode('depth'), scenePass.getTextureNode('velocity'), camera);
     } else color = scenePass.getTextureNode('output').sample(bend);
     const shown: N = (renderOutput(color) as N).rgb, luma: N = dot(shown, vec3(0.2126, 0.7152, 0.0722));
     let out: N = mix(vec3(luma), shown, this.grade.saturation).max(0);
@@ -224,7 +222,7 @@ export class Post {
     out = mix(this.eyes.colour(out), vec3(0.93, 0.95, 1), this.flash);
     this.#pipeline = new (THREE as N).RenderPipeline(renderer);
     this.#pipeline.outputColorTransform = false;
-    const picture: N = p.smaa && !p.temporal ? smaa(vec4(out, 1)) : vec4(out, 1);
+    const picture: N = p.smaa ? smaa(vec4(out, 1)) : vec4(out, 1);
     // Two hashes make triangular noise of one 8-bit step: dark skies and walls stay free of bands. High adds the grain of a sensor.
     const at: N = screenUV.add(fract(time.mul(0.37)).mul(p.effects === 2 ? 1 : 0)).mul(913), speck: N = hash(at).add(hash(at.add(17.7))).sub(1);
     this.#pipeline.outputNode = p.effects ? vec4(picture.rgb.add(speck.mul(p.effects === 2 ? 0.011 : 0.0055)), 1) : picture;
