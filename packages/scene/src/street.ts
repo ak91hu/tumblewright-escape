@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { rng, type Builder, type V3 } from './builder.ts';
-import type { MaterialName } from './palette.ts';
 import { AUTUMN, foliage, GREEN, SHRUB, tree } from './props.ts';
 import { extrude, rocks, sag, shards, strut, tube, weeds } from './ruin.ts';
+import { car, remains } from './vehicles.ts';
 
 /**
  * The world outside, months after the collapse (tools/blender/scenes/scene_street.py). The gutted headquarters stands
@@ -50,6 +50,7 @@ function headquarters(b: Builder) {
   // Panes: most are whole, about a sixth is blown out, a tenth is cracked, the burnt floors have none.
   for (let f = 0; f < FLOORS - 1; f++) for (let i = 0; i < Math.floor(LEN / 1.5); i++) {
     const y = Y0 + (i + 0.5) * 1.5, burnt = BURNT.some(([s, a, c]) => s === f && y > a && y < c), u = r(), z = GROUND + (f + 0.5) * FLOOR;
+    if (f < 2 && (burnt || u < 0.17) && y > -34 && y < 22) remains(b, 'facadeGlass', [-0.3, y, z], [1.43, FLOOR - 0.56], 900 + f * 100 + i);
     if (burnt || u < 0.17) continue;
     if (u < 0.26) crackedPane(b, [-0.3, y, z], 1.43, FLOOR - 0.56, u > 0.215);
     else b.wall('facadeGlass', [-0.3, y, z], [1.43, FLOOR - 0.56], Math.PI / 2);
@@ -133,6 +134,8 @@ function ground(b: Builder) {
   b.box('curb', [14.05, -30, 0.06], [0.25, 120, 0.15], { bevel: 0.01 });
   b.plane('sidewalk', [15.6, -30, 0.12], [3, 120]);
   b.box('curb', [17.15, -30, 0.06], [0.25, 120, 0.15], { bevel: 0.01 });
+  // The kerbs are laid from stones a metre long.
+  b.trim(() => { for (const x of [14.05, 17.15]) for (let y = -26; y < 17; y++) b.box('hole', [x, y, 0.0605], [0.2505, 0.007, 0.151], { bevel: 0 }); });
   for (const x of [20.6, 33.4]) {
     b.plane('asphalt', [x, -30, 0], [7, 140]);
     for (let y = -95; y < 30; y += 6) b.box('lanePaint', [x, y, 0.003], [0.12, 3, 0.006], { bevel: 0 });
@@ -278,9 +281,27 @@ function tram(b: Builder) {
       b.box('tramGrey', [0, yc, 3.48], [1.5, 3.2, 0.34], { bevel: 0.05 });
       for (const side of [-1, 1]) for (let w = 0; w < nw; w++) {
         const wy = yc - len / 2 + ((w + 0.5) * len) / nw;
-        if ((s === 1 && w === 1) || (s === 2 && w === 2)) b.box(side < 0 && s === 1 ? 'hole' : 'carGlass', [side * 1.186, wy, 1.42], [0.02, 1.3, 2.1], { bevel: 0.004 });
-        else b.box(r() < 0.3 ? 'hole' : 'carGlass', [side * 1.186, wy, 2.05], [0.02, len / nw - 0.26, 1.15], { bevel: 0.004 });
+        const door = (s === 1 && w === 1) || (s === 2 && w === 2), z = door ? 1.42 : 2.05, width = door ? 1.3 : len / nw - 0.26, h = door ? 2.1 : 1.15, open = door ? side < 0 && s === 1 : r() < 0.3;
+        b.box(open ? 'hole' : 'carGlass', [side * 1.186, wy, z], [0.02, width, h], { bevel: 0.004 });
+        if (open) remains(b, 'carGlass', [side * 1.199, wy, z], [width, h], 700 + s * 20 + w * 2 + side);
+        // Rubber around every pane; the doors have two leaves with a seal between them.
+        b.trim(() => {
+          for (const e of [-1, 1]) {
+            b.box('rubber', [side * 1.188, wy + e * (width / 2 + 0.014), z], [0.034, 0.036, h + 0.06], { bevel: 0.008 });
+            b.box('rubber', [side * 1.188, wy, z + e * (h / 2 + 0.014)], [0.034, width, 0.036], { bevel: 0.008 });
+          }
+          if (door) { b.box('rubber', [side * 1.194, wy, z], [0.03, 0.05, h], { bevel: 0.006 }); for (const e of [-1, 1]) b.box('tramPaint', [side * 1.192, wy + e * 0.33, 0.72], [0.026, 0.56, 0.66], { bevel: 0.006 }); }
+        });
       }
+      // Panels below the windows, a rail along the roof, and the covers of the bogies.
+      b.trim(() => {
+        for (const side of [-1, 1]) {
+          for (const z of [1.27, 0.72]) b.box('hole', [side * 1.1805, yc, z], [0.003, len - 0.34, 0.007], { bevel: 0 });
+          for (let k = 1; k < nw; k++) b.box('hole', [side * 1.1805, yc - len / 2 + (k * len) / nw, 1], [0.003, 0.006, 0.54], { bevel: 0 });
+          b.box('tramGrey', [side * 1.13, yc, 3.27], [0.05, len - 0.3, 0.035], { bevel: 0.01 });
+          for (const e of [-1, 1]) b.cyl('railSteel', [side * 1.06, yc + e * (len / 2 - 1.4), 0.33], 0.3, 0.12, { segs: 28, rot: [0, Math.PI / 2, 0] });
+        }
+      });
       if (s < 2) b.box('rubber', [0, yc + len / 2 + gap / 2, 1.85], [2.2, gap + 0.1, 2.7], { bevel: 0.02 });
     }
     const n = -L / 2, pz = 3.69, py = -L / 2 + len * 1.5 + gap;
@@ -294,30 +315,6 @@ function tram(b: Builder) {
       strut(b, 'railSteel', [x * 0.4, py + 0.55, pz + 0.32], [x, py - 0.2, pz + 0.52], 0.03, 0.03);
     }
     b.box('railSteel', [0, py - 0.2, pz + 0.54], [1.6, 0.06, 0.04], { bevel: 0.005 });
-  });
-}
-
-/** Car of no recognisable make: an extruded body with wheel arches, separate glasshouse and pillars. */
-function car(b: Builder, x: number, y: number, yaw: number, paint: MaterialName, burnt = false) {
-  // Clockwise from the rear; the wheel arches cut into the sill.
-  const arch = (c: number): [number, number][] => Array.from({ length: 10 }, (_, i) => [c + 0.39 * Math.cos((Math.PI * i) / 9), 0.3 + 0.39 * Math.sin((Math.PI * i) / 9)]);
-  const body: [number, number][] = [[-2.2, 0.3], [-2.27, 0.6], [-2.18, 0.92], [-1.12, 0.97], [1.12, 0.92], [2.12, 0.8], [2.26, 0.56], [2.2, 0.3], ...arch(1.36), ...arch(-1.36)];
-  b.in([x, y, burnt ? -0.13 : 0], yaw, () => {
-    extrude(b, paint, body, 1.8, 0.03);
-    if (!burnt) extrude(b, 'carGlass', [[-1.12, 0.95], [1.12, 0.9], [0.47, 1.4], [-0.62, 1.42]], 1.54, 0.03);
-    b.box(paint, [0, -0.08, 1.425], [1.52, 1.12, 0.05], { bevel: 0.02 });
-    for (const s of [-0.775, 0.775]) {
-      strut(b, paint, [s, 1.12, 0.91], [s, 0.47, 1.41], 0.04, 0.07);
-      strut(b, paint, [s, -1.12, 0.96], [s, -0.62, 1.43], 0.04, 0.12);
-      b.box(paint, [s, -0.08, 1.18], [0.04, 0.09, 0.48]);
-      b.box(paint, [s * 1.2, 0.95, 1], [0.18, 0.08, 0.1], { bevel: 0.015 });
-      for (const wy of [-1.36, 1.36]) {
-        if (!burnt) b.cyl('rubber', [s * 1.03, wy, 0.3], 0.3, 0.2, { segs: 28, rot: [0, Math.PI / 2, 0] });
-        b.cyl(burnt ? 'burnt' : 'railSteel', [s * 1.04, wy, 0.31], 0.19, 0.2, { segs: 20, rot: [0, Math.PI / 2, 0] });
-      }
-      b.box(burnt ? 'burnt' : 'lensDead', [s * 0.8, 2.2, 0.68], [0.34, 0.06, 0.12], { bevel: 0.01 });
-      b.box(burnt ? 'burnt' : 'lensRed', [s * 0.84, -2.24, 0.8], [0.3, 0.05, 0.12], { bevel: 0.01 });
-    }
   });
 }
 

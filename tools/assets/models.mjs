@@ -16,13 +16,13 @@ const OUT = new URL('../../assets-cache/', import.meta.url);
 /** Edge of a cell in metres. Only materials with many triangles are cut; the others stay one draw call. */
 const CELL = { office: 20, stairs: 1000, sorting: 1000, suite: 1000, street: 30 }, HEAVY = 4000;
 /** Leaf cards and weeds: vertices and indices of one plant, size of the remaining ones per level. */
-const PLANTS = { leaves: { vertices: 4, indices: 6, every: [1, 2, 4], grow: [1, 1.35, 1.8], far: [16, 42] }, weeds: { vertices: 6, indices: 12, every: [1, 2, 4], grow: [1, 1, 1.3], far: [9, 24] } };
+const PLANTS = { leaves: { vertices: 4, indices: 6, every: [1, 2, 4], grow: [1, 1.35, 1.8], far: [16, 42] }, weeds: { vertices: 6, indices: 12, every: [1, 2, 5], grow: [1, 1, 1.4], far: [9, 24] } };
 /** The trees behind the windows are finer near by; Lite still draws as many cards as ever. */
 const BEHIND_GLASS = { ...PLANTS, leaves: { ...PLANTS.leaves, every: [1, 4, 8], grow: [1, 1.75, 2.35] } };
 /** Metres between the edge of a cell and the camera at which the next level takes over. */
 const FAR = [6, 17];
 /** Positions in 16 bits, 12 of them for plants. Not used on faces that lie on each other: 16 bits over a cell are exact to a fraction of a millimetre, floats are exact. */
-const QUANTIZED = new Set(['leaves', 'weeds', 'bark', 'blades']);
+const QUANTIZED = new Set(['leaves', 'weeds', 'bark', 'blades', 'rubble', 'rust', 'gutted', 'railSteel', 'burnt', 'jersey', 'sandbag']);
 
 /** Where the eye can be, in Blender axes. What stays farther away than a level reaches is written without that level. */
 const REACH = { street: { min: [-6, -29], max: [13.6, 17] } };
