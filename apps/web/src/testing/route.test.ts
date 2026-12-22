@@ -29,8 +29,9 @@ test('one click leads from the stairwell to the sorting room and on to the direc
 });
 
 test('in the rooms below, one click leads from the landing to the console and back', () => {
-  const landing: Place = [FIRE_DOOR.x, FIRE_DOOR.y - 0.9], console: Place = [CONSOLE_BELOW.x, CONSOLE_BELOW.y - 0.8];
-  for (const { z } of [DISPATCH, STUDIO]) {
+  const landing: Place = [FIRE_DOOR.x, FIRE_DOOR.y - 0.9];
+  for (const [{ z }, { x, y }] of [[DISPATCH, CONSOLE_BELOW.dispatch], [STUDIO, CONSOLE_BELOW.studio]] as const) {
+    const console: Place = [x, y - 0.8];
     near(walk(b.solids, landing, console, z), console, 0.4);
     near(walk(b.solids, console, landing, z), landing, 0.4);
   }
