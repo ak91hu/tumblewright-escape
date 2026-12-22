@@ -215,7 +215,6 @@
 .screen.title nav button:hover:not(:disabled)::before, .screen.title nav button:focus-visible::before { opacity: 1; }
 .screen.title nav button:focus-visible { outline: none; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .28em; }
 .screen.title footer { display: flex; gap: 1.5em; align-items: baseline; font-size: .88em; color: var(--soft); max-width: 62em; }
-.screen.title footer .label { letter-spacing: 0; text-transform: none; }
 .screen.title aside { position: absolute; right: 4em; bottom: 3.2em; width: 21.3em; display: grid; gap: .8em; }
 .screen.title aside p { display: flex; align-items: center; gap: .65em; font-size: .92em; }
 .screen.title aside .label { color: var(--bone); font-weight: 600; }

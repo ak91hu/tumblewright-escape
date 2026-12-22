@@ -13,7 +13,7 @@ export interface CaseFile {
 }
 export interface EndScreen { kicker: string; title: string; subtitle: string; stats: [string, string, boolean?][]; parts: { label: string; time: string; share: number; tone: 'bone' | 'brass' | 'signal' | 'green' }[]; heading: string; lessons: string[]; bonus?: string; buttons: [string, string, string] }
 export interface TitleScreen {
-  kicker: string; title: string; tagline: string; items: { act: string; label: string; detail?: string; disabled?: boolean }[]; version: string; host: string;
+  kicker: string; title: string; tagline: string; items: { act: string; label: string; detail?: string; disabled?: boolean }[]; host: string;
   stream?: { label: string; loaded: string; share: number; text: string }; headphones: string; background?: string; note?: string;
 }
 
@@ -85,7 +85,7 @@ export class Screens {
     this.#open('title', t.title, `${t.background ? `<img class="backdrop" src="${esc(t.background)}" alt="">` : ''}<div class="shade"></div><main>
       <p class="kicker">${icon('key', '1.9em')}${esc(t.kicker)}</p><h1>${esc(t.title)}</h1><p class="tagline">${esc(t.tagline)}</p>
       <nav>${t.items.map((i, k) => `<button data-act="${i.act}" data-id="${i.act}"${k ? '' : ' class="first"'}${i.disabled ? ' disabled' : ''}>${esc(i.label)}${i.detail ? `<small>${esc(i.detail)}</small>` : ''}</button>`).join('')}</nav>
-      <footer><span class="label">${esc(t.version)}</span><span>${esc(t.host)}</span>${t.note ? `<span class="privacy">${esc(t.note)}</span>` : ''}</footer></main>
+      <footer><span>${esc(t.host)}</span>${t.note ? `<span class="privacy">${esc(t.note)}</span>` : ''}</footer></main>
       <aside>${t.stream ? `<p>${icon('download')}<span class="label">${esc(t.stream.label)}</span><b>${esc(t.stream.loaded)}</b></p><div class="bar"><i style="width:${Math.round(t.stream.share * 100)}%"></i></div><p>${esc(t.stream.text)}</p>` : ''}<p>${icon('headphones')}${esc(t.headphones)}</p></aside>`, 'nav button:not(:disabled)');
   }
 

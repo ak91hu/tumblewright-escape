@@ -83,7 +83,7 @@ export class Menus {
     const { ready, error } = game(), s = useSession.getState().state, { share, label, text } = useLoading.getState(), usable = s?.mode === 'game' && !s.solved.finished, begun = usable && (s.solved.prologue || s.solved.unlock);
     const where = !s ? '' : s.solved.dispatch && s.solved.key ? t('chapter.sixShort') : s.solved.key ? t('chapter.fiveShort') : s.solved.sorting ? t('chapter.fourShort') : s.solved.robot ? t('chapter.threeShort') : s.solved.door ? t('chapter.twoShort') : s.solved.prologue ? t('chapter.oneShort') : t('room.prologue');
     this.screens.title({
-      kicker: t('menu.kicker'), title: t('app.title'), tagline: t('menu.tagline'), version: `v${__VERSION__}`, host: location.host, headphones: t('menu.headphones'), note: error ? `${t('app.error')}: ${error}` : t('menu.privacy'),
+      kicker: t('menu.kicker'), title: t('app.title'), tagline: t('menu.tagline'), host: location.host, headphones: t('menu.headphones'), note: error ? `${t('app.error')}: ${error}` : t('menu.privacy'),
       items: [...(begun ? [{ act: 'continue', label: t('menu.continue'), detail: `${where} · ${time(elapsed(s, serverNow()), true)}`, disabled: !ready }] : []), { act: 'new', label: t('menu.new'), disabled: !ready }, { act: 'chapters', label: t('menu.chapters'), disabled: !ready }, { act: 'settings', label: t('menu.settings') }, { act: 'credits', label: t('menu.credits') }, { act: 'language', label: t('app.other') }],
       stream: { label: t(label), loaded: percent(share), share, text: t(text === 'load.doneText' && touch() ? 'phone.doneText' : text) },
     });
