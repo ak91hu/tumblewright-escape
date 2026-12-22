@@ -5,7 +5,7 @@
 | # | Kritérium | Állapot | Igazolás, megjegyzés |
 |---|---|---|---|
 | 1 | Az 1. szobában szabad séta, ütközés falakkal és bútorokkal, leülés a célszékre | igen | `pnpm e2e` |
-| 2 | A prológus 25 Mbps-on 5 mp-en belül játszható; első letöltés ≤ 50 MB (ADR-030, eredetileg 12), a teljes játék ≤ 70 MB, Lite-on ≤ 32 MB | részben | méret: 18,6, 39,5 és 31,3 MB (`pnpm size`, mind a 16 korlát teljesül). Az 5 mp a célhardveren nincs mérve; ezen a 2017-es laptopon Lite-on 7–13 mp |
+| 2 | A prológus 25 Mbps-on 5 mp-en belül játszható; első letöltés ≤ 50 MB (ADR-030, eredetileg 12), a teljes játék ≤ 70 MB, Lite-on ≤ 32 MB | részben | méret: 22,0, 49,1 és 28,1 MB (`pnpm size`, minden korlát teljesül). Az 5 mp a célhardveren nincs mérve; ezen a 2017-es laptopon Lite-on 7–13 mp |
 | 3 | Lebegés, úszás, ajtó nyomva tartással, áttörés, megmaradó tócsák | igen | `pnpm e2e`; tükröződés: képek |
 | 4 | Minden képernyő a HUD-rendszert követi, kontraszt ≥ 4,5:1, a „Reduce motion” minden animációt kikapcsol | részben | axe-core a DOM-képernyőkön hibátlan; a 3D fölötti szövegek kontrasztját axe nem tudja mérni, azokat képen néztük |
 | 5 | Nincs egymásba lógó tárgy; minden éles | részben | iroda és robotpálya: BVH-teszt; a lépcsőház és az utca csak képen nézve. Mélységélesség és elmosás nincs a láncban |
@@ -25,6 +25,8 @@
 | 20 | A szobák csak sorban nyílnak, egyik sem hagyható ki, önálló oldalon sem | igen | API-teszt minden végpontra, `pnpm test:pages`, `pnpm e2e` |
 | 23 | 3. szoba: a betanított válogató csak jó fényképekkel jut át a 32 csomagos vizsgán; a vizsga csomagjait a böngésző nem ismeri | igen | API-teszt, `pnpm test:pages` (axe 0 hiba), `pnpm e2e` |
 | 21 | 4. szoba: hat irat, öt eredmény az asszisztenstől, ellentmondások és sürgős teendők a játékos döntésével, 10 perc, összehasonlítás | igen | API-teszt 300 iratkupaccal, `pnpm test:pages` (axe 0 hiba), `pnpm e2e`; a valódi modell válaszait a `calibrate` méri |
+| 24 | 5. szoba: 12 feladat három csőpostába; a túl sok és a túl kevés bizalom is bukás, minden eredményhez indoklás | igen | API-teszt, `pnpm test:pages`, `pnpm e2e` (51037026583) |
+| 25 | 6. szoba: három plakát szavakkal; amit a kérés nem mond ki, azt a gép kitalálja, és sosem találja el véletlenül | részben | API-teszt, `pnpm test:pages`, `pnpm e2e` (51037026583); a valódi modellel a `calibrate` próbálja ki a telepítés előtt, ez még nem futott |
 | 22 | A megoldások nem olvashatók a repóból | részben | a HEAD-ben titkosítva (ADR-024); a git korábbi története még tartalmazza a régieket |
 | 19 | Vakteszt: 10 nézőből legalább 6 fotónak gondolja a képeket | nincs igazolva | emberek kellenek hozzá |
 
