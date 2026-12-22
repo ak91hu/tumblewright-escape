@@ -163,7 +163,7 @@ export class Builder {
     if (this.items) { if (this.#item) this.#item.parts.push(g); else this.items.push({ name: `${m} @ ${at.map((v) => v.toFixed(2))}`, parts: [g] }); }
   }
 
-  box(m: MaterialName, at: V3, size: V3, { bevel = 0.004, round = 0, steps = 2, rot = [0, 0, 0], solid = false }: Opts = {}) {
+  box(m: MaterialName, at: V3, size: V3, { bevel = 0.004, round = 0, steps = round > 0.009 ? 2 : 1, rot = [0, 0, 0], solid = false }: Opts = {}) {
     const g = round && !this.detail ? roundBox(size, round, steps) : bevelBox(size, this.detail ? 0 : bevel);
     if (m === 'cardboard' || m === 'boxWhite') dent(g, at, size);
     // Shift the texture per object, so that equal boxes do not look cloned.

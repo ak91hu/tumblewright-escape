@@ -144,7 +144,7 @@ export const PALETTE = {
   tarp: { c: [0.14, 0.15, 0.09], c2: [0.09, 0.095, 0.06], rough: 0.95, outdoor: true, tex: { kind: 'weave', m: 0.2, n: 24, bump: 0.5 } },
   tramPaint: { c: [0.55, 0.42, 0.07], c2: [0.36, 0.28, 0.07], rough: 0.55, coat: 0.3, outdoor: true, tex: n(3, 20, 0.05) },
   tramGrey: { c: [0.16, 0.165, 0.17], c2: [0.1, 0.1, 0.105], rough: 0.55, outdoor: true, tex: n(1.4, 30, 0.05) },
-  burnt: { c: [0.025, 0.023, 0.021], c2: [0.17, 0.08, 0.035], rough: 0.9, outdoor: true, tex: n(0.9, 120, 0.5) },
+  burnt: { c: [0.05, 0.045, 0.042], c2: [0.24, 0.13, 0.075], rough: 0.9, outdoor: true, tex: n(0.9, 120, 0.5) },
   hole: { c: [0.004, 0.004, 0.004], rough: 1, outdoor: true },
   lensRed: { c: [0.35, 0.02, 0.02], rough: 0.1, outdoor: true },
   farWindow: { c: [0.02, 0.025, 0.03], rough: 0.08, metal: 0.3, outdoor: true },
