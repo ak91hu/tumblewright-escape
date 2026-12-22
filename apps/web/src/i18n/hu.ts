@@ -57,7 +57,7 @@ Egyetlen JavaScript-kódblokkal válaszolj, semmi mással. A kód szkriptként, 
 
 export const hu: Record<Key, string> = {
   ...CLUES,
-  'app.title': 'Tumblewright', 'app.loading': 'Berendezzük az irodát…', 'app.error': 'Nem indul el', 'app.retry': 'Újra', 'app.close': 'Bezárás', 'app.mute': 'Némítás', 'app.other': 'English',
+  'app.title': 'Tumblewright', 'app.loading': 'Berendezzük az irodát…', 'app.error': 'Nem indul el', 'app.retry': 'Újra', 'app.close': 'Bezárás', 'app.mute': 'Némítás', 'app.whole': 'A teljes játék', 'app.other': 'English',
   'chip.unlock': 'Feloldás', 'chip.pin': 'PIN-kód', 'chip.badge': 'Vendégkártya', 'chip.active': 'Folyamatban', 'chip.locked': 'Zárva',
   'mode.standalone': 'Önálló mód', 'mode.game': 'Játék mód', 'mode.paired': 'Összekapcsolva a játékkal',
   'pair.enter': 'Párosítókód', 'pair.join': 'Csatlakozás',

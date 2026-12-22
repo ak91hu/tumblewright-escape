@@ -3,7 +3,7 @@ import { CLUES } from '@tumblewright/vault/clues';
 export const en = {
   ...CLUES,
   // Shared
-  'app.title': 'Tumblewright', 'app.loading': 'Preparing the office…', 'app.error': 'Cannot start', 'app.retry': 'Try again', 'app.close': 'Close', 'app.mute': 'Sound off',
+  'app.title': 'Tumblewright', 'app.loading': 'Preparing the office…', 'app.error': 'Cannot start', 'app.retry': 'Try again', 'app.close': 'Close', 'app.mute': 'Sound off', 'app.whole': 'The whole game',
   'chip.unlock': 'Unlock', 'chip.pin': 'PIN code', 'chip.badge': 'Guest pass', 'chip.active': 'In progress', 'chip.locked': 'Locked',
   'mode.standalone': 'Standalone mode', 'mode.game': 'Game mode', 'mode.paired': 'Paired with the game',
   'pair.enter': 'Pairing code', 'pair.join': 'Join',

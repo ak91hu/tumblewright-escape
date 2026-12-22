@@ -52,7 +52,7 @@ export function Hints({ task }: { task: Task }) {
   );
 }
 
-/** Changes to the other language, and turns the sound off and on. In the game the menu does it. */
+/** Turns the sound off and on, changes to the other language and leads to the game. In the game the menu does it. */
 export function Language() {
   const { volume, set } = useSettings();
   if (embedded) return null;
@@ -60,6 +60,7 @@ export function Language() {
     <>
       <button type="button" className="ghost mute" aria-pressed={!volume} aria-label={t('app.mute')} title={t('app.mute')} onClick={() => set({ volume: volume ? 0 : 0.7 })}><Icon name={volume ? 'sound' : 'mute'} /></button>
       <button type="button" className="ghost language" lang={LANG === 'en' ? 'hu' : 'en'} onClick={() => setLanguage(LANG === 'en' ? 'hu' : 'en')}>{t('app.other')}</button>
+      <a className="ghost home" href="/" aria-label={t('app.whole')} title={t('app.whole')}><Icon name="home" /></a>
     </>
   );
 }

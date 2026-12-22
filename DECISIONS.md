@@ -205,6 +205,17 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Nem tiltjuk a nagyítást** az oldalakon, mert az akadálymentességi hiba volna.
 - **Nem mértük** valódi telefonon, sem a sebességet, sem a melegedést, sem a Safarit.
 
+## ADR-034 – Hangok minden helyszínen, zene, hangerő
+**Cél:** egyik helyszín se legyen néma, és minden, ami történik, jól hallható legyen.
+
+- **Hangosság LUFS-ban, nem csúcsszint szerint.** A csúcsra igazított hangok közül a rövid kattanás és a hosszú zúgás hallásra 20 dB-lel is eltérhetett. A szintetizáló minden hangot kétszer mér meg: fülhallgatóra és telefon hangszórójára, amely 300 Hz alatt alig szól.
+- **Helyszínenként egy adatsor** (`apps/web/src/game/ambience.ts`): folyamatos alaphangok és időnként megszólaló események hellyel, sűrűséggel és erősséggel. Teszt ellenőrzi, hogy az események kiemelkednek az alaphangból.
+- **Két hangrendszer.** A térbeli hangok megállnak, ha a játék szünetel; a menük, az oldalak és a zene (`near.ts`) nem. A játékba ágyazott oldal a játékét használja, így nem szól két zene egyszerre.
+- **A zene halk és ritka:** öt rövid darab, mindegyik néhány kör után elhallgat, beszéd közben visszahúzódik. Darabonként külön fájl, és csak akkor töltődik le, amikor sorra kerül; aki kikapcsolja, le sem tölti.
+- **Külön szabályozható** az összes hang, a hatások, a környezet és a zene.
+- **Az ablakon túli táj saját fényértéket kapott** (`OFFICE_VIEW`): a szobák megvilágításához való égbolt a képen fehérre égett. A sütött fény nem változott.
+- **Nem ellenőrizte emberi fül.** A mérés a hangosságot igazolja, azt nem, hogy szép is.
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|

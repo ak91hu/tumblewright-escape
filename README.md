@@ -83,7 +83,7 @@ You come to in a stairwell that is filling with water. Between you and the stree
 | **Runs in** | Chrome and Chromium, with WebGPU or WebGL2. Other browsers are [untested](#known-gaps) |
 | **Input** | Mouse and keyboard, or two thumbs on a touchscreen |
 | **Languages** | English (default) and Hungarian |
-| **Download** | About 28 MB on Lite, 51 MB on Standard and High. The prologue starts before all of it has arrived |
+| **Download** | About 31 MB on Lite, 54 MB on Standard and High, music included. The prologue starts before all of it has arrived |
 | **Price** | Free, without advertising, tracking or an account |
 | **Built with** | TypeScript, three.js, React Three Fiber, Rapier, Hono, QuickJS, Blender Cycles |
 
@@ -255,7 +255,7 @@ The attacks of room 1 are aimed at a fictional company. Its secrets exist for on
 | Walking | Mouse | Look around |
 | | `W` `A` `S` `D` or arrow keys | Move |
 | | `Shift` | Run; you need a moment to pick up speed, and your breath afterwards |
-| | `F` | Walk to the current goal by itself; any movement key takes over |
+| | `F` | Walk to the current goal by itself, down the stairs too; any movement key takes over |
 | | `E` | Interact, sit down, stand up |
 | | `Q` or right mouse button | Inspect closely |
 | | `V` | Replay the voicemail, once you have heard it |
@@ -294,6 +294,9 @@ The computers of the building open as pages that fill the screen, laid out for a
 | | Click to move | on, off | off |
 | | Monitor text size | 90 to 130 % | 100 % |
 | **Audio** | Volume | 0 to 100 % | 70 % |
+| | Effects | 0 to 100 % | 100 % |
+| | Surroundings: wind, water, clocks | 0 to 100 % | 100 % |
+| | Music | 0 to 100 % | 60 % |
 | | Spoken lines | on, off | on |
 | | Whistling, while you walk around | on, off | on |
 | **Display** | Field of view | 60 to 100° | 70° |
@@ -307,7 +310,7 @@ The computers of the building open as pages that fill the screen, laid out for a
 | | Colour filter | none, deutan, protan, tritan | none |
 | **Performance** | Graphics preset | Lite, Standard, High | by graphics chip |
 
-They stay in your browser. A new preset or language takes effect when you close the settings; the game then continues at the last checkpoint.
+They stay in your browser. The page of every room has a button for the sound in its header, and a house beside it leads back to the game. A new preset or language takes effect when you close the settings; the game then continues at the last checkpoint.
 
 ## Accessibility
 
@@ -340,15 +343,16 @@ The first start picks a preset from the name of the graphics chip. After that th
 | Part | Size | Budget |
 |---|---|---|
 | Application core | 1.1 MB | 1.2 MB |
-| Prologue | 2.4 MB | 10 MB |
-| Room 1, with the physics engine | 22.8 MB | 46 MB |
+| Prologue | 2.6 MB | 10 MB |
+| Room 1, with the physics engine | 24.1 MB | 46 MB |
 | Room 3 | 2.4 MB | 4 MB |
 | Room 4 | 3.3 MB | 4 MB |
 | Room 5 | 3.4 MB | 3.5 MB |
 | Room 6 | 3.3 MB | 3.5 MB |
 | Epilogue | 11.9 MB | 12 MB |
-| **Everything, Standard and High** | **50.6 MB** | 70 MB |
-| **Everything, Lite** | **28.2 MB** | 32 MB |
+| Music, one piece after the other | 1.6 MB | 1.6 MB |
+| **Everything, Standard and High** | **53.7 MB** | 70 MB |
+| **Everything, Lite** | **31.3 MB** | 32 MB |
 
 Room 2 stands in the office and needs next to nothing of its own.
 
@@ -638,6 +642,11 @@ The server hands out four new courses for every submission. The browser runs the
 
 Every sound is computed from physical models: vibrating modes for steel, glass and boards, bubbles for water, sticking friction for creaks, filtered noise for wind and rain. Nothing was recorded or downloaded. Sounds come from where they happen, each room has its own echo, and under water the world goes dull. Now and then your character whistles one of three tunes, unless you forbid it.
 
+- **No place is silent.** Each of them has beds that go on all the time and things that happen now and then: wind and birds behind the office windows, the hum of the sorting hall, a radiator and capsules in the tubes of the night desk, drips and pipes in the stairwell, rain, fire and distant sirens on the street.
+- **Controls answer.** Buttons, switches, sliders and doors, a message sent and one received, a right and a wrong answer each have a sound of their own, in the menus and on the page of every room.
+- **Music stays in the background.** Five quiet pieces follow the story. Each is played for a while and then leaves the room to itself, and it steps back when somebody speaks or the game rests.
+- **Levelled by loudness, not by peak.** The workflow measures every sound in LUFS, once for headphones and once for the small speaker of a phone, and a test checks that what happens in a place stands out of its air.
+
 ### Loading
 
 The title screen is drawn at once, and the 3D engine follows while you read the menu. Stairwell and water come first, then the office, then the other rooms in their order. A room you are about to enter is compiled in advance, so its door does not open on a frozen picture. Files carry a checksum in their name; a service worker keeps them, so a second visit needs the network for little more than the page itself. If a download breaks off, the game returns to the title screen and continues from the last checkpoint.
@@ -749,7 +758,7 @@ More than 200 unit and API tests run in about two minutes. Eleven browser runs t
 
 | Run | What it does |
 |---|---|
-| `pages` | Opens and reloads every address; tests locked rooms, shared progress, pairing, messages from foreign origins and accessibility |
+| `pages` | Opens and reloads every address; tests locked rooms, shared progress, pairing, the sound of the pages and its settings, messages from foreign origins and accessibility |
 | `game`, `descent` | Play from the title screen through all six rooms to the last screen, in two halves |
 | `elsewhere` | Solves rooms on a second device while the game is open. Every door has to follow, a broken download has to lead back to the title, and the epilogue has to stay outside |
 | `hungarian` | Solves the pages of all rooms with Hungarian messages, and reports a text that has stayed English, is cut off or runs out of its button |
@@ -758,7 +767,7 @@ More than 200 unit and API tests run in about two minutes. Eleven browser runs t
 | `load` | Sends 20 players through the server side at once |
 
 - **Unit and API tests** play a full game against the API and cover the order of the rooms, forged tokens, impossible robot paths, rate limits, simultaneous changes, the sandbox, the training of the sorter, and 300 different piles of papers. They also check that hundreds of random robot courses can be solved, that every model is sound and no two objects in the offices cut into each other, that the goals and the ways through the rooms never break off, and that the pages and the production build do not contain what only the server may know.
-- **Tests of the game itself** run without a browser: the menus in every state of the story, walking and climbing, swimming through the prologue, subtitles, saved progress and the way to the next goal. They also compare the two languages text by text, down to the letters that the typefaces have to hold.
+- **Tests of the game itself** run without a browser: the menus in every state of the story, walking and climbing, swimming through the prologue, subtitles, saved progress and the way to the next goal, on the stairs too. The sound has tests of its own: no place is silent, every sound exists and is used, and nothing that matters drowns in its surroundings. They also compare the two languages text by text, down to the letters that the typefaces have to hold.
 
 | Workflow | Runs | Does |
 |---|---|---|
@@ -824,6 +833,7 @@ The first run creates the project, the database and a random `HMAC_SECRET`. The 
 
 ## Known gaps
 
+- The balance of the sounds and the music has been measured, but nobody has judged it by ear yet.
 - Standard and High have not been measured on the hardware they are meant for, and neither has the goal of a playable start within 5 seconds. The weak laptop above needs 7 to 13 seconds on Lite.
 - The picture goes dark for 1 to 2 seconds at the door to the lobby on that laptop, and longer for players who get there very quickly.
 - Overlapping objects are checked automatically in the offices and on the robot course, but only by eye in the stairwell and on the street.

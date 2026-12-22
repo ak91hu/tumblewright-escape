@@ -36,6 +36,7 @@ const PATHS = {
   warn: '<path d="M12 4.500L21 19.500H3z"/><path d="M12 10v4.500M12 17v.2"/>',
   wifi: '<path d="M3.500 10a12.500 12.500 0 0 1 17 0M6.500 13.500a8 8 0 0 1 11 0M9.500 16.800a3.700 3.700 0 0 1 5 0"/>',
   power: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12"/>',
+  home: '<path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M6 9.8V20h12V9.8"/><path d="M10 20v-6h4v6"/>',
   back: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   pause: '<path d="M9 5.500v13M15 5.500v13"/>',
   turn: '<rect x="8.500" y="3.500" width="7" height="12" rx="1.500"/><path d="M4 14.500c0 3.500 3 6 7 6h2M11 18l2.500 2.500L11 23"/>',
