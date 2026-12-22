@@ -346,3 +346,9 @@
 
 :root[data-motion='reduced'] .tw *, :root[data-motion='reduced'] .tw { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root:not([data-motion='full']) .tw * { animation: none !important; transition: none !important; } }
+/* A narrow window: the three presets only stand beside the page that is about them. */
+@media (max-width: 1000px) {
+  .screen.settings { grid-template-columns: 16em 1fr; padding: 2.5em 2em 2em; }
+  .screen.settings:has([data-id='page-performance'][aria-current='true']) { grid-template-columns: 16em 1fr 22em; }
+  .screen.settings:not(:has([data-id='page-performance'][aria-current='true'])) aside { display: none; }
+}
