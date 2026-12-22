@@ -118,8 +118,11 @@ export class Builder {
   uniform(a: number, b: number) { return a + (b - a) * this.random(); }
   pick<T>(list: readonly T[]): T { return list[Math.floor(this.random() * list.length)]; }
 
+  /** For slow machines: the finest level with half of the segments and without the finest rounding. */
+  lean = false;
+
   /** Segments of a round thing at the current level of detail. */
-  segs(n: number, least = 6) { return Math.max(Math.min(n, least), Math.ceil(n / 2 ** this.detail)); }
+  segs(n: number, least = 6) { return Math.max(Math.min(n, least), Math.ceil(n / 2 ** (this.lean ? 1 : this.detail))); }
 
   /** Runs `work` in a frame moved to `at` and turned by `yaw` around the vertical axis. */
   in(at: V3, yaw: number, work: () => void, scale = 1) {
@@ -164,7 +167,7 @@ export class Builder {
   }
 
   box(m: MaterialName, at: V3, size: V3, { bevel = 0.004, round = 0, steps = round > 0.009 ? 2 : 1, rot = [0, 0, 0], solid = false }: Opts = {}) {
-    const g = round && !this.detail ? roundBox(size, round, steps) : bevelBox(size, this.detail ? 0 : bevel);
+    const g = round && !this.detail && !(this.lean && round < 0.01) ? roundBox(size, round, this.lean ? Math.min(2, steps) : steps) : bevelBox(size, this.detail || (this.lean && round) ? 0 : bevel);
     if (m === 'cardboard' || m === 'boxWhite') dent(g, at, size);
     // Shift the texture per object, so that equal boxes do not look cloned.
     const uv = g.attributes.uv, du = at[0] + at[1] * 0.37, dv = at[2] + at[1];
@@ -209,6 +212,7 @@ export class Builder {
 
   /** Solid of revolution around the vertical axis from [radius, height] points. */
   lathe(m: MaterialName, at: V3, profile: [number, number][], segs = 40, rot: V3 = [0, 0, 0]) {
+    if (this.lean) { let last = profile[0]; profile = profile.filter((p, i) => !i || i === profile.length - 1 || (Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.0075 && Boolean(last = p))); }
     this.add(m, new THREE.LatheGeometry(profile.map(([r, z]) => new THREE.Vector2(r, z)), this.segs(segs, 8)).rotateX(Math.PI / 2), at, rot);
   }
 

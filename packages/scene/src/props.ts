@@ -151,8 +151,10 @@ export function mouse(b: Builder, x: number, y: number, z: number, yaw = 0) {
       if (i && j) { const q = j * (n + 1) + i; idx.push(q - n - 2, q - n - 1, q, q - n - 2, q, q - 1); }
     }
     b.mesh('plastic', pos, uv, idx);
-    b.box('hole', [0, 0.037, 0.0278], [0.0011, 0.024, 0.002], { bevel: 0, rot: [-0.36, 0, 0] });
-    b.cyl('rubber', [0, 0.03, 0.0275], 0.0085, 0.0062, { segs: 16, rot: [0, Math.PI / 2, 0] });
+    b.trim(() => {
+      b.box('hole', [0, 0.037, 0.0278], [0.0011, 0.024, 0.002], { bevel: 0, rot: [-0.36, 0, 0] });
+      b.cyl('rubber', [0, 0.03, 0.0275], 0.0085, 0.0062, { segs: 16, rot: [0, Math.PI / 2, 0] });
+    });
   });
 }
 
@@ -160,7 +162,7 @@ export function laptop(b: Builder, x: number, y: number, yaw: number) {
   b.item('laptop', () => b.in([x, y, 0.749], yaw, () => {
     // Closed: a base on rubber feet, the gap, and the lid.
     b.box('alu', [0, 0, 0.0062], [0.32, 0.22, 0.0085], { round: 0.0035 });
-    b.box('hole', [0, 0, 0.0109], [0.314, 0.214, 0.0012], { bevel: 0 });
+    b.trim(() => b.box('hole', [0, 0, 0.0109], [0.314, 0.214, 0.0012], { bevel: 0 }));
     b.box('alu', [0, 0, 0.0141], [0.32, 0.22, 0.0056], { round: 0.0026 });
     b.box('anthracite', [0, 0.1085, 0.0105], [0.24, 0.006, 0.0075], { bevel: 0.002 });
     b.trim(() => {

@@ -86,11 +86,11 @@ function chunks(name, lists, size, kinds) {
     lists.forEach((list, level) => { if (!level || !g.userData.trim) cells.get(key)[level].push(list[i]); });
   });
   return [...cells.values()].map((parts) => {
-    const levels = parts.map((list, level) => mergeGeometries(list.length ? list : [parts[level - 1][0] ?? parts[0][0]])), n = levels.map(trianglesOf);
+    const trim = !parts[1].length, levels = parts.map((list, level) => mergeGeometries(list.length ? list : [parts[level - 1][0] ?? parts[0][0]])), n = levels.map(trianglesOf);
     // A level that saves little, or a chunk that surrounds the player, is not worth a second copy.
     const radius = (levels[0].computeBoundingSphere(), levels[0].boundingSphere.radius);
-    if (radius > size * 1.2 || n[1] > n[0] * 0.75) return { levels: [levels[0]], far: [] };
-    return n[2] > n[1] * 0.75 ? { levels: levels.slice(0, 2), far: FAR.slice(0, 1) } : { levels, far: FAR };
+    if (radius > size * 1.2 || n[1] > n[0] * 0.75) return { levels: [levels[0]], far: [], trim };
+    return n[2] > n[1] * 0.75 ? { levels: levels.slice(0, 2), far: FAR.slice(0, 1), trim } : { levels, far: FAR, trim };
   });
 }
 
@@ -140,13 +140,13 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
     return { doc, scene, accessor: (array, type, normalized = false) => doc.createAccessor().setArray(array).setType(type).setNormalized(normalized).setBuffer(buffer) };
   };
   const base = open(), fine = open(), { doc, scene } = base, [b] = levels, count = [0, 0, 0];
-  const cut = (name, lists) => (view ? seen(name, lists, new THREE.Vector3(...b.anchors[view.eye]), view) : chunks(name, lists, CELL[stage], stage === 'office' ? BEHIND_GLASS : PLANTS).map((c) => reachable(c, REACH[stage])));
+  const cut = (name, lists) => (view ? seen(name, lists, new THREE.Vector3(...b.anchors[view.eye]), view) : chunks(name, lists, CELL[stage], stage === 'office' ? BEHIND_GLASS : PLANTS).map((c) => ({ ...reachable(c, REACH[stage]), trim: c.trim })));
   let meshes = 0;
   for (const name of b.parts.keys()) { const tiny = small(b.parts.get(name)); for (const [cell, chunk] of cut(name, levels.map((l) => l.parts.get(name))).entries()) {
     const centre = centreOf(chunk.levels[0]), node = doc.createNode(`${name}.${cell}`).setTranslation(centre.toArray());
     chunk.levels[0].computeBoundingSphere();
     const { radius } = chunk.levels[0].boundingSphere;
-    node.setExtras({ material: name, small: tiny, ...(!view && !chunk.from && chunk.levels.length > 1 && { fine: true }), far: chunk.far.map((d) => +(d + radius).toFixed(2)), ...(chunk.from && { from: chunk.from }) });
+    node.setExtras({ material: name, small: tiny, ...(!view && !chunk.from && chunk.levels.length > 1 && { fine: true }), far: chunk.far.map((d) => +(d + radius).toFixed(2)), ...(chunk.from && { from: chunk.from }), ...(chunk.trim && { trim: true }) });
     chunk.levels.forEach((g, level) => {
       const apart = !level && node.getExtras().fine, { doc, accessor } = apart ? fine : base;
       g.translate(-centre.x, -centre.y, -centre.z);

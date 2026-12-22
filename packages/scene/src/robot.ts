@@ -7,7 +7,7 @@ import { tube } from './ruin.ts';
 const waist = (z: number) => 0.148 + ((0.12 - 0.148) * (z - 0.23)) / 0.29;
 /** A piece of skin on the torso, `lift` metres above it; angle 0 looks to +y. */
 function skin(b: Builder, m: MaterialName, [z0, z1]: [number, number], [a0, a1]: [number, number], lift: number) {
-  const n = 12, pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], slope = 0.0965;
+  const n = b.segs(12), pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], slope = 0.0965;
   // The last ring folds back onto the torso, so that the piece shows its thickness.
   const rows: [number, number][] = [[z0, 0], [z0 + 0.0008, lift], [z1 - 0.0008, lift], [z1, 0]], turns = [a0, ...Array.from({ length: n + 1 }, (_, i) => a0 + 0.004 + ((a1 - a0 - 0.008) * i) / n), a1];
   rows.forEach(([z, up], j) => turns.forEach((a, i) => {
@@ -46,7 +46,7 @@ export function robotBody(b: Builder) {
   for (const s of [-1, 1]) {
     const a = s * 0.27, r = waist(0.274) + 0.0015, at: V3 = [Math.sin(a) * r, Math.cos(a) * r, 0.274];
     b.lathe('alu', at, [[0.0135, 0], [0.0145, 0.004], [0.0125, 0.0055], [0.0115, 0.0045], [0.0105, -0.004]], 28, [-Math.PI / 2 + 0.0965, 0, -a]);
-    b.lathe('screenOff', at, [[0.0112, -0.0035], [0.008, 0.0005], [0.004, 0.002], [0, 0.0024]], 24, [-Math.PI / 2 + 0.0965, 0, -a]);
+    b.lathe(b.lean ? 'robotDark' : 'screenOff', at, [[0.0112, -0.0035], [0.008, 0.0005], [0.004, 0.002], [0, 0.0024]], 24, [-Math.PI / 2 + 0.0965, 0, -a]);
   }
   b.trim(() => skin(b, 'led', [0.272, 0.276], [-0.016, 0.016], 0.003));
   // Service door on the back: a joint around it, slots for the air, four screws.

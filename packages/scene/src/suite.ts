@@ -244,7 +244,7 @@ function directorsDesk(b: Builder) {
   for (const [i, [bx, by, bz]] of balls.entries()) crumpled(b, [bx, Y0 + by, bz], 0.036 + (i % 3) * 0.004, i + 5);
 }
 /** Thin cord through every one of the points. */
-const cord = (b: Builder, pts: V3[]) => tube(b, 'cable', pts, 0.0019, b.detail ? 3 : 5);
+const cord = (b: Builder, pts: V3[]) => b.trim(() => tube(b, 'cable', pts, 0.0019, b.detail ? 3 : 5));
 /** A separate object: the camera replaces it when the player sits down. */
 export const buildDirectorChair = (b: Builder) => b.in([0, 0, 0.0125], 0, () => chair(b, DIRECTOR.x - 0.16, DIRECTOR.y - 1.02, 0.3, { solid: false, scale: 1.04 }));
 

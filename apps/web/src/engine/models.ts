@@ -58,7 +58,9 @@ export async function loadModel(stage: StageName, place: Place, skip: number, fi
   scene.updateMatrixWorld(true);
   const nearest = new Map(fine?.scene.children.map((o) => [o.userData.at as number, o as THREE.Mesh]));
   for (const [i, node] of scene.children.entries()) {
-    const { material: name, far, small, from = 0, fine: apart } = node.userData as { material: MaterialName; far: number[]; small: boolean; from?: number; fine?: boolean }, m = material(name, place, 'uv1' in ((node.children[0] as THREE.Mesh).geometry?.attributes ?? {}));
+    const { material: name, far, small, from = 0, fine: apart, trim } = node.userData as { material: MaterialName; far: number[]; small: boolean; from?: number; fine?: boolean; trim?: boolean };
+    if (skip && trim) continue;
+    const m = material(name, place, 'uv1' in ((node.children[0] as THREE.Mesh).geometry?.attributes ?? {}));
     const levels = [...node.children].sort((a, b) => a.userData.level - b.userData.level) as THREE.Mesh[], first = nearest.get(i), missing = apart && !first ? 1 : 0;
     if (first) levels.unshift(first);
     for (const mesh of detail.add(levels, far.slice(missing), node.position.clone(), from + missing)) {

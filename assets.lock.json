@@ -289,13 +289,6 @@
       "tag": "assets-20261222-31"
     },
     {
-      "name": "desk.glb",
-      "chapter": "room1",
-      "size": 1070028,
-      "sha256": "1a9ddf1f729c1847f6b2edc99eadfff399e72a49cb73badc7580119f03816419",
-      "tag": "assets-20261222-31"
-    },
-    {
       "name": "desk.keys.color.ktx2",
       "chapter": "room1",
       "size": 13502,
@@ -527,24 +520,10 @@
       "tag": "assets-20261222-31"
     },
     {
-      "name": "office.fine.glb",
-      "chapter": "room1",
-      "size": 6006772,
-      "sha256": "2fafbf200dc636cec48c6b547270bf276a4163b51d18ee9e60cb194d9c6f4edb",
-      "tag": "assets-20261222-31"
-    },
-    {
       "name": "office.fine.light.ktx2",
       "chapter": "room1",
       "size": 3214986,
       "sha256": "47f7976c9d8d4729ef4a1f965161adb275fad16e9dfebebcf33128d248e92935",
-      "tag": "assets-20261222-31"
-    },
-    {
-      "name": "office.glb",
-      "chapter": "room1",
-      "size": 2858224,
-      "sha256": "8e16492b6a8dfa39e26a2a04d15cf41362d9e1b06664475a7497cea1ab7f9029",
       "tag": "assets-20261222-31"
     },
     {
@@ -653,13 +632,6 @@
       "tag": "assets-20261222-31"
     },
     {
-      "name": "robot.glb",
-      "chapter": "room2",
-      "size": 1310428,
-      "sha256": "077aca89d8f1a55203f2b86e13d56a10ecd74d0d36894b03c352357003ae3e79",
-      "tag": "assets-20261222-31"
-    },
-    {
       "name": "rooms.webm",
       "chapter": "room1",
       "size": 2045336,
@@ -709,24 +681,10 @@
       "tag": "assets-20261222-31"
     },
     {
-      "name": "sorting.fine.glb",
-      "chapter": "room3",
-      "size": 598136,
-      "sha256": "908a054e6d8219b5d9cd0341f9e7868cf714471abfa7da204b0aaa4fe3d44a90",
-      "tag": "assets-20261222-31"
-    },
-    {
       "name": "sorting.fine.light.ktx2",
       "chapter": "room3",
       "size": 734558,
       "sha256": "40de6807ea429ac14d305b67e433cf2dd828b6f1508c693911b1187970b8ec9b",
-      "tag": "assets-20261222-31"
-    },
-    {
-      "name": "sorting.glb",
-      "chapter": "room3",
-      "size": 449392,
-      "sha256": "ebc849842c9fbcfc35170f38474ce10952fb205ec8fc8b41bd1b9039be5880f7",
       "tag": "assets-20261222-31"
     },
     {
@@ -758,20 +716,6 @@
       "tag": "audio-20261221-6"
     },
     {
-      "name": "stairs.fine.glb",
-      "chapter": "prologue",
-      "size": 263520,
-      "sha256": "340b4ce1c99a568a8c62a112ee6e56327ab8454d8ca77f03468970b6cd26ac22",
-      "tag": "assets-20261222-31"
-    },
-    {
-      "name": "stairs.glb",
-      "chapter": "prologue",
-      "size": 141440,
-      "sha256": "8bdef3d080e3d2361615d6a4475bf47d89839ed74103cf62ec022a2a17dbb85a",
-      "tag": "assets-20261222-31"
-    },
-    {
       "name": "stairs.light.ktx2",
       "chapter": "prologue",
       "size": 231154,
@@ -790,20 +734,6 @@
       "chapter": "prologue",
       "size": 102481,
       "sha256": "8e4b7fc597e207e32dee60eceb0915e7ec0a3d03aae82d85184474da306e5806",
-      "tag": "assets-20261222-31"
-    },
-    {
-      "name": "street.fine.glb",
-      "chapter": "exit",
-      "size": 3381952,
-      "sha256": "16edf1725fe861f5d4d1eaa4eb8f7c3df2c2d86c07dabc4e14f61732c503812e",
-      "tag": "assets-20261222-31"
-    },
-    {
-      "name": "street.glb",
-      "chapter": "exit",
-      "size": 5225860,
-      "sha256": "23e8d9bf17c5252d39fda1028cf35e97b04c3a7a9921e25e2f80962aa5f188e4",
       "tag": "assets-20261222-31"
     },
     {
@@ -828,24 +758,10 @@
       "tag": "assets-20261222-31"
     },
     {
-      "name": "suite.fine.glb",
-      "chapter": "room4",
-      "size": 731252,
-      "sha256": "7a1f54424e5de9fae2f4e7722c653c7dd9186efba002dca720a3d33545f93f60",
-      "tag": "assets-20261222-31"
-    },
-    {
       "name": "suite.fine.light.ktx2",
       "chapter": "room4",
       "size": 828596,
       "sha256": "89f51a7ba6edd65710a85f0af3e43744aa367b31448abc0a6c72dd2034e51dc3",
-      "tag": "assets-20261222-31"
-    },
-    {
-      "name": "suite.glb",
-      "chapter": "room4",
-      "size": 462076,
-      "sha256": "616c4c16189459bc4d57bef18a7b81e24e85d0110725ebd6af54ebf25e9a056a",
       "tag": "assets-20261222-31"
     },
     {

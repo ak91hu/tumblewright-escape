@@ -41,6 +41,7 @@ export function meshes(b: Builder, place: Place): { group: THREE.Group; pictures
 /** A separate object, by default lit as something that moves between rooms. */
 export function part(work: (b: Builder) => void, place: Place = PLACES.moving, seed = 7): THREE.Group {
   const b = new Builder(seed);
+  b.lean = !near;
   work(b);
   return meshes(b, place).group;
 }

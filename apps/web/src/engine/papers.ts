@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { attribute, texture, uv, vec2 } from 'three/tsl';
 import { DIRECTOR, looseNotes, loosePapers, rng, SUITE, toWorld, type Loose, type Spot } from '@tumblewright/scene';
 import { drawPapers } from './labels';
-import { lit, rooms } from './materials';
+import { lit, near, rooms } from './materials';
 
 type N = any;
 interface Sheet {
@@ -96,7 +96,7 @@ export class Papers {
   #sheets: Swarm;
   #notes: Swarm;
   constructor() {
-    const list = loosePapers(), page = new THREE.PlaneGeometry(0.21, 0.297, 5, 7), p = page.attributes.position;
+    const list = loosePapers(), page = new THREE.PlaneGeometry(0.21, 0.297, ...(near ? [5, 7] : [3, 5])), p = page.attributes.position;
     // Paper never lies quite flat.
     for (let i = 0; i < p.count; i++) p.setZ(i, 0.0025 * Math.cos(p.getX(i) * 15) ** 2 + (p.getX(i) + p.getY(i) > 0 ? 0.5 : 0.11) * Math.max(0, Math.abs(p.getX(i) + p.getY(i)) - 0.14) ** 2 + 0.001);
     page.computeVertexNormals();
