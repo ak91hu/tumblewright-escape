@@ -52,6 +52,8 @@ export class Room {
   readonly probes: boolean;
   /** Irradiance on the large surfaces, over their second texture coordinates. Set before the materials are made. */
   lightmap?: THREE.Texture;
+  static #count = 0;
+  readonly id = Room.#count++;
   constructor(probes: boolean) { this.probes = probes; }
 
   setProbes(stage: StageName, { textures, mean }: ProbeSet) {
@@ -131,6 +133,9 @@ class RoomLightNode extends (THREE as N).LightingNode {
   }
 }
 export function lit<M extends THREE.NodeMaterial>(material: M, room: Room, outside?: Room, reflection = 1, diffuseOnly = false, mapped = false): M {
+  // Materials that differ only in their room must not share a shader, or all of them get the light of the first room.
+  const key = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `${key()}/${room.id}/${outside?.id}/${mapped}`;
   (material as N).setupLightMap = () => new RoomLightNode(room, outside, reflection, diffuseOnly, mapped);
   return material;
 }
