@@ -137,7 +137,7 @@ axe-core checks the interface in every test run, and a test counts the lightning
 
 You need a desktop or laptop with keyboard and mouse, and a current browser with WebGPU or WebGL2. Only Chrome and Chromium have been tested. Touch controls do not exist.
 
-The whole game is a download of about 31 MB on Lite and 39 MB on Standard and High. The prologue starts before the rest has arrived; everything else streams in while you play and is cached for the next visit.
+The whole game is a download of about 25 MB on Lite and 44 MB on Standard and High. The prologue starts before the rest has arrived; everything else streams in while you play and is cached for the next visit.
 
 | Preset | Goal | Render resolution | Differences |
 |---|---|---|---|
@@ -167,7 +167,7 @@ You need Node.js 22.18 or newer and pnpm 10.
 git clone https://github.com/ak91hu/tumblewright-escape.git
 cd tumblewright-escape
 pnpm install
-pnpm assets    # downloads the baked models, textures, light and sounds (about 39 MB)
+pnpm assets    # downloads the baked models, textures, light and sounds (about 44 MB)
 pnpm dev       # http://localhost:5173, API on port 8787
 ```
 
@@ -233,6 +233,7 @@ The remaining rules of the game are ordinary code. Whoever reads the server and 
 | `pnpm size` | Checks a finished build against the download budgets |
 | `pnpm test:pages` ¹ | Browser checks of the single pages |
 | `pnpm e2e` ¹ | Plays the whole game in a real browser |
+| `pnpm e2e:elsewhere` ¹ | Solves rooms on a second device while the game is open, and breaks the network while a room loads |
 | `pnpm load` ¹ | Sends 20 players through the server side at once |
 | `pnpm calibrate` ¹ | Plays the test messages against the configured model and compares the outcomes with the intended difficulty |
 | `pnpm shots` | Takes pictures of fixed views into `qa/shots`; `--perf` measures the speed |
@@ -361,9 +362,10 @@ Steps whose input has not changed come from the cache, so the light is not baked
 
 ## Tests and workflows
 
-- **Unit and API tests** play a full game against the API and cover the order of the rooms, forged tokens, impossible robot paths, rate limits, simultaneous changes, the sandbox, the training of the sorter, and 300 different piles of papers. They also check that objects in the offices do not cut into each other, and that the pages and the production build do not contain what only the server may know.
+- **Unit and API tests** play a full game against the API and cover the order of the rooms, forged tokens, impossible robot paths, rate limits, simultaneous changes, the sandbox, the training of the sorter, and 300 different piles of papers. They also check that hundreds of random robot courses can be solved, that every model is sound and no two objects in the offices cut into each other, that the goals and the ways through the rooms never break off, and that the pages and the production build do not contain what only the server may know.
 - **Page checks** open and reload every address and test locked rooms, shared progress, pairing, messages from foreign origins and accessibility.
 - **The playthrough** goes from the title screen through all four rooms to the last screen in a real browser.
+- **The second device** solves rooms while the game is open. Every door has to follow, a broken download has to lead back to the title, and the epilogue has to stay outside.
 - **The load test** sends 20 players through the server side at once.
 
 | Workflow | Runs | Does |

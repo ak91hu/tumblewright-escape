@@ -68,6 +68,8 @@ Az utca átlaga két futásban a 30 fps-es cél alatt maradt. A medián 50, teh�
 ## A futtatókon (GitHub Actions)
 
 - **Teljes végigjátszás** a kezdőképernyőtől a végképernyőig, Lite, WebGL2, szoftveres rajzolással: hibátlan (50456201514). Az új szobával és az új látvánnyal is hibátlan (50947090272), 32 perc alatt.
+- **Más eszközön megoldott szobák** nyitott játék mellett, megszakadó letöltés, befejezés a fejezetlistából: hibátlan (51004706268). Az öt elakadást kódolvasás találta meg; négyre ez a próba figyel, az ötödikre (nem töltődik be a 4. szoba) nincs külön próba.
+- **Draw call a részletesebb modellekkel** (szoftveres rajzolás, High / Lite): iroda 214 / 180, lépcsőház 251 / 162, utca 199 / 179, válogatóterem 125 / 105, igazgatói iroda 109 / 85, tárgyaló 128 / 104; az áttörés pillanata 322 / 230. A sebességet ezzel a képpel még nem mértük valódi videokártyán.
 - **A finom képek betöltése Standardon** (Chrome, WebGPU, 640 × 360): mind a 15 a játszható állapot után indul, és hiba nélkül megérkezik.
 - **Lapteszt:** minden cím, megosztott haladás, párosítás, robotfeladat, axe-core 0 hiba, legfeljebb 2 villanás másodpercenként.
 - **Terhelés:** 20 játékos egyszerre, egy címről végigjátssza a szerveroldalt; minden kérésfajta 95%-a 2,5 mp alatt. Ezen a laptopon 3,1 mp az egész (modell nélkül), korábban, szerveroldali robotfuttatással 21,5 mp volt.
