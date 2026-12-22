@@ -4,7 +4,7 @@ import * as THREE from 'three/webgpu';
 import { BELT, BOARD, CONSOLE, DIRECTOR, MEETING, SORTING, SUITE, TARGET, toWorld, type StageName, type V3 } from '@tumblewright/scene';
 import { qa } from '../qa';
 import { useSession } from '../session';
-import { useSettings } from '../settings';
+import { useSettings, type Quality } from '../settings';
 import type { Picture } from './labels';
 import { Post, PRESETS } from './post';
 import { seeAll } from './models';
@@ -90,6 +90,10 @@ export function quadTransform(picture: Picture, camera: THREE.Camera, width: num
 export interface Frame { world: World; post: Post; camera: THREE.PerspectiveCamera; width: number; height: number; dt: number }
 interface Props { stages: StageName[]; /** Decides how much of the office is loaded. */ page?: World['page']; onReady(f: Frame): Promise<void> | void; onFrame(f: Frame): void; onError(e: Error): void; /** Frames are drawn only while this is true. */ running?: boolean }
 
+let preset: Quality | undefined;
+/** The preset of this page. Materials and textures belong to one renderer, so a new preset waits for the reload that the menu does. */
+const pageQuality = () => (preset ??= useSettings.getState().quality);
+
 /** Lowers the resolution when the machine is too slow and raises it again when there is room. */
 class Pace {
   scale: number;
@@ -110,7 +114,7 @@ class Pace {
 }
 
 function Scene({ stages, page = 'game', onReady, onFrame, onError, running = true }: Props) {
-  const { gl, scene, camera, size } = useThree(), setDpr = useThree((s) => s.setDpr), [made, setMade] = useState<{ world: World; post: Post }>(), quality = useSettings((s) => s.quality), started = useRef(false);
+  const { gl, scene, camera, size } = useThree(), setDpr = useThree((s) => s.setDpr), [made, setMade] = useState<{ world: World; post: Post }>(), quality = pageQuality(), started = useRef(false);
   const pace = useRef(new Pace(PRESETS[quality].minScale, PRESETS[quality].scale)), renderer = gl as unknown as THREE.WebGPURenderer;
   const frame = (w: World, post: Post, dt: number): Frame => ({ world: w, post, camera: camera as THREE.PerspectiveCamera, width: size.width, height: size.height, dt });
   useEffect(() => {
@@ -150,9 +154,9 @@ function Scene({ stages, page = 'game', onReady, onFrame, onError, running = tru
 }
 
 export function View3D(props: Props) {
-  const quality = useSettings((s) => s.quality);
+  const quality = pageQuality();
   return (
-    <Canvas key={quality} dpr={Math.min(2, devicePixelRatio) * PRESETS[quality].scale} style={{ position: 'absolute', inset: 0 }}
+    <Canvas dpr={Math.min(2, devicePixelRatio) * PRESETS[quality].scale} style={{ position: 'absolute', inset: 0 }}
       gl={async (p) => {
         const renderer = new THREE.WebGPURenderer({ canvas: p.canvas as HTMLCanvasElement, antialias: false, powerPreference: 'high-performance', forceWebGL: qa.webgl });
         await renderer.init();

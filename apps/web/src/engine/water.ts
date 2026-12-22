@@ -90,7 +90,8 @@ export class StairWater {
       m.emissiveNode = mirror.rgb.mul(fresnel).mul(0.95);
     }
     this.mesh = new THREE.Mesh(geometry, lit(m, rooms.stairs, undefined, reflections ? 0.12 : 1));
-    this.mesh.frustumCulled = false;
+    // The shader moves the surface up and down, so its bounds follow the level. Out of sight it costs no mirror image.
+    geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, this.level, -cy), Math.hypot(w, d) / 2 + 0.5);
     this.mesh.receiveShadow = true;
     this.group.add(this.mesh);
     for (const [i, [kind, x, y, yaw]] of DEBRIS.entries()) {
@@ -104,7 +105,6 @@ export class StairWater {
     const window: N = smoothstep(0.5, 0.82, up.add(tilt.y.add(tilt.z).mul(0.9)).add(noise(positionWorld.xz.mul(0.9).add(time.mul(0.05))).g.sub(0.5).mul(0.5)));
     under.colorNode = mix(vec3(0.012, 0.017, 0.01), vec3(0.2, 0.22, 0.15), window);
     this.#below = new THREE.Mesh(geometry, under);
-    this.#below.frustumCulled = false;
     this.group.add(this.#below);
   }
 
@@ -120,6 +120,7 @@ export class StairWater {
   /** `pull` is the draw-down at the open door, `effort` the splashing of the swimmer. */
   update(t: number, swimmer: THREE.Vector3, effort: number, pull: number) {
     this.#level.value = this.level;
+    this.mesh.geometry.boundingSphere!.center.y = this.level;
     this.#swimmer.value.set(swimmer.x, -swimmer.z, 0);
     this.#effort.value = effort;
     this.#pull.value = pull;

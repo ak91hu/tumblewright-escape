@@ -311,7 +311,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     m.clearcoatNormalNode = transformNormalToView(vec3(0, 1, 0));
   }
   // Fibres that stand up catch the light along the outline.
-  if (s.tex?.kind === 'weave') color = color.mul(pow(abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry)).oneMinus(), 2.5).mul(2.2).add(1));
+  if (s.tex?.kind === 'weave') color = color.mul(pow(abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry)).oneMinus().max(0), 2.5).mul(2.2).add(1));
   m.colorNode = mirror ? glossy(color, mirror, over) : color;
   m.roughnessNode = rough;
   if (s.glass) {
@@ -319,7 +319,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     m.side = THREE.DoubleSide;
     m.depthWrite = false;
     const facing: N = abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry));
-    m.opacityNode = mix(own(s.glass), own(Math.min(0.9, s.glass + 0.5)), pow(facing.oneMinus(), 4));
+    m.opacityNode = mix(own(s.glass), own(Math.min(0.9, s.glass + 0.5)), pow(facing.oneMinus().max(0), 4));
     if (name === 'wireGlass') {
       // Wires thinner than a pixel become a tint instead of dashes.
       const at: N = uv().div(0.0125), px: N = fwidth(at).toVar(), wide = 0.075, d: N = fract(at).sub(0.5).abs().oneMinus().sub(0.5), line: N = px.mul(0.5).add(wide / 2).sub(d).div(px).clamp(0, 1).mul(min(own(wide).div(px), 1)), wire: N = max(line.x, line.y).toVar();
