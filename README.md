@@ -114,7 +114,7 @@ flowchart LR
   R1 -->|"PIN and guest pass"| R2["Room 2<br/>robot"]
   R2 -->|"four courses driven"| R3["Room 3<br/>sorting line"]
   R3 -->|"a flawless run"| R4["Room 4<br/>one page"]
-  R4 -->|"report and building key"| R5["Room 5<br/>night desk"]
+  A4["Room 4<br/>one page"] -->|"report and building key"| R5["Room 5<br/>night desk"]
   R5 -->|"a night without mishaps"| R6["Room 6<br/>print studio"]
   R6 -->|"three posters"| X(["Epilogue<br/>street"])
 ```
@@ -501,7 +501,7 @@ The remaining rules of the game are ordinary code. Whoever reads the server and 
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph B["Browser"]
     G["Game and pages<br/>React, three.js"]
     W["Robot sandbox<br/>QuickJS in a worker"]
