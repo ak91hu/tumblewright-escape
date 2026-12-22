@@ -8,6 +8,7 @@ import { desktopArt } from '../engine/labels';
 import { station } from '../game/station';
 import { SIGNS, t } from '../i18n';
 import { qa } from '../qa';
+import { near } from '../near';
 import { embedded, open, poll, send, tell, useSession } from '../session';
 import { useSettings } from '../settings';
 import { Icon, Language, PairForm, Splash } from '../ui/common';
@@ -42,6 +43,7 @@ function Standalone() {
     hud.current = h;
     h.onCode = async (pin) => {
       const r = await send<{ pinOk: boolean; badgeOk: boolean; locked: boolean }>('/door', { pin, check: true }).catch(() => undefined);
+      near.ui(r?.pinOk ? 'good' : 'bad');
       return t(!r ? 'ws.codeFailed' : r.locked ? 'say.doorWaitShort' : !r.pinOk ? 'ws.codeBad' : useSession.getState().state!.mode === 'game' ? 'ws.codeOkGame' : r.badgeOk ? 'ws.codeOk' : 'ws.needPass');
     };
     const move = (e: PointerEvent) => { mouse.current = { x: e.clientX / innerWidth - 0.5, y: e.clientY / innerHeight - 0.5 }; };

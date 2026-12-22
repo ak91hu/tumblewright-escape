@@ -1,10 +1,11 @@
 import { handheld } from '../ui/device';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BriefingDoc } from '../../../api/src/briefing.ts';
-import { stream, type State } from '../api';
+import type { State } from '../api';
 import { number, t, time, type Key } from '../i18n';
+import { near } from '../near';
 import { embedded, setState, tell, useSession } from '../session';
-import { Hints, Icon, Language, useNow, type IconName } from '../ui/common';
+import { ask as talk, Hints, Icon, Language, useNow, type IconName } from '../ui/common';
 import type { Pile } from './main';
 import { Sheet, wordsOf } from './sheet';
 
@@ -58,7 +59,8 @@ function Settle({ b, docs, back }: { b: Briefing; docs: BriefingDoc[]; back(): v
     setProblem('');
     let refused: { figures: number; tasks: number } | undefined;
     try {
-      const state = await stream('/briefing/file', { values, tasks }, (event, data) => { if (event === 'refused') refused = data; });
+      const state = await talk('/briefing/file', { values, tasks }, (event, data) => { if (event === 'refused') refused = data; });
+      if (refused) near.ui('bad');
       if (refused) setProblem(t('bf.refused', { f: refused.figures, t: refused.tasks }));
       setState(state);
       if (state.solved.report && embedded) tell(parent, { type: 'tw:filed' });
@@ -94,7 +96,7 @@ export function Desk({ pile: { docs } }: { pile: Pile }) {
     setError('');
     setAsked(request);
     setSettle(false);
-    try { setState(await stream('/briefing/ask', { text: request, docs: chosen }, () => {})); setText(''); } catch (e) { setError((e as Error).message); } finally { setAsked(''); }
+    try { setState(await talk('/briefing/ask', { text: request, docs: chosen }, () => {})); setText(''); } catch (e) { setError((e as Error).message); } finally { setAsked(''); }
   };
   return (
     <>

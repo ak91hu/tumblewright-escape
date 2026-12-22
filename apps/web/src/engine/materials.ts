@@ -3,7 +3,7 @@ import {
   abs, atan, cameraPosition, clearcoatRoughness, dot, exp, float, floor, Fn, fract, fwidth, length, materialColor, materialRoughness, max, min, mix, normalize, normalViewGeometry, normalWorld, normalMap, normalWorldGeometry, output, property,
   pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
-import { OFFICE_SUN, SOAKED, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3, VOLUMES } from '@tumblewright/scene';
+import { OFFICE_SUN, OFFICE_VIEW, SOAKED, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3, VOLUMES } from '@tumblewright/scene';
 import { bakedUrl } from './baked';
 import { leafTextures, surfaceTextures } from './ktx';
 import { noiseTexture, slopeTexture } from './textures';
@@ -242,9 +242,10 @@ export function material(name: MaterialName, place: Place, mapped = false): THRE
 }
 
 /** An autumn afternoon outside the windows: far things fade towards the sky over the horizon. */
+const FAR = skyRadiance([1, 0, 0.01], OFFICE_VIEW);
 function haze(m: N) {
   const far: N = length(cameraPosition.sub(positionWorld)).mul(0.011), o: N = output;
-  m.outputNode = vec4(mix(o.rgb, vec3(1.35, 1.38, 1.4), exp(far.mul(far).negate()).oneMinus()), o.a);
+  m.outputNode = vec4(mix(o.rgb, vec3(...FAR), exp(far.mul(far).negate()).oneMinus()), o.a);
 }
 
 /** Dry things that mirror the room. */

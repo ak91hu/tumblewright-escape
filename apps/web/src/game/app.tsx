@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { icon } from '@tumblewright/hud';
-import { toWorld } from '@tumblewright/scene';
 import { bakedUrl } from '../engine/baked';
 import { View3D } from '../engine/view';
 import { t } from '../i18n';
 import { qa } from '../qa';
-import { listen, poll, refresh, tell, useSession } from '../session';
+import { near } from '../near';
+import { listen, poll, refresh, serverNow, tell, useSession } from '../session';
 import { useSettings } from '../settings';
+import { pieceFor } from './ambience';
 import { sound } from './audio';
 import { Director, type Chapter } from './director';
 import { Keypad } from './keypad';
@@ -87,7 +88,7 @@ function controls(d: Director, host: HTMLElement): () => void {
     else if (e.code === 'KeyE' && g.mode !== 'keypad') { d.use('E'); if (['seat', 'desk', 'board'].includes(g.mode)) lock(); }
     else if (e.code === 'KeyQ') { const close = closeUp(); d.use('Q'); if (close) lock(); else if (g.mode === 'seat') d.setMode('note'); }
     else if (e.code === 'KeyV' && FREE.includes(g.mode) && useSession.getState().state!.solved.voicemail) d.playVoicemail();
-    else if (e.code === 'KeyF' && g.mode === 'walk') { const b = ['office', 'meeting', 'sorting', 'suite', 'dispatch', 'studio'].includes(g.place) ? beacon(d) : undefined; if (b && !d.player.walkTo(d.player.position.clone().set(...toWorld(b.at)))) sound.bad(); }
+    else if (e.code === 'KeyF' && g.mode === 'walk') { const b = beacon(d); if (b && !d.guide(b.at)) sound.bad(); }
     else if (g.mode === 'walk') { d.player.keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); }
   }, { signal });
   addEventListener('keyup', (e) => { d.player.keys.delete(e.code); if (PROLOGUE.includes(game().mode) || game().mode === 'cutscene') d.prologue.key(e.code, false); }, { signal });
@@ -177,8 +178,6 @@ function Game() {
     if (ready) keypad.show(mode === 'keypad');
   }, [mode, ready]);
 
-  /** The keyboard on the desk and at the display can be heard. */
-  const typing = (frame: HTMLIFrameElement) => { for (const type of ['keydown', 'pointerdown']) frame.contentWindow!.addEventListener(type, () => sound.type()); };
   const screens = (patch: Partial<Director['screens']>) => { if (director) Object.assign(director.screens, patch); };
   return (
     <main className={`game ${started ? '' : 'idle'} ${menu === 'end' ? 'ended' : ''}`}>
@@ -202,28 +201,28 @@ function Game() {
             void d.background(() => useLoading.setState({ share: 1, label: 'load.done', text: 'load.doneText' }));
             if (sessionStorage.getItem('tw-autostart')) { sessionStorage.removeItem('tw-autostart'); asleep = true; play('prologue'); }
           }}
-          onFrame={(f) => { touch?.update(); director?.frame(f); overlay.update(); }} />
+          onFrame={(f) => { touch?.update(); director?.frame(f); overlay.update(); const g = game(), { briefing, solved } = useSession.getState().state!; near.music(pieceFor({ ...g, hurry: g.place === 'suite' && !solved.report && Boolean(briefing) && briefing!.deadline - serverNow() < 60_000 })); }} />
       </div>
       {/* The pages are laid over the projected screens; both stay alive while the player walks around. */}
       <div className={`overlay ${layer} ${mode === 'seat' && !menu ? '' : 'hidden'}`}>
-        {opened.current.seat && <iframe className="quad" title={t('ws.title')} width={1440} height={812} src="/prompt-injection/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { monitor.current = el; screens({ monitor: el }); }} />}
+        {opened.current.seat && <iframe className="quad" title={t('ws.title')} width={1440} height={812} src="/prompt-injection/?embed=1" ref={(el) => { monitor.current = el; screens({ monitor: el }); }} />}
         {notes && <img className="quad paper" width={160} height={126} src={notes.standup} alt="standup 9:30" ref={(el) => screens({ standup: el })} />}
         {notes && <button className="quad paper" aria-label={`${t('ws.notePrev')}: ${state.note}`} onClick={() => director!.setMode('note')} ref={(el) => screens({ note: el })}><img src={notes.note} width={160} height={160} alt="" /></button>}
       </div>
       <div className={`overlay ${layer} ${mode === 'tv' && !menu ? '' : 'hidden'}`}>
-        {opened.current.tv && <iframe className="quad" title={t('rb.title')} width={1440} height={811} src="/robot/?embed=1" allow="clipboard-write; clipboard-read" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { tv.current = el; screens({ tv: el }); }} />}
+        {opened.current.tv && <iframe className="quad" title={t('rb.title')} width={1440} height={811} src="/robot/?embed=1" allow="clipboard-write; clipboard-read" ref={(el) => { tv.current = el; screens({ tv: el }); }} />}
       </div>
       <div className={`overlay ${layer} ${mode === 'sorter' && !menu ? '' : 'hidden'}`}>
-        {opened.current.sorter && <iframe className="quad" title={t('so.title')} width={1440} height={812} src="/sorting/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { sorter.current = el; screens({ sorter: el }); }} />}
+        {opened.current.sorter && <iframe className="quad" title={t('so.title')} width={1440} height={812} src="/sorting/?embed=1" ref={(el) => { sorter.current = el; screens({ sorter: el }); }} />}
       </div>
       <div className={`overlay ${layer} ${mode === 'desk' && !menu ? '' : 'hidden'}`}>
-        {opened.current.desk && <iframe className="quad" title={t('bf.title')} width={1440} height={812} src="/briefing/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { desk.current = el; screens({ desk: el }); }} />}
+        {opened.current.desk && <iframe className="quad" title={t('bf.title')} width={1440} height={812} src="/briefing/?embed=1" ref={(el) => { desk.current = el; screens({ desk: el }); }} />}
       </div>
       <div className={`overlay ${layer} ${mode === 'dispatch' && !menu ? '' : 'hidden'}`}>
-        {opened.current.dispatch && <iframe className="quad" title={t('dp.title')} width={1440} height={812} src="/dispatch/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { dispatch.current = el; screens({ dispatch: el }); }} />}
+        {opened.current.dispatch && <iframe className="quad" title={t('dp.title')} width={1440} height={812} src="/dispatch/?embed=1" ref={(el) => { dispatch.current = el; screens({ dispatch: el }); }} />}
       </div>
       <div className={`overlay ${layer} ${mode === 'studio' && !menu ? '' : 'hidden'}`}>
-        {opened.current.studio && <iframe className="quad" title={t('st.title')} width={1440} height={812} src="/studio/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { studio.current = el; screens({ studio: el }); }} />}
+        {opened.current.studio && <iframe className="quad" title={t('st.title')} width={1440} height={812} src="/studio/?embed=1" ref={(el) => { studio.current = el; screens({ studio: el }); }} />}
       </div>
       <div className={`overlay ${layer} ${mode === 'board' && !menu ? '' : 'hidden'}`}>
         {opened.current.board && <iframe className="quad" title={t('mark.board')} width={1440} height={812} src="/briefing/?embed=1&view=board" ref={(el) => { board.current = el; screens({ board: el }); }} />}
@@ -237,6 +236,9 @@ function Game() {
 export function mount(host: HTMLElement, m: Menus, fail: (e: unknown) => void) {
   menus = m;
   void sound.load('water').catch(() => {});
+  // The first click or key on the title lets the water be heard.
+  const hear = () => { for (const type of ['pointerup', 'keydown']) removeEventListener(type, hear, true); if (!game().started) { sound.start(); sound.ambience('title'); } };
+  for (const type of ['pointerup', 'keydown']) addEventListener(type, hear, true);
   useLoading.setState({ share: 0.35, label: 'load.prologue' });
   overlay = new Overlay(document.body);
   keypad = new Keypad(document.body, { submit: (pin) => director!.enterPin(pin), leave: () => { director!.setMode('walk'); lock(); } });

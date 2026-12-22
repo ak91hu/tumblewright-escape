@@ -37,6 +37,7 @@ export class Prologue {
   /** Seconds that a dive has lasted and will last; the game opens under water. */
   #dive = { at: 9, length: 1, waking: false };
   #air = 3;
+  #pulse = 0;
   #knocked = 0;
   /** Height of the water at the eye in metres, for the picture and the sound. */
   surface?: number;
@@ -62,7 +63,7 @@ export class Prologue {
     this.player.pitch = -0.02;
     this.world.water!.level = WATER_LEVEL.high;
     this.world.water!.reset();
-    this.world.water!.onKnock = (at, strength) => { if (this.world.time - this.#knocked > 0.4 && this.burst < 0) { this.#knocked = this.world.time; sound.knock(at, strength * 1.6); } };
+    this.world.water!.onKnock = (at, strength) => { if (this.world.time - this.#knocked > 0.4 && this.burst < 0) { this.#knocked = this.world.time; sound.knock(at, strength); } };
     this.#dive = { at: 0, length: 3.2, waking: true };
     flood.reach.value = 0;
     this.world.stages.get('stairs')!.doors.fire.set(false, true);
@@ -114,6 +115,7 @@ export class Prologue {
       return;
     }
     if (!this.diving && (this.#air -= dt) < 0) { this.#air = 60 / this.bpm * (4 + Math.random() * 2); sound.pant(this.low ? 0.5 : 0.1); }
+    if (this.low && (this.#pulse -= dt) < 0) { this.#pulse = 60 / this.bpm * 2; sound.heart(1.2 - this.breath / 40); }
     const t = this.world.time, { x, y } = this.position, water = this.world.water!;
     water.update(t, new THREE.Vector3(x, 0, -y), this.#effort, 0);
     const standing = smooth(y, LANDING - 0.1, LANDING + 0.7), surface = water.height(x, y, t);

@@ -143,6 +143,9 @@ export class Player {
     this.#stuck = 0;
     return true;
   }
+  /** Walks along points that somebody else has chosen. */
+  follow(way: [number, number][], look: THREE.Vector3) { this.#way = way; this.#look = look.clone(); this.#stuck = 0; }
+  get tired() { return this.#effort; }
   get walking() { return this.#way.length > 0 || Boolean(this.#look); }
   stop() { this.#way = []; this.#look = undefined; }
   #turn(to: THREE.Vector3, dt: number, pitch: number) {

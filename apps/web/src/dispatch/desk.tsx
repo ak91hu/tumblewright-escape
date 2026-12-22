@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { savedBy, type Card, type Lane, type Sent } from '../../../api/src/dispatch.ts';
 import { t, type Key } from '../i18n';
+import { near } from '../near';
 import { embedded, listen, refresh, send, tell, useSession } from '../session';
 import { Hints, Icon, Language, type IconName } from '../ui/common';
 import { useDevice } from '../ui/device';
@@ -22,6 +23,7 @@ function Meter({ value, needed, label }: { value: number; needed: number; label:
 function Morning({ sent, needed, next, done }: { sent: Sent[]; needed: number; next(): void; done: boolean }) {
   const quiet = document.documentElement.dataset.motion === 'reduced', [shown, setShown] = useState(quiet ? sent.length : 0), list = useRef<HTMLOListElement>(null);
   useEffect(() => { if (shown >= sent.length) return; const id = setTimeout(() => setShown(shown + 1), 420); return () => clearTimeout(id); }, [shown, sent.length]);
+  useEffect(() => { if (shown && !quiet) near.ui(sent[shown - 1].ok ? 'receive' : 'bad', 0.6); }, [shown]);
   useEffect(() => { list.current?.children[shown - 1]?.scrollIntoView({ block: 'nearest' }); }, [shown]);
   const { dispatch, solved } = useSession((s) => s.state!), over = shown >= sent.length, part = sent.slice(0, shown), saved = part.reduce((n, s) => n + s.saved, 0), bad = part.filter((s) => !s.ok).length;
   let run = 0;
@@ -57,6 +59,7 @@ export function Desk({ deal: { attempt, cards, tries }, next }: { deal: Deal; ne
   const card = cards.find((c) => c.id === at), open = cards.filter((c) => lanes[c.id] === undefined), tried = d!.tried.find((x) => x.id === at), left = tries - d!.tried.length, planned = cards.reduce((n, c) => n + (lanes[c.id] === undefined ? 0 : savedBy(c, lanes[c.id])), 0);
   const put = (lane: Lane) => {
     if (!card || sending) return;
+    near.ui('place');
     const now = { ...lanes, [card.id]: lane }, rest = cards.filter((c) => now[c.id] === undefined), from = cards.indexOf(card);
     setLanes(now); setError('');
     setAt((cards.slice(from + 1).find((c) => now[c.id] === undefined) ?? rest[0])?.id ?? '');
@@ -87,7 +90,7 @@ export function Desk({ deal: { attempt, cards, tries }, next }: { deal: Deal; ne
       <section className="lanes" aria-label={t('dp.lanes')}>
         {LANES.map(({ lane, icon, name, text }) => (
           <div key={lane} className={`lane lane${lane}`}>
-            <button className="tube" disabled={!card || sending} onClick={() => put(lane)}><kbd>{lane + 1}</kbd><Icon name={icon} size={26} /><b>{t(name)}</b><span>{t(text)}</span>{card && <em>{t('dp.plus', { n: savedBy(card, lane) })}</em>}</button>
+            <button className="tube" data-sound="" disabled={!card || sending} onClick={() => put(lane)}><kbd>{lane + 1}</kbd><Icon name={icon} size={26} /><b>{t(name)}</b><span>{t(text)}</span>{card && <em>{t('dp.plus', { n: savedBy(card, lane) })}</em>}</button>
             <ul>{cards.filter((c) => lanes[c.id] === lane).map((c) => <li key={c.id}><button onClick={() => { setLanes(Object.fromEntries(Object.entries(lanes).filter(([id]) => id !== c.id))); setAt(c.id); }} aria-label={t('dp.takeBack', { task: c.title })}>{c.title}<small>{t('dp.plus', { n: savedBy(c, lane) })}</small></button></li>)}</ul>
           </div>
         ))}

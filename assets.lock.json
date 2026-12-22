@@ -562,6 +562,41 @@
       "tag": "assets-20261222-35"
     },
     {
+      "name": "music.after.webm",
+      "chapter": "music",
+      "size": 366635,
+      "sha256": "c87e61211c7f687d0cbfc6abe209dd27ca29c2821531b7bd0f66d5fc9e817fdd",
+      "tag": "audio-20261222-9"
+    },
+    {
+      "name": "music.calm.webm",
+      "chapter": "music",
+      "size": 363407,
+      "sha256": "cdfa7aebd2d752006716ea8633568a898ffc8e64e9b0930b0e6c7df7822150fe",
+      "tag": "audio-20261222-9"
+    },
+    {
+      "name": "music.tense.webm",
+      "chapter": "music",
+      "size": 204221,
+      "sha256": "f40f19faf5c0eb6859096daa9a9f3bd5a309dcf48f2acb93b6d915568d9128ec",
+      "tag": "audio-20261222-9"
+    },
+    {
+      "name": "music.title.webm",
+      "chapter": "music",
+      "size": 321177,
+      "sha256": "ea6866f527160aae1c79818e418b8115385677705c5c82890d5648fd4e7684cb",
+      "tag": "audio-20261222-9"
+    },
+    {
+      "name": "music.work.webm",
+      "chapter": "music",
+      "size": 301894,
+      "sha256": "d57fc2d0b33b0c9e33982858124df5473bcc2c9b4aa2567c02425f79a9596a61",
+      "tag": "audio-20261222-9"
+    },
+    {
       "name": "oak.color.ktx2",
       "chapter": "room1",
       "size": 58711,
@@ -718,9 +753,9 @@
     {
       "name": "rooms.webm",
       "chapter": "room1",
-      "size": 2045336,
-      "sha256": "b02d9ab842be394a0c4f737d8881c0ea5eaaea1ad36546496982ecded2f966ea",
-      "tag": "audio-20261221-6"
+      "size": 3353227,
+      "sha256": "c478768c948adad63eeb4ce37d6646d357e98ad276b7f170d1921fd8252d8264",
+      "tag": "audio-20261222-9"
     },
     {
       "name": "sandbag.color.ktx2",
@@ -795,9 +830,9 @@
     {
       "name": "sounds.json",
       "chapter": "prologue",
-      "size": 5363,
-      "sha256": "a26e944caf5cf3e1eb4f6e30bbd742f6ed985986d7e2db43c84367bb8994a7ab",
-      "tag": "audio-20261221-6"
+      "size": 10781,
+      "sha256": "ddd22ad201bb26263f11ac77dbf2b43740939386cb393e4f713d1d0122776b38",
+      "tag": "audio-20261222-9"
     },
     {
       "name": "stairs.light.ktx2",
@@ -961,11 +996,18 @@
       "tag": "assets-20261222-35"
     },
     {
+      "name": "ui.webm",
+      "chapter": "core",
+      "size": 115183,
+      "sha256": "b4723653974c35e72eda25703314ea711cfcb28ff84831c9cba2a24d411e3adb",
+      "tag": "audio-20261222-9"
+    },
+    {
       "name": "water.webm",
       "chapter": "prologue",
-      "size": 947326,
-      "sha256": "df05c79719db51c8a06290caf57bc9febddade60b27f4e9cdf5b991ab9d6c399",
-      "tag": "audio-20261221-6"
+      "size": 1061594,
+      "sha256": "c28ee54b59e6ef90dd930fe8ac23628226f785de57e967c909dc1f8683ddcdac",
+      "tag": "audio-20261222-9"
     }
   ]
 }

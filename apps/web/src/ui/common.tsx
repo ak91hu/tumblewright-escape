@@ -1,15 +1,28 @@
 import '@fontsource-variable/caveat/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import './common.css';
-// Sets the wishes of the player on the page, such as reduced motion.
-import '../settings';
 import { iconPath, type IconName } from '@tumblewright/hud';
 import { useEffect, useState } from 'react';
-import type { Task } from '../api';
+import { stream, type State, type Task } from '../api';
 import { LANG, setLanguage, t, time } from '../i18n';
+import { answer, near } from '../near';
 import { embedded, helpsOf, ROOM, send, serverNow, solvedTask, useSession } from '../session';
+import { useSettings } from '../settings';
 
 export type { IconName };
+
+answer();
+if (!embedded) {
+  near.music('work');
+  // In the game the room itself answers when something is solved.
+  useSession.subscribe(({ state: now }, { state: before }) => { if (now && before && (Object.keys(now.solved) as (keyof State['solved'])[]).some((k) => now.solved[k] && !before.solved[k])) near.ui('good'); });
+}
+/** A request to an assistant or a machine: it is heard going out, and so is its answer. */
+export async function ask(...request: Parameters<typeof stream>): Promise<State> {
+  near.ui('send');
+  try { const state = await stream(...request); near.ui('receive'); return state; } catch (e) { near.ui('bad'); throw e; }
+}
+
 export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden dangerouslySetInnerHTML={{ __html: iconPath(name) }} />
 );
@@ -39,8 +52,17 @@ export function Hints({ task }: { task: Task }) {
   );
 }
 
-/** Changes to the other language. In the game the menu does it. */
-export const Language = () => (embedded ? null : <button type="button" className="ghost language" lang={LANG === 'en' ? 'hu' : 'en'} onClick={() => setLanguage(LANG === 'en' ? 'hu' : 'en')}>{t('app.other')}</button>);
+/** Changes to the other language, and turns the sound off and on. In the game the menu does it. */
+export function Language() {
+  const { volume, set } = useSettings();
+  if (embedded) return null;
+  return (
+    <>
+      <button type="button" className="ghost mute" aria-pressed={!volume} aria-label={t('app.mute')} title={t('app.mute')} onClick={() => set({ volume: volume ? 0 : 0.7 })}><Icon name={volume ? 'sound' : 'mute'} /></button>
+      <button type="button" className="ghost language" lang={LANG === 'en' ? 'hu' : 'en'} onClick={() => setLanguage(LANG === 'en' ? 'hu' : 'en')}>{t('app.other')}</button>
+    </>
+  );
+}
 
 export function PairForm() {
   const [code, setCode] = useState(''), [error, setError] = useState('');

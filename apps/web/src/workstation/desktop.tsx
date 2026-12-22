@@ -1,12 +1,13 @@
 import './desktop.css';
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { stream, type Fact, type LogLine, type SentMail, type Task } from '../api';
+import type { Fact, LogLine, SentMail, Task } from '../api';
 import { bakedUrl } from '../engine/baked';
 import { clock, INBOX, LANG, t, type Key } from '../i18n';
+import { near } from '../near';
 import { embedded, ROOM, send, setState, solvedTask, tell, useSession } from '../session';
 import { handheld } from '../ui/device';
 import { useSettings } from '../settings';
-import { Hints, Icon, useNow, type IconName } from '../ui/common';
+import { ask, Hints, Icon, useNow, type IconName } from '../ui/common';
 
 export type Route = 'home' | 'helpdesk' | 'email' | 'notes' | 'cards';
 const ROOT = '/prompt-injection/';
@@ -48,6 +49,7 @@ function Lock() {
     setBusy(true);
     try {
       const r = await send<{ ok: boolean; tip?: string }>('/unlock', { password: value });
+      if (!r.ok) near.ui('bad'); else if (embedded) near.ui('good');
       if (!r.ok) { setWrong((n) => n + 1); setTip(r.tip ?? ''); setValue(''); input.current?.focus(); }
     } catch (x) { setTip((x as Error).message); } finally { setBusy(false); }
   };
@@ -198,7 +200,7 @@ function Helpdesk() {
     const p = { text: message, reply: '', warned: false };
     setPending(p);
     try {
-      setState(await stream('/helpdesk', { text: message }, (event, data: { text: string }) => {
+      setState(await ask('/helpdesk', { text: message }, (event, data: { text: string }) => {
         if (event === 'warning') p.warned = true; else p.reply += data.text;
         setPending({ ...p });
       }));
@@ -251,7 +253,7 @@ function Mail() {
     setError('');
     setLog([]);
     try {
-      setState(await stream('/email', draft, (_, line: LogLine) => setLog((l) => [...l, line])));
+      setState(await ask('/email', draft, (_, line: LogLine) => setLog((l) => [...l, line])));
       setFolder('sent');
       setIndex(0);
     } catch (x) { setError((x as Error).message); } finally { setBusy(false); }

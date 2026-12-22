@@ -233,3 +233,7 @@ dispatch
 print
 studio
 phones
+effects
+surroundings
+wind
+music

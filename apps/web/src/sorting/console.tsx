@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ApiError } from '../api';
 import { drawHeat, drawParcel, drawPixels } from '../engine/parcel-art';
 import { t, type Key } from '../i18n';
+import { near } from '../near';
 import { embedded, listen, send, tell, useSession } from '../session';
 import { Hints, Icon, Language } from '../ui/common';
 import { useDevice } from '../ui/device';
@@ -23,7 +24,7 @@ function Picture({ parcel, width, model }: { parcel: Parcel; width: number; mode
 
 function Card({ photo, act, disabled, click }: { photo: Photo; act: 'so.take' | 'so.put'; disabled: boolean; click(): void }) {
   const tag = t(`so.${photo.tag}`);
-  return <button className={`photo ${photo.tag}`} disabled={disabled} onClick={click} aria-label={`${t(act)} · ${say(photo, tag)}`}><Picture parcel={photo} width={128} /><b>{tag}</b></button>;
+  return <button data-sound="place" className={`photo ${photo.tag}`} disabled={disabled} onClick={click} aria-label={`${t(act)} · ${say(photo, tag)}`}><Picture parcel={photo} width={128} /><b>{tag}</b></button>;
 }
 
 function Tested({ parcel, verdict: v, model, eye }: { parcel: Parcel; verdict?: Verdict; model?: Model; eye: boolean }) {
@@ -53,6 +54,7 @@ export function Console({ stock: { photos, table, slots } }: { stock: Stock }) {
     try {
       const { passed } = await send<{ passed: boolean }>('/sorting/exam', { photos: chosen });
       setFailed(!passed);
+      if (!passed && !embedded) near.ui('bad');
       if (embedded) tell(parent, { type: 'tw:sorted' }); else setTimeout(() => setRunning(false), 900);
     } catch (e) { setRunning(false); setError((e as ApiError).message); }
   };

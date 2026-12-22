@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, type Solid } from '@tumblewright/scene';
 import type { Door } from '../engine/world';
 import { Player } from '../game/player';
+import { flights } from '../game/route';
 import { useSettings } from '../settings';
 
 const block = (x: number, y: number, w: number, d: number, top = 3): Solid => ({ center: [x, top / 2, -y], half: [w / 2, top / 2, d / 2], yaw: 0 });
@@ -189,4 +190,20 @@ test('the stairs lead on foot from the landing of the office to the ground floor
   assert.ok(Math.abs(p.position.y + 9.9) < 0.15, `ends at ${p.position.y} m`);
   go(way.reverse());
   assert.ok(Math.abs(p.position.y) < 0.15, `is back at ${p.position.y} m`);
+});
+
+test('one key leads down the stairs to each of the rooms and up again', () => {
+  const b = new Builder();
+  b.detail = 2;
+  for (const build of [buildOffice, buildStairs]) build(b);
+  const p = new Player(), door = FIRE_DOOR.y - 0.7;
+  p.addStage('building', b.solids, []);
+  p.enter('building', new THREE.Vector3(FIRE_DOOR.x, 0, -door), 0);
+  for (const storey of [1, 2, 3, 1, 0]) {
+    const to = -storey * WELL.storey;
+    p.follow([...flights([p.position.x, north(p), p.position.y], to), [FIRE_DOOR.x, door]], new THREE.Vector3(FIRE_DOOR.x, to + 1.7, -FIRE_DOOR.y));
+    let left = 40;
+    for (; p.walking && left > 0; left -= FRAME) p.update(FRAME, true);
+    assert.ok(left > 0 && Math.abs(p.position.y - to) < 0.15 && Math.hypot(p.position.x - FIRE_DOOR.x, north(p) - door) < 0.6, `storey ${storey}: ends at ${p.position.toArray().map((v) => v.toFixed(2))}`);
+  }
 });

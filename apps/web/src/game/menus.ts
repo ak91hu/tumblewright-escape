@@ -4,6 +4,7 @@ import { post, type Task } from '../api';
 import { bakedUrl } from '../engine/baked';
 import { elapsed } from '../elapsed';
 import { LANG, LANGUAGES, LINK, setLanguage, SIGNS, t, time, type Key, type Lang } from '../i18n';
+import { near } from '../near';
 import { helpsOf, open, ROOM, serverNow, setState, useSession } from '../session';
 import { useSettings, type Values } from '../settings';
 import { useDevice } from '../ui/device';
@@ -29,6 +30,9 @@ const pages = (): SettingsPage[] => [
     { key: 'textScale', label: t('set.text'), help: t('set.textHelp'), type: 'range', min: 0.9, max: 1.3, step: 0.05, show: percent }] },
   { id: 'audio', label: t('set.audio'), icon: 'sound', controls: [
     { key: 'volume', label: t('set.volume'), type: 'range', min: 0, max: 1, step: 0.05, show: percent },
+    { key: 'effects', label: t('set.effects'), help: t('set.effectsHelp'), type: 'range', min: 0, max: 1, step: 0.05, show: percent },
+    { key: 'ambience', label: t('set.ambience'), help: t('set.ambienceHelp'), type: 'range', min: 0, max: 1, step: 0.05, show: percent },
+    { key: 'music', label: t('set.music'), help: t('set.musicHelp'), type: 'range', min: 0, max: 1, step: 0.05, show: percent },
     { key: 'voices', label: t('set.voices'), help: t('set.voicesHelp'), type: 'switch' },
     { key: 'whistle', label: t('set.whistle'), help: t('set.whistleHelp'), type: 'switch' }] },
   { id: 'display', label: t('set.display'), icon: 'eye', controls: [{ key: 'fov', label: t('set.fov'), type: 'range', min: 60, max: 100, step: 1, show: (v) => `${v}°` }] },
@@ -56,7 +60,7 @@ export class Menus {
     this.#actions = actions;
     this.screens = new Screens(host);
     this.screens.onAct = (act, value) => this.#act(act, value);
-    useGame.subscribe((g, before) => { if (g.menu !== before.menu || g.ready !== before.ready || g.error !== before.error) this.render(); });
+    useGame.subscribe((g, before) => { if (g.menu !== before.menu && g.started) near.ui(g.menu ? 'open' : 'close'); if (g.menu !== before.menu || g.ready !== before.ready || g.error !== before.error) this.render(); });
     useSession.subscribe(() => { if (game().menu) this.render(); });
     useSettings.subscribe(() => { if (game().menu === 'settings') this.render(); });
     useLoading.subscribe(() => { if (game().menu === 'title') this.render(); });

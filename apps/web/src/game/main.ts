@@ -1,5 +1,6 @@
 import '@tumblewright/hud/hud.css';
 import './game.css';
+import { answer, near } from '../near';
 import { open } from '../session';
 import { Menus } from './menus';
 import { set } from './store';
@@ -16,6 +17,8 @@ const menus = new Menus(document.body, {
   title: () => location.reload(),
 });
 menus.render();
+answer('.screen');
+near.music('title');
 
 // The second visit loads every chapter that was already downloaded without the network.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => {});

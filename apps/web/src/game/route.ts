@@ -1,4 +1,4 @@
-import type { Solid } from '@tumblewright/scene';
+import { FIRE_DOOR, WELL, type Solid, type V3 } from '@tumblewright/scene';
 
 const CELL = 0.15, X0 = -19, Y0 = -22, W = 254, H = 345, BODY = 0.26;
 
@@ -47,4 +47,19 @@ export function route(solids: Solid[], from: [number, number], to: [number, numb
   const out: [number, number][] = [];
   for (let i = 0; i < cells.length - 1;) { let k = cells.length - 1; while (k > i + 1 && !clear(cells[i], cells[k])) k--; i = k; out.push(at(cells[i])); }
   return out;
+}
+
+/** Middle of the two flights, the landings at the doors and the landings between them. */
+const LEFT = FIRE_DOOR.x - 1.1, RIGHT = FIRE_DOOR.x + 1.1, DOOR_SIDE = WELL.y1 - 0.9, FAR_SIDE = WELL.y0 + 0.9;
+/** The way through the stairwell to the landing at the height `to`, from wherever the player stands. */
+export function flights(from: V3, to: number): [number, number][] {
+  if (Math.abs(to - from[2]) < 0.4) return [];
+  // Two turning points for each flight, from the office down to the ground floor.
+  const turns = Array.from({ length: WELL.floors * 2 }, (_, i): V3[] => { const x = i % 2 ? RIGHT : LEFT, z = (-i * WELL.storey) / 2, [a, b] = i % 2 ? [FAR_SIDE, DOOR_SIDE] : [DOOR_SIDE, FAR_SIDE]; return [[x, a, z], [x, b, z - WELL.storey / 2]]; }).flat();
+  const on = turns.slice(1).map((b, i) => {
+    const a = turns[i], d = b.map((v, k) => v - a[k]), u = Math.min(1, Math.max(0, d.reduce((n, v, k) => n + v * (from[k] - a[k]), 0) / d.reduce((n, v) => n + v * v, 0)));
+    return { i, u, off: Math.hypot(...d.map((v, k) => (a[k] + v * u - from[k]) * (k === 2 ? 3 : 1))) };
+  }).reduce((a, b) => (b.off < a.off ? b : a));
+  const landing = Math.round(-to / WELL.storey) * 4, down = to < from[2];
+  return (down ? turns.slice(on.u < 0.05 ? on.i : on.i + 1, landing) : turns.slice(landing, on.u > 0.95 ? on.i + 2 : on.i + 1).reverse()).map(([x, y]) => [x, y]);
 }

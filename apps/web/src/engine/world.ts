@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { BELOW, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { BELOW, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, OFFICE_VIEW, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
 import { closeUp, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
@@ -189,10 +189,10 @@ export class World {
 
   /** Switches sky, sun and reflections to the place of a stage. */
   activate(name: StageName) {
-    const stage = this.stages.get(name)!, outside = name === 'street', sun = outside ? STORM : OFFICE_SUN, sky = skyTexture(sun);
+    const stage = this.stages.get(name)!, outside = name === 'street', sun = outside ? STORM : OFFICE_SUN;
     this.current = stage;
     this.show(...(outside ? ['street' as const] : ['office' as const, 'stairs' as const]));
-    this.scene.background = sky;
+    this.scene.background = skyTexture(outside ? STORM : OFFICE_VIEW);
     this.scene.fog = outside ? STORM_FOG : null;
     this.#reflectSky(outside);
     this.sun.color.setRGB(...sun.color, THREE.LinearSRGBColorSpace);

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Feature, Mark, Poster } from '../../../api/src/posters.ts';
-import { stream, type State } from '../api';
+import type { State } from '../api';
 import { drawBlank, drawPoster } from '../engine/poster-art';
 import { t, type Key } from '../i18n';
 import { announce, embedded, listen, send, setState, tell, useSession } from '../session';
-import { Hints, Icon, Language, type IconName } from '../ui/common';
+import { ask, Hints, Icon, Language, type IconName } from '../ui/common';
 
 type Commission = NonNullable<State['studio']>['commissions'][number];
 const MARKS: Record<Mark, { icon: IconName; text: Key }> = { match: { icon: 'check', text: 'st.match' }, guess: { icon: 'chat', text: 'st.guess' }, other: { icon: 'close', text: 'st.other' } };
@@ -49,7 +49,7 @@ export function Press() {
   const print = async (text: string) => {
     setBusy(true); setError('');
     try {
-      const state = await stream('/studio/print', { text }, () => {});
+      const state = await ask('/studio/print', { text }, () => {});
       // In the game the press runs first; the sheet is shown when it comes out.
       if (embedded) { const done = new Promise<void>((r) => { rolling.current = r; setTimeout(r, 9000); }); tell(parent, { type: 'tw:print', payload: JSON.stringify(state.studio!.commissions[at]?.last?.poster ?? state.studio!.free?.poster ?? null) }); await done; }
       setState(state);

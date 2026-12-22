@@ -9,6 +9,7 @@ import { CourseView, Robot } from '../engine/robot';
 import type { World } from '../engine/world';
 import { parts, t } from '../i18n';
 import { qa } from '../qa';
+import { near } from '../near';
 import { embedded, listen, open, poll, tell, useSession } from '../session';
 import { useSettings } from '../settings';
 import { Icon, Language, LockedRoom, PairForm, Splash } from '../ui/common';
@@ -76,6 +77,7 @@ function Standalone() {
       if (id !== playback.current) return;
       if (!completed) break;
       const goal = result.outcome === 'goal';
+      near.ui(goal ? 'good' : 'bad');
       setStatus((s) => ({ ...s, face: goal ? 'happy' : 'error', label: goal ? t('rb.goal') : t('rb.error') }));
       await new Promise((r) => setTimeout(r, goal ? 700 : 1600));
       if (id !== playback.current) return;

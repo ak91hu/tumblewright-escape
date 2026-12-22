@@ -22,6 +22,7 @@ import { sound } from './audio';
 import { Footprints } from './footprints';
 import { EYE_HEIGHT, Player } from './player';
 import { Prologue } from './prologue';
+import { flights } from './route';
 import { useGame, FREE, game, PROLOGUE, say, set, type Mode, type Prompt } from './store';
 
 interface Interaction {
@@ -163,10 +164,10 @@ export class Director {
     const s = await this.world.load('sorting'), sorter = this.world.sorter!, eye = back(s.anchors.eye);
     this.player.extend('building', s.solids, [s.doors.suite]);
     this.#interactSorting(s.anchors);
-    sorter.onSeen = (parcel, verdict, n) => { sound.play('relay', { at: eye, gain: 1.4 }); this.#eye({ model: this.#lineModel!, parcel, words: [t(verdict.said === 'fragile' ? 'so.fragile' : 'so.sturdy'), t(verdict.right ? 'so.right' : 'so.wrong'), `${n} / ${useSession.getState().state!.sorting!.last!.run.length}`] }); };
-    sorter.onPush = () => sound.play('pusher', { at: eye, gain: 1.5, rate: 0.95 + Math.random() * 0.1 });
+    sorter.onSeen = (parcel, verdict, n) => { sound.play('beep', { at: eye }); this.#eye({ model: this.#lineModel!, parcel, words: [t(verdict.said === 'fragile' ? 'so.fragile' : 'so.sturdy'), t(verdict.right ? 'so.right' : 'so.wrong'), `${n} / ${useSession.getState().state!.sorting!.last!.run.length}`] }); };
+    sorter.onPush = () => sound.play('pusher', { at: eye, rate: 0.95 + Math.random() * 0.1 });
     // A wrong parcel turns the lamp red for a moment; parcels land more than half a second apart.
-    sorter.onLand = (at, right) => { sound.play('parcel', { at, gain: 1.6, rate: 0.92 + Math.random() * 0.16 }); if (right) return; sorter.signal('bad'); sound.bad(); setTimeout(() => { if (sorter.running) sorter.signal('run'); }, 700); };
+    sorter.onLand = (at, right) => { sound.play('parcel', { at, rate: 0.92 + Math.random() * 0.16 }); if (right) return; sorter.signal('bad'); sound.bad(); setTimeout(() => { if (sorter.running) sorter.signal('run'); }, 700); };
     this.#syncSorting();
     await this.world.prepare('sorting', this.post);
   }
@@ -190,14 +191,14 @@ export class Director {
     this.#interactBelow(name, s.anchors);
     if (name === 'dispatch') {
       const tubes = this.world.tubes!, desk = back(s.anchors.console), stations = back(s.anchors.stations);
-      tubes.onSend = () => sound.play('hiss', { at: desk, gain: 1.3, rate: 1.1 + Math.random() * 0.2 });
+      tubes.onSend = () => sound.play('tubeRush', { at: desk, rate: 0.95 + Math.random() * 0.2 });
       tubes.onArrive = (i, ok) => {
         const { sent } = useSession.getState().state!.dispatch!.last!;
         this.#minutes += sent[i].saved;
         this.#counter(this.#minutes);
-        sound.play(ok ? 'relay' : 'pusher', { at: stations, gain: 1.6, rate: 0.95 + Math.random() * 0.1 });
+        sound.play(ok ? 'deskBell' : 'pusher', { at: stations, rate: 0.95 + Math.random() * 0.1 });
       };
-    } else { const at = back(s.anchors.printer); this.world.press!.onPass = () => sound.play('pusher', { at, gain: 0.7, rate: 1.25 + Math.random() * 0.1 }); }
+    } else { const at = back(s.anchors.printer); this.world.press!.onPass = () => sound.play('pusher', { at, gain: 0.5, rate: 1.25 + Math.random() * 0.1 }); }
     this.#syncBelow();
     await this.world.prepare(name, this.post);
   }
@@ -432,6 +433,14 @@ export class Director {
     if (JSON.stringify(prompts) !== JSON.stringify(game().prompts)) set({ prompts });
   }
 
+  /** Walks to the current goal. Returns false when there is no way. */
+  guide(at: V3): boolean {
+    const p = this.player.position;
+    if (game().place !== 'stairs' || at[2] > 0) return this.player.walkTo(v3(at));
+    const down = flights([p.x, -p.z, p.y], at[2] - 1.7);
+    this.player.follow([...down, [at[0], at[1]]], v3(at));
+    return true;
+  }
   use(key: 'E' | 'Q') {
     const { mode } = game();
     if (mode === 'rest' && key === 'E') this.#standUp();
@@ -545,7 +554,7 @@ export class Director {
     this.#lineStopped = false;
     this.setMode('line');
     set({ watching: t('so.watching') });
-    const motor = sound.loop('belt', { at: back(this.world.stages.get('sorting')!.anchors.eye), gain: 1.8 }, 0.6);
+    const motor = sound.loop('belt', { at: back(this.world.stages.get('sorting')!.anchors.eye) }, 0.6);
     await wait(700);
     sorter.speed = 1.5;
     if (!this.#lineStopped) await sorter.play(run, this.#lineModel);
@@ -653,7 +662,7 @@ export class Director {
       if (this.#opened.has(id)) return false;
       this.#opened.add(id);
       doors[id].set(true, instant);
-      if (!instant) { sound.unlock(at); sound.door('heavy', at); }
+      if (!instant) { sound.unlock(at); if (id.endsWith('Gate')) sound.grille(at); else sound.door('heavy', at); }
       return true;
     };
     if (!solved().key) return;
@@ -712,7 +721,7 @@ export class Director {
     this.setMode('press');
     set({ watching: t('st.watching') });
     pictures.get('studioSheet')!.redraw((c, w, h) => drawPoster(c, w, h, poster));
-    const motor = sound.loop('belt', { at: back(anchors.printer), gain: 1.1 }, 0.3);
+    const motor = sound.loop('press', { at: back(anchors.printer) }, 0.3);
     await press.print();
     motor.stop(0.4);
     press.finished();
@@ -802,7 +811,7 @@ export class Director {
     if (this.#show >= done && !papers.sorted) { papers.settle(true); this.world.updateShadows(); }
     if (this.#show > done - 1.6 && this.#show < done + 1.2) suite.pictures.get('board')!.redraw((c, w, h) => drawBoard(c, w, h, briefing, THREE.MathUtils.smootherstep(this.#show, done - 1.4, done + 0.6)));
     if (at(done - 1.2)) sound.play('reveal', { echo: 0.5 });
-    if (at(done + 1.3)) { suite.doors.safe.set(true); sound.play('safe', { at: back(suite.anchors.safe), gain: 2.2 }); say('say.board'); }
+    if (at(done + 1.3)) { suite.doors.safe.set(true); sound.play('safe', { at: back(suite.anchors.safe) }); say('say.board'); }
     if (at(done + 2.4)) { this.#show = -1; this.#syncSuite(); this.setMode('board'); }
   }
   /** Seconds until the board calls, on the small display over the big screen. */
@@ -814,7 +823,7 @@ export class Director {
     if (text === '' && this.#countdown === 'done') return;
     this.#countdown = text || 'done';
     suite.pictures.get('countdown')!.redraw((c, w, h) => drawCountdown(c, w, h, text, s.report ? 'done' : left < 0 ? 'late' : 'idle'));
-    if (b && !s.report && left > 0 && left < 60 && game().place === 'suite') sound.play('tick', { at: back(suite.anchors.board), gain: 1.6 });
+    if (b && !s.report && left > 0 && left < 60 && game().place === 'suite') sound.play('tick', { at: back(suite.anchors.board) });
   }
 
   // ---------------------------------------------------------------- stage changes
@@ -916,6 +925,7 @@ export class Director {
         this.player.soaked = Math.min(1, g.soaked / 90);
         this.player.update(dt, true);
         if (g.place === 'suite' && world.papers!.stir(this.player.position, this.player.moving, dt)) sound.rustle();
+        if (this.player.tired > 0.5 && (this.#puff -= dt) < 0) { this.#puff = 2.4 - this.player.tired; sound.pant(this.player.tired * 0.6 - 0.1); }
         this.#whistle(dt);
         this.#zones();
       }
@@ -1035,8 +1045,8 @@ export class Director {
   #zones() {
     const g = game();
     if (this.world.current!.name === 'street') return;
-    const { x, y: feet, z } = this.player.position, y = -z, inside = y > MEETING.y + 0.1 && x > MEETING.x, well = y < FIRE_DOOR.y - 0.1 && x > WELL.x0 && x < WELL.x1 && y > WELL.y0, place = well ? 'stairs' : feet < -5 ? 'studio' : feet < -1.6 ? 'dispatch' : y > SUITE.y0 ? 'suite' : y > SORTING.y0 ? 'sorting' : inside ? 'meeting' : 'office', own = (p: string): p is 'stairs' | 'sorting' | 'suite' | Lower => ['stairs', 'sorting', 'suite', ...LOWER].includes(p);
-    if (place !== g.place) { set({ place }); if (own(place)) sound.ambience(place); else if (own(g.place)) sound.ambience('office'); }
+    const { x, y: feet, z } = this.player.position, y = -z, inside = y > MEETING.y + 0.1 && x > MEETING.x, well = y < FIRE_DOOR.y - 0.1 && x > WELL.x0 && x < WELL.x1 && y > WELL.y0, place = well ? 'stairs' : feet < -5 ? 'studio' : feet < -1.6 ? 'dispatch' : y > SUITE.y0 ? 'suite' : y > SORTING.y0 ? 'sorting' : inside ? 'meeting' : 'office';
+    if (place !== g.place) { set({ place }); sound.ambience(place); }
     if (place === 'sorting') this.#enterSorting();
     // Out of sight the robot changes floors: it waits where the next work is.
     if (well && feet < -1 && solved().key) { if (!solved().dispatch || feet > DISPATCH.z - 1) this.#robotTo('dispatch'); else this.#robotTo('studio'); }
@@ -1055,6 +1065,8 @@ export class Director {
     sound.step(place === 'street' ? 'wet' : place === 'suite' ? 'wood' : ['stairs', 'sorting', ...LOWER].includes(place) ? 'stone' : place === 'lobby' ? 'tile' : 'carpet', force * (wet ? 1.3 : 0.9), wet);
     if (wet && (place === 'office' || place === 'meeting')) this.#prints.step(this.player.position, this.player.yaw, soaked / 120);
   }
+  /** Seconds until the next breath after running. */
+  #puff = 0;
   /** A tune to keep the courage up, after a while of walking through the empty office. */
   #whistle(dt: number) {
     const { place, subtitle, voicemail, soaked } = game();

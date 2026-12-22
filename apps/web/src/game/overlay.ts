@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { Hud, type Marker } from '@tumblewright/hud';
-import { DISPATCH, FIRE_DOOR, LOBBY_LANDING, SORTING_DOOR, STUDIO, SUITE_DOOR, toWorld, WELL, type V3 } from '@tumblewright/scene';
+import { DISPATCH, ENTRANCE, FIRE_DOOR, LOBBY_LANDING, SORTING_DOOR, STUDIO, SUITE_DOOR, toWorld, WELL, type V3 } from '@tumblewright/scene';
 import { parts, SIGNS, t, time } from '../i18n';
 import { send, serverNow, useSession } from '../session';
 import { useSettings } from '../settings';
@@ -19,7 +19,7 @@ export function beacon(d: Director): Beacon | undefined {
   const { solved } = useSession.getState().state!, { place, hasKey, unlockedEntrance } = game(), a = d.world.stages.get('office')!.anchors, back = ([x, y, z]: V3): V3 => [x, -z, y];
   if (place === 'prologue') return { label: t('mark.door'), at: [FIRE_DOOR.x, WELL.y1, 1.78], compass: false };
   if (place === 'street') return undefined;
-  if (place === 'lobby') return unlockedEntrance ? undefined : { label: t('mark.exit'), at: back([-1.2, 1.7, 4]), compass: false };
+  if (place === 'lobby') return unlockedEntrance ? { label: t('mark.out'), at: [ENTRANCE.x + 3.4, ENTRANCE.y, 1.7], compass: false } : { label: t('mark.exit'), at: back([-1.2, 1.7, 4]), compass: false };
   if (hasKey && !solved.studio) {
     const next = solved.dispatch ? 'studio' : 'dispatch', anchors = d.world.stages.get(next)?.anchors;
     if (place === next && anchors) return { label: t(next === 'studio' ? 'mark.press' : 'mark.desk5'), at: back(anchors.console), compass: false };
@@ -139,7 +139,7 @@ export class Overlay {
     const items = Number(state.solved.pin) + Number(state.solved.badgePicked) + Number(g.hasKey);
     hud.chips(free && !prologue && place !== 'street' ? [...(g.soaked > 0 ? [{ icon: 'drop' as const, text: t('hud.soaked'), tone: 'signal' as const }] : []), { icon: 'badge', text: t('hud.items', { n: items }) }] : [], g.soaked > 0 ? t('hud.soakedDetail', { n: Math.ceil(g.soaked / 60) }) : '');
     const toggle = useSettings.getState().holdMode === 'toggle';
-    const guide = b && mode === 'walk' && ['office', 'meeting', 'sorting', 'suite', 'dispatch', 'studio'].includes(place) && distance > 2.5 ? b.label : '';
+    const guide = b && mode === 'walk' && (distance > 2.5 || Math.abs(b.at[2] - eye.y) > 2) ? b.label : '';
     hud.buttons(touch ? buttons({ mode, guide: Boolean(guide), replay: state.solved.voicemail && place !== 'street', locked: !state.solved.unlock, holds: hold }).map((x) => ({ ...x, label: t(x.label, { place: guide }) })) : []);
     if (touch) hud.keys([]);
     else if (mode === 'float') hud.keys([[['Esc'], t('menu.pause')]]);

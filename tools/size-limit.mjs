@@ -34,7 +34,7 @@ const gzipOwn = own.reduce((n, f) => n + gzipSync(readFileSync(dist + f)).length
 const transcoder = baked.filter((f) => f.startsWith('basis_transcoder')).reduce((n, f) => n + brotli(`baked/${f}`), 0);
 const rows = [
   ['application core', sum(core) + transcoder, 1.2 * MB],
-  ['prologue', stage('stairs') + weigh('burst') + weigh('water') + weigh('sounds'), 10 * MB],
+  ['prologue', stage('stairs') + weigh('burst') + weigh('water') + weigh('sounds') + weigh('ui'), 10 * MB],
   ['room 1 (with the physics engine)', stage('office') + weigh('leaves') + weigh('rooms') + weigh('clue') + weigh('chapter') + rapier, 46 * MB],
   ['room 2', weigh('key'), 11 * MB],
   // Not in the specification, which knows two rooms.
@@ -43,6 +43,7 @@ const rows = [
   ['room 5', weigh('dispatch') + weigh('checker'), 3.5 * MB],
   ['room 6', weigh('studio') + weigh('brickWhite'), 3.5 * MB],
   ['exit', stage('street'), 12 * MB],
+  ['music, one piece after the other', weigh('music'), 1.6 * MB],
 ];
 // Finer pictures that only Standard and High load, after the start.
 const lite = (name, pattern) => [name, pattern].reduce((n, x) => n + baked.filter((f) => f.startsWith(`${x}.`) && !f.includes('.fine.')).reduce((m, f) => m + statSync(`${dist}baked/${f}`).size, 0), 0);

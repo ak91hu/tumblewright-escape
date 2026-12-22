@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Builder, buildDispatch, buildOffice, buildSorting, buildStairs, buildStudio, buildSuite, CONSOLE_BELOW, DISPATCH, FIRE_DOOR, SORTING_DOOR, STUDIO, SUITE_DOOR, type Solid } from '@tumblewright/scene';
-import { route } from '../game/route';
+import { Builder, buildDispatch, buildOffice, buildSorting, buildStairs, buildStudio, buildSuite, CONSOLE_BELOW, DISPATCH, FIRE_DOOR, SORTING_DOOR, STUDIO, SUITE_DOOR, WELL, type Solid } from '@tumblewright/scene';
+import { flights, route } from '../game/route';
 
 const b = new Builder();
 b.detail = 2;
@@ -43,4 +43,18 @@ test('a closed door ends the way, and a click on furniture stops in front of it'
   const end = walk([...box, wall(3, 0, 1, 1)], [-4, 0], [3, 0]);
   near(end, [3, 0], 1.2);
   walk([...box, wall(0, 0.6, 0.4, 2.6)], [-3, 0.5], [3, 0.5]);
+});
+
+test('in the stairwell the way turns at every landing, down and up, from wherever the player stands', () => {
+  const floors = [0, 1, 2, 3].map((f) => -f * WELL.storey), door: Place = [FIRE_DOOR.x, FIRE_DOOR.y - 0.5];
+  for (const [i, from] of floors.entries()) for (const [k, to] of floors.entries()) {
+    const way = flights([...door, from], to);
+    assert.equal(way.length, Math.abs(i - k) * 4, `storey ${i} to ${k}`);
+    // No leg goes through the railing in the middle.
+    for (let n = 1; n < way.length; n++) assert.ok(way[n][0] === way[n - 1][0] || way[n][1] === way[n - 1][1], `storey ${i} to ${k}, leg ${n}`);
+  }
+  // Half way down the second flight only the rest is left.
+  const middle = (WELL.y0 + WELL.y1) / 2, below = flights([FIRE_DOOR.x + 1.1, middle, -2.5], -WELL.storey);
+  assert.deepEqual(below, [[FIRE_DOOR.x + 1.1, WELL.y1 - 0.9]]);
+  assert.equal(flights([FIRE_DOOR.x + 1.1, middle, -2.5], 0).length, 3);
 });

@@ -26,12 +26,12 @@ for (const p of Object.values(PRESETS)) Object.assign(p, qa.override);
 /** Look of a place, applied after tone mapping. */
 export interface Grade { exposure: number; contrast: number; saturation: number; tint: [number, number, number] }
 export const GRADES: Record<StageName, Grade> = {
-  office: { exposure: 1.04, contrast: 1.24, saturation: 1.06, tint: [0.992, 1, 1.008] },
+  office: { exposure: 1.08, contrast: 1.26, saturation: 1.14, tint: [1.01, 1, 0.985] },
   stairs: { exposure: 0.8, contrast: 1.2, saturation: 0.96, tint: [1, 1, 1] },
-  sorting: { exposure: 1.16, contrast: 1.22, saturation: 1.05, tint: [0.988, 1, 1.01] },
+  sorting: { exposure: 1.16, contrast: 1.24, saturation: 1.1, tint: [1, 1, 0.995] },
   suite: { exposure: 0.9, contrast: 1.28, saturation: 1.08, tint: [1.006, 1, 0.99] },
-  dispatch: { exposure: 1.2, contrast: 1.22, saturation: 1.08, tint: [1.02, 1, 0.965] },
-  studio: { exposure: 1.06, contrast: 1.2, saturation: 1.1, tint: [1, 1, 1] },
+  dispatch: { exposure: 1.08, contrast: 1.22, saturation: 1.08, tint: [1.02, 1, 0.965] },
+  studio: { exposure: 0.96, contrast: 1.3, saturation: 1.24, tint: [1.004, 1, 0.99] },
   street: { exposure: 2.05, contrast: 1.07, saturation: 0.9, tint: [0.985, 1.012, 0.985] },
 };
 
@@ -219,7 +219,7 @@ export class Post {
         this.#shafts = new Shafts(depth, camera, sun);
         lit = mirrored(color, depth, scenePass.getTextureNode('normal'), camera)(plain).add(this.#shafts.color);
       }
-      color = vec4(p.bloom ? lit.add((bloom(min(color as N, 8) as N, p.bloom, 0.35, 1.6) as N).rgb) : lit, 1);
+      color = vec4(p.bloom ? lit.add((bloom(min(color as N, 3) as N, p.bloom, 0.35, 1.6) as N).rgb) : lit, 1);
     } else color = scenePass.getTextureNode('output').sample(bend);
     const shown: N = (renderOutput(color) as N).rgb, luma: N = dot(shown, vec3(0.2126, 0.7152, 0.0722));
     let out: N = mix(vec3(luma), shown, this.grade.saturation).max(0);
