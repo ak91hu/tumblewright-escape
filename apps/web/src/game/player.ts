@@ -35,6 +35,7 @@ export class Player {
   #now?: string;
   #velocity = new THREE.Vector3();
   #fall = 0;
+  #ground = false;
   // The body behind the camera. The steps drive it, so what is seen and what is heard belong together.
   /** Counts steps; a foot lands at every whole number. */
   #gait = 0;
@@ -119,6 +120,7 @@ export class Player {
   }
   moveTo(at: THREE.Vector3) {
     this.position.copy(at);
+    this.#ground = false;
     const w = this.#worlds.get(this.#now!);
     if (!w) return;
     w.body.setTranslation({ x: at.x, y: at.y + FOOT + 0.02, z: at.z }, true);
@@ -186,10 +188,12 @@ export class Player {
     // The last bit is softer than the rest, so nothing snaps.
     this.#velocity.addScaledVector(change, Math.min(ease(13, dt), limit / Math.max(change.length(), 1e-4)));
     const falling = this.#fall;
-    this.#fall = Math.max(-8, this.#fall - 9.81 * dt);
+    // On the floor nothing pulls: the controller keeps the feet on it, and a pull into it would hold the body for a frame now and then.
+    this.#fall = this.#ground ? 0 : Math.max(-8, this.#fall - 9.81 * dt);
     w.controller.computeColliderMovement(w.collider, { x: this.#velocity.x * dt, y: this.#fall * dt, z: this.#velocity.z * dt });
     const move = w.controller.computedMovement(), p = w.body.translation();
-    if (w.controller.computedGrounded()) {
+    this.#ground = w.controller.computedGrounded();
+    if (this.#ground) {
       this.#fall = 0;
       if (falling < -1.4) { this.#knees.speed += falling * 0.22; this.onStep?.(1.5); }
     }
