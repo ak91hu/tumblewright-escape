@@ -333,14 +333,19 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   return lit(m, s.outdoor ? sky : room, id === 'street' && !s.outdoor ? sky : undefined, name === 'glass' ? 0.8 : s.glass ? 0.4 : soaked ? 0.75 : cloth ? 0.35 : 1, false, mapped);
 }
 
-/** Dark glass with a fracture: radial and ring cracks catch the light as thin pale lines around a hole with jagged edges. */
+/** Dark glass that something flew through: uneven cracks run out from the hole, others join them, and the hole follows their splinters. The whole part of the uv is the number of the pane. */
 function cracked(): { color: N; rough: N; solid: N } {
-  const q: N = uv().sub(vec2(0.6, 0.42)).toVar(), d: N = length(q), a: N = atan(q.y, q.x), n: N = noise(uv().mul(0.45)).toVar();
-  const radial: N = smoothstep(0.05, 0, abs(sin(a.mul(7).add(n.r.mul(3))))).mul(smoothstep(0.7, 0.1, d));
-  const ring: N = smoothstep(0.06, 0, abs(sin(d.add(n.g.mul(0.05)).mul(38)))).mul(smoothstep(0.35, 0.05, d)), crack: N = max(radial, ring).toVar();
-  // The panes are about 2.2 times as high as wide. Eleven uneven teeth close the circle without a seam.
-  const round: N = q.mul(vec2(1, 2.2)), turn: N = atan(round.y, round.x).div(2 * Math.PI).mul(11), tooth: N = abs(fract(turn).sub(0.5)).mul(2), uneven: N = fract(sin(turn.floor().add(11).mod(11).mul(12.9898)).mul(43758.5453));
-  const solid: N = step(tooth.mul(uneven.mul(0.16).add(0.05)).add(0.15), length(round));
+  const pane: N = uv().floor().toVar(), at: N = fract(uv()), roll = (n: N): N => fract(sin(n.mul(12.9898).add(pane.x.mul(78.233))).mul(43758.5453));
+  // In widths of a pane; the panes are about 2.2 times as high as wide.
+  const q: N = at.sub(vec2(roll(float(31)).mul(0.4).add(0.3), roll(float(32)).mul(0.4).add(0.3))).mul(vec2(1, 2.2)).toVar(), d: N = length(q).toVar(), n = 13;
+  // Every sector between two cracks has its own width and splinters.
+  const turn: N = atan(q.y, q.x).div(2 * Math.PI).add(0.5).mul(n).toVar(), k: N = turn.floor().toVar(), side = (i: N): N => i.add(roll(i.add(n).mod(n)).mul(0.62));
+  const from: N = k.sub(step(turn, side(k))).toVar(), lo: N = side(from).toVar(), hi: N = side(from.add(1)).toVar(), part: N = turn.sub(lo).div(hi.sub(lo)).toVar();
+  const of = (seed: number, i: N): N => roll(i.add(n).mod(n).add(seed)), line = (off: N, wide: number): N => { const w: N = max(fwidth(off), 0.0004); return smoothstep(w.add(wide), 0, off.abs()); };
+  const between2 = (seed: number, low: number, span: number): N => mix(of(seed, from), of(seed, from.add(1)), part).mul(span).add(low);
+  const arc: N = min(part, part.oneMinus()).mul(hi.sub(lo)).mul(2 * Math.PI / n).mul(d), reach: N = mix(of(50, from), of(50, from.add(1)), step(0.5, part)).mul(0.95).add(0.2);
+  const radial: N = line(arc, 0.0012).mul(step(d, reach)), joined: N = max(line(d.sub(between2(70, 0.17, 0.16)), 0.001), line(d.sub(between2(90, 0.36, 0.3)), 0.001).mul(step(0.45, of(110, from)))), crack: N = max(radial, joined).toVar();
+  const solid: N = step(between2(130, 0.02, 0.17), d);
   return { solid, color: mix(vec3(0.02, 0.025, 0.028), vec3(0.4, 0.42, 0.43), crack), rough: crack.mul(0.5).add(0.04) };
 }
 
@@ -351,7 +356,7 @@ function foliage(sky: Room): THREE.NodeMaterial {
   const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTextures[0], alphaTest: 0.42, side: THREE.DoubleSide }), day = sky === skies.day;
   m.name = 'leaves';
   // The picture is taken under an even sky; a deeper shade between the leaves keeps a spray from looking like one flat leaf.
-  const shade: N = pow((materialColor as N).rgb, vec3(day ? 1.8 : 1.3)).mul(1.3), full: N = shade.mul(tint()).mul(day ? vec3(0.66, 0.74, 0.62) : vec3(1.1, 1.16, 0.95));
+  const shade: N = pow((materialColor as N).rgb, vec3(day ? 1.8 : 1.2)).mul(day ? 1.3 : 1.65), full: N = shade.mul(tint()).mul(day ? vec3(0.66, 0.74, 0.62) : vec3(1.1, 1.16, 0.95));
   const albedo: N = mix(full, vec3(dot(full, vec3(0.3, 0.6, 0.1))), day ? 0.22 : 0).toVar();
   m.colorNode = vec4(albedo, (materialColor as N).a);
   // Both sides of a card take the normal of the crown, or every second leaf would face away from the light; the picture only ruffles it.

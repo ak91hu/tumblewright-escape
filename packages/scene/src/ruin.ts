@@ -92,9 +92,12 @@ export function shards(b: Builder, m: MaterialName, [x0, x1]: [number, number], 
 /** Curved, tapered blades in one mesh; `sample` returns a root or nothing. */
 export function weeds(b: Builder, sample: (r: () => number) => V3 | undefined, n: number, [h0, h1]: [number, number], seed: number, width = 0.012) {
   const r = rng(seed), pos: number[] = [], uv: number[] = [], idx: number[] = [], color: number[] = [];
+  // Grass stands in tufts, a few blades from one root.
+  let tuft: V3 | undefined, left = 0;
   for (let i = 0; i < n; i++) {
-    const root = sample(r);
-    if (!root) continue;
+    if (left-- <= 0) { tuft = sample(r); left = Math.floor(r() * 6); }
+    if (!tuft) continue;
+    const root: V3 = [tuft[0] + (r() - 0.5) * 0.035, tuft[1] + (r() - 0.5) * 0.035, tuft[2]];
     const h = h0 + (h1 - h0) * r(), yaw = r() * 6.28, lean = 0.15 + 0.55 * r(), w = width * (0.7 + 0.7 * r()), dx = Math.cos(yaw), dy = Math.sin(yaw), first = pos.length / 3, t0 = r();
     const c: V3 = [0.1 + 0.14 * t0, 0.13 + 0.11 * t0, 0.04 + 0.05 * t0];
     for (let k = 0; k < 3; k++) {

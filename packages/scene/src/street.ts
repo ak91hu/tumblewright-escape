@@ -79,10 +79,10 @@ function headquarters(b: Builder) {
   }
 }
 
-/** Pane with unit UVs, so that the fracture pattern fills it once. `yaw` 90 degrees faces the street. */
+/** Pane whose UVs run from a whole number to the next, which is the seed of its fracture. `yaw` 90 degrees faces the street. */
 function crackedPane(b: Builder, at: V3, w: number, h: number, flip = false, yaw = Math.PI / 2) {
-  const g = new THREE.PlaneGeometry(w, h);
-  if (flip) { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 1 - uv.getX(i), 1 - uv.getY(i)); }
+  const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, seed = Math.abs(Math.round(at[1] * 7 + at[2] * 13)) % 61, on = (v: number) => 0.002 + 0.996 * (flip ? 1 - v : v);
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, seed + on(uv.getX(i)), on(uv.getY(i)));
   b.add('crackedGlass', g, at, [Math.PI / 2, 0, yaw]);
 }
 
