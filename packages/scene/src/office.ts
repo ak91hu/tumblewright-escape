@@ -1,5 +1,6 @@
 import type { Builder, V3 } from './builder.ts';
-import { around, book, ceiling, glazing, pull, screws, vent } from './fittings.ts';
+import { around, binder, book, cable, ceiling, glazing, pull, screws, vent } from './fittings.ts';
+import { barStool, beads, coffeeTable, doorFrame, entranceLeaves, film, glassLeaf, sofa } from './joinery.ts';
 import type { MaterialName } from './palette.ts';
 import { tube } from './ruin.ts';
 import { FIRE_DOOR, WELL } from './stairs.ts';
@@ -99,6 +100,7 @@ function core(b: Builder) {
   b.in([x1 + 0.38, -15.2, 1.35], Math.PI / 2, () => { screws(b, around(0.586, 0.886, 0.02, 1)); vent(b, 'cabinetGrey', [0, 0, -0.32], 0.3, 6); });
   b.box('anthracite', [x1 + 0.385, -14.98, 1.35], [0.012, 0.03, 0.1], { bevel: 0.003 });
   b.label('hazard', [x1 + 0.3812, -15.25, 1.55], [0.13, 0.115], -Math.PI / 2 + Math.PI);
+  b.in([x, FIRE_DOOR.y, 0], Math.PI, () => doorFrame(b, 0, 0, dw, h));
   b.anchor('fireDoor', [x, FIRE_DOOR.y + 0.1, 1.2]);
   // Security cameras watch the door and the entrance.
   for (const [cx, cyy, yaw] of [[x - 1.5, FIRE_DOOR.y + 0.09, 0], [6.9, Y0 + 0.15, 0.6]] as const) b.in([cx, cyy, 2.72], yaw, () => {
@@ -115,22 +117,41 @@ function entrance(b: Builder) {
   b.box('alu', [cx, Y0, 0.03], [X1 - X0, 0.07, 0.06], { bevel: 0.003 });
   b.wall('glass', [cx, Y0, H / 2], [X1 - X0, H]);
   b.solid([cx, Y0, H / 2], [X1 - X0, 0.2, H]);
-  for (const s of [-1, 1]) b.box('chrome', [0.27 + s * 0.06, Y0 + 0.06, 1.1], [0.02, 0.03, 0.6]);
+  b.in([0.27, Y0, 0], 0, () => entranceLeaves(b, 1.49, 2.3));
+  const posts = Array.from({ length: 11 }, (_, i) => X0 + (i * (X1 - X0)) / 10);
+  beads(b, posts, Y0, H, (i) => i === 5);
+  posts.slice(1).forEach((p, i) => { if (i !== 5) film(b, p - (X1 - X0) / 20, Y0 - 0.002, (X1 - X0) / 10 - 0.05); });
+  // A mat with metal ribs takes the dirt of the street.
+  b.box('rubber', [0.27, Y0 + 0.85, 0.004], [1.7, 1.1, 0.008], { bevel: 0.002 });
+  for (let k = 0; k < 21; k++) b.box('alu', [0.27, Y0 + 0.33 + k * 0.052, 0.0085], [1.66, 0.008, 0.004], { bevel: 0.001 });
   b.box('plastic', [1.16, Y0 + 0.055, 1.15], [0.08, 0.03, 0.12], { bevel: 0.008 });
   b.box('drumRed', [1.16, Y0 + 0.072, 1.19], [0.03, 0.004, 0.006], { bevel: 0 });
-  b.label('entranceSign', [0.27, Y0 + 0.045, 1.6], [0.5, 0.12], Math.PI);
+  b.label('entranceSign', [0.27, Y0 + 0.045, 1.72], [0.5, 0.12], Math.PI);
   b.anchor('entranceDoor', [0.27, Y0 + 0.05, 1.2]);
   // Lift lobby.
   b.box('wall', [cx, Y0 - 3.6, H / 2], [X1 - X0, 0.2, H], { bevel: 0 });
   for (const x of [-1.2, 1.7]) {
     b.box('anthracite', [x, Y0 - 3.48, 1.12], [1.26, 0.06, 2.24]);
-    for (const s of [-1, 1]) b.box('alu', [x + s * 0.276, Y0 - 3.44, 1.07], [0.545, 0.02, 2.1], { bevel: 0.002 });
+    for (const s of [-1, 1]) b.box('brushed', [x + s * 0.276, Y0 - 3.44, 1.07], [0.545, 0.02, 2.1], { bevel: 0.002 });
     b.label('liftSign', [x, Y0 - 3.445, 2.33], [0.3, 0.12], Math.PI);
   }
   b.box('plastic', [0.25, Y0 - 3.48, 1.1], [0.09, 0.03, 0.2], { bevel: 0.004 });
   // Reception desk with the telephone; the counter faces the entrance walkway.
   b.in([-4.1, -18.4, 0], Math.PI / 2, () => {
-    b.box('oak', [0, -0.35, 0.53], [2.6, 0.06, 1.06], { bevel: 0.006 });
+    b.box('oak', [0, -0.35, 0.58], [2.6, 0.06, 0.96], { bevel: 0.006 });
+    b.box('anthracite', [0, -0.335, 0.05], [2.56, 0.05, 0.1], { bevel: 0.002 });
+    // Grooves with a metal strip divide the front; a rail for bags runs below the counter.
+    b.trim(() => {
+      for (let k = -2; k <= 2; k++) b.box('hole', [k * 0.52, -0.3802, 0.58], [0.006, 0.0012, 0.95], { bevel: 0 });
+      b.box('brushed', [0, -0.3806, 0.86], [2.6, 0.0024, 0.012], { bevel: 0 });
+      for (const q of [-1.05, 1.05]) b.box('brushed', [q, -0.398, 0.99], [0.024, 0.036, 0.024], { bevel: 0.003 });
+    });
+    b.cyl('brushed', [0, -0.42, 0.99], 0.011, 2.24, { segs: 18, rot: [0, Math.PI / 2, 0] });
+    // Drawers under the desk, a lamp under the counter, the cable of the telephone.
+    b.box('laminate', [-0.92, 0.02, 0.4], [0.42, 0.56, 0.62], { bevel: 0.004 });
+    for (const [q, t] of [[0.19, 0.19], [0.39, 0.19], [0.595, 0.19]]) { b.box('laminate', [-0.92, 0.306, q], [0.412, 0.016, t], { bevel: 0.003 }); b.in([-0.92, 0.314, q + 0.05], Math.PI, () => pull(b, [0, 0, 0], 0.16, { m: 'anthracite', reach: 0.022 })); }
+    b.box('panel', [0, -0.24, 1.0625], [2.2, 0.02, 0.005], { bevel: 0 });
+    cable(b, [[0.53, -0.25, 1.1], [0.48, -0.2, 1.06], [0.46, -0.18, 0.9], [0.44, -0.2, 0.76]], 0.0028);
     b.box('laminate', [0, 0.02, 0.74], [2.48, 0.66, 0.03]);
     b.box('laminate', [0, -0.33, 1.08], [2.64, 0.26, 0.03]);
     for (const s of [-1, 1]) b.box('oak', [s * 1.27, 0.02, 0.53], [0.05, 0.66, 1.06]);
@@ -149,47 +170,68 @@ function entrance(b: Builder) {
   // Coat rack.
   b.cyl('anthracite', [-7.5, -16.7, 0.9], 0.02, 1.8, { segs: 14, solid: true });
   b.cyl('anthracite', [-7.5, -16.7, 0.012], 0.2, 0.024);
-  for (let k = 0; k < 4; k++) b.box('anthracite', [-7.5 + 0.07 * Math.cos(k * 1.57 + 0.4), -16.7 + 0.07 * Math.sin(k * 1.57 + 0.4), 1.72], [0.14, 0.016, 0.016], { rot: [0, -0.4, k * 1.57 + 0.4] });
+  for (let k = 0; k < 4; k++) { const c = Math.cos(k * 1.57 + 0.4), n = Math.sin(k * 1.57 + 0.4), at = (q: number, z: number): V3 => [-7.5 + q * c, -16.7 + q * n, z]; tube(b, 'anthracite', [at(0.01, 1.66), at(0.06, 1.665), at(0.1, 1.69), at(0.125, 1.735), at(0.13, 1.775)], 0.0085, 10); b.sphere('oak', at(0.13, 1.782), 0.016, [1, 1, 1], 14); }
+  b.sphere('oak', [-7.5, -16.7, 1.81], 0.028, [1, 1, 0.8], 18);
 }
 
 function kitchen(b: Builder) {
   const x = X0 + 0.31;
   for (let k = 0; k < 4; k++) {
     const y = -13.0 - k * 0.62;
-    b.box('laminate', [x, y, 0.49], [0.58, 0.61, 0.78], { bevel: 0.003 });
-    b.box('anthracite', [x + 0.3, y, 0.84], [0.02, 0.4, 0.012]);
-    if (k !== 1) b.box('laminate', [X0 + 0.18, y, 1.9], [0.34, 0.61, 0.62], { bevel: 0.003 });
+    b.box('laminate', [x - 0.012, y, 0.49], [0.556, 0.616, 0.78], { bevel: 0.002 });
+    const drawers = k === 2 ? [[0.23, 0.254], [0.49, 0.254], [0.75, 0.254]] : [[0.49, 0.774]];
+    for (const [z, t] of drawers) {
+      b.box('laminate', [x + 0.279, y, z], [0.018, 0.612, t], { bevel: 0.003 });
+      b.in([x + 0.288, y, z + t / 2 - 0.05], Math.PI / 2, () => pull(b, [0, 0, 0], 0.22, { m: 'brushed', reach: 0.028, thick: 0.01 }));
+    }
+    if (k !== 1) {
+      b.box('laminate', [X0 + 0.172, y, 1.9], [0.324, 0.616, 0.62], { bevel: 0.002 });
+      b.box('laminate', [X0 + 0.344, y, 1.9], [0.018, 0.612, 0.614], { bevel: 0.003 });
+      b.in([X0 + 0.353, y + (k % 2 ? 0.25 : -0.25), 1.68], Math.PI / 2, () => pull(b, [0, 0, 0], 0.1, { upright: true, m: 'brushed', reach: 0.024, thick: 0.009 }));
+      b.box('panel', [X0 + 0.2, y, 1.587], [0.03, 0.5, 0.004], { bevel: 0 });
+    }
   }
   b.box('anthracite', [x - 0.02, -13.93, 0.05], [0.5, 2.48, 0.1]);
   b.box('oak', [x + 0.01, -13.93, 0.9], [0.62, 2.5, 0.04]);
   b.solid([x, -13.93, 0.6], [0.64, 2.5, 1.2]);
+  // Tiles behind the worktop, with a rail for cloths.
+  b.box('ceramic', [X0 + 0.006, -13.93, 1.255], [0.012, 2.48, 0.67], { bevel: 0 });
+  b.trim(() => { for (let k = 1; k < 7; k++) b.box('cabinetGrey', [X0 + 0.0124, -13.93, 0.92 + k * 0.0957], [0.0008, 2.48, 0.003], { bevel: 0 }); for (let k = 0; k <= 12; k++) for (let j = 0; j < 7; j++) b.box('cabinetGrey', [X0 + 0.0124, -15.1 + k * 0.2 - (j % 2) * 0.1, 0.968 + j * 0.0957], [0.0008, 0.003, 0.0957], { bevel: 0 }); });
   // Sink and tap.
   b.box('steel', [x, -13.62, 0.922], [0.4, 0.46, 0.004], { bevel: 0.001 });
   b.box('anthracite', [x + 0.01, -13.62, 0.9245], [0.32, 0.38, 0.002], { bevel: 0 });
-  b.cyl('chrome', [x - 0.18, -13.62, 1.04], 0.012, 0.23, { segs: 14 });
-  b.box('chrome', [x - 0.1, -13.62, 1.16], [0.18, 0.02, 0.02], { bevel: 0.006 });
+  b.lathe('chrome', [x - 0.18, -13.62, 0.924], [[0, 0], [0.026, 0], [0.026, 0.006], [0.018, 0.012], [0.016, 0.07], [0.012, 0.076], [0, 0.076]], 28);
+  tube(b, 'chrome', Array.from({ length: 15 }, (_, i): V3 => { const a = Math.min(1, Math.max(0, (i - 2) / 11)) * Math.PI; return [x - 0.1 - 0.08 * Math.cos(a), -13.62, i < 2 ? 0.99 + i * 0.09 : i > 13 ? 1.12 : 1.17 + 0.08 * Math.sin(a)]; }), 0.0095, 16);
+  b.box('chrome', [x - 0.18, -13.585, 0.985], [0.012, 0.075, 0.01], { bevel: 0.003, rot: [0.3, 0, 0] });
+  b.cyl('chrome', [x + 0.01, -13.62, 0.9262], 0.026, 0.002, { segs: 24 });
   // Coffee machine.
-  b.box('plastic', [x - 0.04, -14.45, 1.11], [0.4, 0.3, 0.38], { bevel: 0.012 });
+  b.box('plastic', [x - 0.04, -14.45, 1.11], [0.4, 0.3, 0.38], { round: 0.016 });
+  b.box('brushed', [x + 0.2, -14.45, 0.972], [0.088, 0.23, 0.003], { bevel: 0.001 });
+  b.trim(() => { for (let k = 0; k < 9; k++) b.box('hole', [x + 0.2, -14.538 + k * 0.022, 0.9738], [0.07, 0.008, 0.0006], { bevel: 0 }); for (const s of [-1, 1]) b.cyl('chrome', [x + 0.2, -14.45 + s * 0.018, 1.122], 0.006, 0.02, { segs: 14 }); });
+  b.box('tubeGlass', [x - 0.09, -14.45, 1.345], [0.2, 0.22, 0.09], { bevel: 0.004 });
+  b.box('plastic', [x - 0.09, -14.45, 1.394], [0.21, 0.23, 0.012], { bevel: 0.004 });
   b.box('anthracite', [x + 0.2, -14.45, 0.945], [0.1, 0.26, 0.05], { bevel: 0.006 });
   b.box('chrome', [x + 0.19, -14.45, 1.16], [0.07, 0.1, 0.06], { bevel: 0.008 });
   b.label('coffeePanel', [x + 0.1605, -14.45, 1.245], [0.22, 0.07], Math.PI / 2);
-  mug(b, x + 0.205, -14.45, 0.971, 'ceramic', 0.8, false);
+  mug(b, x + 0.205, -14.45, 0.9745, 'ceramic', 0.8, false);
   b.anchor('coffee', [x + 0.15, -14.45, 1.15]);
   for (let k = 0; k < 3; k++) mug(b, x - 0.1, -14.74 - k * 0.115, 0.921, k % 2 ? 'ceramicBlue' : 'ceramic', 0.3, false);
   // Fridge.
   b.box('steel', [x + 0.02, -15.56, 0.95], [0.62, 0.62, 1.88], { bevel: 0.01, solid: true });
   b.box('anthracite', [x + 0.332, -15.56, 1.22], [0.004, 0.6, 0.006], { bevel: 0 });
-  for (const z of [1.5, 0.95]) b.box('alu', [x + 0.345, -15.31, z], [0.03, 0.02, 0.4]);
+  for (const z of [1.47, 0.97]) b.in([x + 0.33, -15.31, z], Math.PI / 2, () => pull(b, [0, 0, 0], 0.4, { upright: true, m: 'brushed', reach: 0.045, thick: 0.017 }));
+  b.box('anthracite', [x + 0.3315, -15.56, 0.055], [0.003, 0.56, 0.07], { bevel: 0 });
   // High table and bar stools.
   b.box('oak', [-5.2, -14.2, 1.06], [0.8, 1.8, 0.04], { bevel: 0.008 });
-  for (const s of [-1, 1]) b.box('anthracite', [-5.2, -14.2 + s * 0.7, 0.52], [0.5, 0.06, 1.04]);
+  for (const s of [-1, 1]) {
+    for (const e of [-1, 1]) b.box('anthracite', [-5.2 + e * 0.27, -14.2 + s * 0.7, 0.52], [0.045, 0.045, 1.04], { bevel: 0.004 });
+    for (const z of [0.0225, 1.018]) b.box('anthracite', [-5.2, -14.2 + s * 0.7, z], [0.5, 0.044, 0.044], { bevel: 0.004 });
+  }
+  b.box('anthracite', [-5.2, -14.2, 0.3], [0.03, 1.36, 0.03], { bevel: 0.004 });
   b.solid([-5.2, -14.2, 0.55], [0.8, 1.8, 1.1]);
   for (const [sx, sy] of [[-1, -0.45], [-1, 0.45], [1, -0.45], [1, 0.45]]) {
     const px = -5.2 + sx * 0.72, py = -14.2 + sy;
-    b.cyl('chrome', [px, py, 0.38], 0.022, 0.72, { segs: 16 });
-    b.cyl('chrome', [px, py, 0.012], 0.2, 0.024, { segs: 32 });
-    b.lathe('fabric', [px, py, 0.74], [[0, 0], [0.16, 0], [0.18, 0.02], [0.18, 0.05], [0.16, 0.07], [0, 0.072]], 32);
-    b.solid([px, py, 0.4], [0.34, 0.34, 0.8]);
+    barStool(b, px, py);
   }
   b.anchor('stool', [-4.48, -13.75, 0.85]);
   mug(b, -5.1, -13.9, 1.081, 'ceramic', 2.2);
@@ -248,9 +290,20 @@ function booths(b: Builder) {
     b.solid([0, 0.5, 1.1], [1.2, 0.2, 2.2]);
     b.box('anthracite', [0, 0, 2.28], [1.36, 1.24, 0.08], { bevel: 0.01 });
     b.box('panel', [0, 0, 2.235], [0.3, 0.3, 0.008], { bevel: 0 });
+    // Quilted cloth: seams on the walls, a welt along the open edge, a socket at the desk.
+    b.trim(() => {
+      for (const s of [-1, 1]) {
+        for (const z of [0.56, 1.12, 1.68]) for (const q of [-1, 1]) tube(b, 'felt', [[s * 0.62 + q * 0.0405, -0.59, z], [s * 0.62 + q * 0.0405, 0.53, z]], 0.0026, 4);
+        tube(b, 'felt2', [[s * 0.62, -0.602, 0.02], [s * 0.62, -0.602, 2.22]], 0.006, 6);
+      }
+      for (const q of [-0.29, 0, 0.29]) tube(b, 'felt2', [[q, 0.539, 1.02], [q, 0.539, 2.2]], 0.0026, 4);
+      for (const q of [-1, 1]) b.cyl('anthracite', [q * 0.62, -0.5, 0.006], 0.025, 0.012, { segs: 14 });
+    });
+    b.box('plastic', [0.42, 0.536, 1.1], [0.15, 0.008, 0.075], { bevel: 0.003 });
+    for (const q of [-1, 1]) b.cyl('hole', [0.42 + q * 0.035, 0.5316, 1.1], 0.019, 0.0012, { segs: 20, rot: [Math.PI / 2, 0, 0] });
     b.box('laminate', [0, 0.36, 0.98], [1.14, 0.34, 0.03]);
     b.box('anthracite', [0, -0.12, 0.48], [0.4, 0.32, 0.04]);
-    b.box('fabric', [0, -0.12, 0.535], [0.4, 0.32, 0.07], { bevel: 0.025 });
+    b.box('fabric', [0, -0.12, 0.535], [0.4, 0.32, 0.07], { round: 0.03, steps: 4 });
     b.box('anthracite', [0, -0.12, 0.23], [0.06, 0.06, 0.46]);
     b.solid([0, 0.2, 0.5], [1.1, 0.8, 1]);
     if (k === 0) {
@@ -329,21 +382,14 @@ export const buildTargetChair = (b: Builder) => chair(b, TARGET.x - 0.12, TARGET
 function quietZone(b: Builder) {
   for (const y of [-11.4, -4, 0.6, 5.2, 8]) plant(b, 6.6, y, 0, { h: b.uniform(0.75, 1), s: b.uniform(0.95, 1.05) });
   b.in([6.3, -8.8, 0], -Math.PI / 2, () => {
-    b.box('felt2', [0, 0.06, 0.24], [2, 0.84, 0.3], { bevel: 0.04 });
-    for (const s of [-1, 1]) {
-      b.box('felt2', [s * 0.43, -0.02, 0.43], [0.84, 0.66, 0.12], { bevel: 0.04 });
-      b.box('felt2', [s * 0.94, 0.06, 0.4], [0.14, 0.86, 0.46], { bevel: 0.04 });
-    }
-    b.box('felt2', [0, 0.42, 0.58], [1.74, 0.2, 0.6], { bevel: 0.06 });
-    for (const sx of [-0.9, 0.9]) for (const sy of [-0.3, 0.4]) b.cyl('anthracite', [sx, sy, 0.05], 0.02, 0.1, { segs: 12 });
-    b.solid([0, 0.06, 0.4], [2.02, 0.9, 0.8]);
+    sofa(b);
   });
   b.anchor('sofa', [6.3, -8.8, 0.6]);
-  b.cyl('oak', [5, -8.8, 0.42], 0.36, 0.03, { segs: 48 });
-  b.cyl('anthracite', [5, -8.8, 0.21], 0.03, 0.4, { segs: 16 });
-  b.cyl('anthracite', [5, -8.8, 0.01], 0.22, 0.02, { segs: 40 });
+  b.in([5, -8.8, 0], 0, () => coffeeTable(b));
   b.solid([5, -8.8, 0.22], [0.6, 0.6, 0.44]);
-  mug(b, 5.1, -8.7, 0.436, 'ceramicBlue', 1);
+  mug(b, 5.1, -8.66, 0.436, 'ceramicBlue', 1);
+  // Two magazines, one left open on its face.
+  for (const [k, m] of (['bookB', 'coral'] as const).entries()) b.box(m, [4.86, -8.86, 0.4385 + k * 0.0052], [0.21, 0.275, 0.005], { bevel: 0.0008, rot: [0, 0, 0.3 + k * 0.22] });
   // Bookcase on the west wall.
   b.in([X0 + 0.2, -10.8, 0], Math.PI / 2, () => {
     for (const s of [-1, 1]) b.box('oak', [s * 0.785, 0, 0.95], [0.03, 0.34, 1.9]);
@@ -359,6 +405,7 @@ function quietZone(b: Builder) {
         x += w;
       }
     }
+    b.box('anthracite', [0, -0.13, 0.019], [1.53, 0.02, 0.036], { bevel: 0 });
     b.solid([0, 0, 0.95], [1.6, 0.36, 1.9]);
   });
   // Lockers; number 7 is open.
@@ -373,11 +420,16 @@ function quietZone(b: Builder) {
       b.label('lockerNote', [x - 0.2195, y, 1.62], [0.21, 0.28], Math.PI / 2, 0.04);
       b.anchor('locker', [x - 0.2, y, 1.6]);
     } else {
-      b.box('laminate', [x, y, 0.95], [0.48, 0.49, 1.9]);
+      b.box('laminate', [x - 0.009, y, 0.95], [0.462, 0.496, 1.9], { bevel: 0.001 });
+      b.box('laminate', [x + 0.231, y, 0.965], [0.018, 0.488, 1.856], { bevel: 0.0025 });
+      b.trim(() => { b.cyl('brushed', [x + 0.2415, y + 0.17, 0.88], 0.011, 0.005, { segs: 20, rot: [0, Math.PI / 2, 0] }); b.box('hole', [x + 0.2443, y + 0.17, 0.88], [0.0005, 0.0016, 0.01], { bevel: 0 }); });
       b.in([x + 0.24, y, 1], Math.PI / 2, () => { pull(b, [0.17, 0, 0], 0.13, { upright: true, m: 'anthracite', reach: 0.024 }); vent(b, 'cabinetGrey', [0, 0, 0.8], 0.2, 3, 0.022); vent(b, 'cabinetGrey', [0, 0, -0.86], 0.2, 3, 0.022); });
       b.label(`locker${j + 1}`, [x + 0.2405, y, 1.65], [0.09, 0.06], Math.PI / 2);
     }
   }
+  // What nobody found another place for lies on top.
+  b.in([X0 + 0.24, 1.6, 1.9], 0.1, () => { b.box('cardboard', [0, 0, 0.11], [0.34, 0.44, 0.22], { bevel: 0.003 }); b.box('boxTape', [0, 0, 0.2205], [0.05, 0.44, 0.001], { bevel: 0 }); });
+  for (const [k, m] of (['bookA', 'bookC', 'bookB', 'bookA'] as const).entries()) b.in([X0 + 0.22, 2.35 + k * 0.078, 1.9], Math.PI / 2, () => binder(b, m, [0.074, 0.28, 0.315]));
   b.solid([X0 + 0.25, 3.45, 0.95], [0.5, 5, 1.9]);
 }
 
@@ -387,11 +439,13 @@ function meetingRow(b: Builder) {
   for (const [a, c] of [[X0, d0], [d1, X1]]) {
     const cx = (a + c) / 2, w = c - a;
     b.wall('glass', [cx, Y1, H / 2], [w, H]);
-    b.box('frost', [cx, Y1 - 0.006, 1.35], [w, 0.004, 0.32], { bevel: 0 });
     b.solid([cx, Y1, H / 2], [w, 0.12, H]);
     b.box('alu', [cx, Y1, 0.03], [w, 0.07, 0.06], { bevel: 0.003 });
   }
   b.wall('glass', [MEETING_DOOR.x, Y1, 2.58], [MEETING_DOOR.w, 0.84]);
+  const posts = [X0 + 0.03, -6.7, -5.3, -4.53, -3.3, -2.1, -0.85, d0 - 0.025, d1 + 0.025, 2.1, 3.8, 5.5, X1 - 0.1], gap = (i: number) => i === 7 || [-6.7, -3.3].includes(posts[i]);
+  beads(b, posts, Y1, H, gap);
+  for (let i = 1; i < posts.length; i++) if (!gap(i - 1)) film(b, (posts[i - 1] + posts[i]) / 2, Y1 - 0.0025, posts[i] - posts[i - 1] - 0.05);
   for (const x of [X0 + 0.03, -6.7, -5.3, -4.53, -3.3, -2.1, -0.85, d0 - 0.025, d1 + 0.025, 2.1, 3.8, 5.5, X1 - 0.1]) b.box('alu', [x, Y1, H / 2], [0.05, 0.08, H], { bevel: 0.003 });
   b.box('alu', [(X0 + X1) / 2, Y1, H - 0.06], [X1 - X0, 0.1, 0.12], { bevel: 0.003 });
   b.box('alu', [MEETING_DOOR.x, Y1, 2.13], [MEETING_DOOR.w, 0.08, 0.05], { bevel: 0.003 });
@@ -401,8 +455,7 @@ function meetingRow(b: Builder) {
   b.box('accent', [(MEETING.x + s0) / 2, Y2 + 0.1, H / 2], [s0 - MEETING.x, 0.2, H], { bevel: 0, solid: true });
   b.box('accent', [(s1 + X1) / 2, Y2 + 0.1, H / 2], [X1 - s1, 0.2, H], { bevel: 0, solid: true });
   b.box('accent', [sx, Y2 + 0.1, (sh + H) / 2], [sw, 0.2, H - sh], { bevel: 0 });
-  for (const s of [-1, 1]) b.box('alu', [sx + s * (sw / 2 + 0.025), Y2 - 0.006, sh / 2 + 0.02], [0.05, 0.014, sh + 0.04], { bevel: 0.003 });
-  b.box('alu', [sx, Y2 - 0.006, sh + 0.025], [sw, 0.014, 0.05], { bevel: 0.003 });
+  doorFrame(b, sx, Y2, sw, sh);
   b.box('alu', [sx, Y2 + 0.1, 0.004], [sw, 0.24, 0.008], { bevel: 0.002 });
   b.label('sortingSign', [sx, Y2 - 0.004, sh + 0.2], [0.75, 0.15]);
   b.box('plastic', [s0 - 0.16, Y2 - 0.015, 1.12], [0.08, 0.03, 0.13], { bevel: 0.008 });
@@ -413,8 +466,8 @@ function meetingRow(b: Builder) {
   b.box('wall', [(X0 - 0.8) / 2, Y2 + 0.1, H / 2], [-0.8 - X0, 0.2, H], { bevel: 0, solid: true });
   // Two furnished neighbours with closed doors.
   for (const [k, x] of [-6.4, -2.7].entries()) {
-    b.box('frost', [x + 0.45, Y1 - 0.03, 1.05], [0.88, 0.03, 2.1], { bevel: 0.003 });
-    b.box('alu', [x + 0.1, Y1 - 0.065, 1.05], [0.02, 0.04, 0.35]);
+    b.in([x + 0.45 + 0.5, Y1 - 0.03, 0], Math.PI, () => glassLeaf(b, 1, 2.1));
+    b.box('alu', [x + 0.45, Y1, 2.14], [1.35, 0.08, 0.05], { bevel: 0.003 });
     b.label(k ? 'sign3' : 'sign1', [x + 0.45, Y1 - 0.055, 2.3], [0.55, 0.14]);
     b.box('oak', [x, Y1 + 3, 0.73], [1.1, 2.4, 0.04], { bevel: 0.008 });
     b.box('anthracite', [x, Y1 + 3, 0.355], [0.5, 0.12, 0.71]);

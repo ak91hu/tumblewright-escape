@@ -5,7 +5,7 @@ import * as THREE from 'three';
 /** Size of the picture and wanted texels per metre. The large surfaces are listed; everything else is lit by probes. */
 export const LIGHTMAPS = {
   office: { size: [2048, 1024], texels: { carpet: 20, wall: 16, ceiling: 12, tileDark: 16, accent: 16, laminate: 32, oak: 32 } },
-  stairs: { size: [1024, 512], texels: { stairPaint: 14, stairConcrete: 14 } },
+  stairs: { size: [1024, 1024], texels: { stairPaint: 14, stairConcrete: 14 } },
   sorting: { size: [1024, 512], texels: { epoxy: 46, wall: 26, accent: 26, ceiling: 20 } },
   suite: { size: [1024, 512], texels: { parquet: 50, wall: 26, accent: 26, ceiling: 20, laminate: 30 } },
   dispatch: { size: [1024, 512], texels: { checker: 46, plasterWarm: 26 } },

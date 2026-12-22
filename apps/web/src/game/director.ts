@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { train, type Model } from '@tumblewright/classifier';
 import type { RunResult } from '@tumblewright/robot-sim';
 import { PREVIEW, type Course } from '@tumblewright/robot-sim/course';
-import { buildingKey, cellCentre, DISPATCH, ENTRANCE, FIRE_DOOR, GATES, LOBBY_DOOR, LOBBY_LANDING, MEETING, MEETING_DOOR, SORTING, SORTING_DOOR, STUDIO, SUITE, SUITE_DOOR, TARGET, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { buildingKey, cellCentre, DISPATCH, ENTRANCE, FIRE_DOOR, GATES, LOBBY_DOOR, LOBBY_LANDING, MEETING, MEETING_DOOR, SORTING, SORTING_DOOR, STUDIO, SUITE, SUITE_DOOR, TARGET, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3, floodLevel } from '@tumblewright/scene';
 import { drawBoard, drawCountdown, drawKeypad, desktopArt, drawRobotBoard, Picture } from '../engine/labels';
 import { moving, PLACES, rooms } from '../engine/materials';
 import { drawCounter, drawLane, drawNightDesk } from '../engine/dispatch-art';
@@ -924,6 +924,7 @@ export class Director {
         this.player.setRobot(this.robot.root.position);
         this.player.soaked = Math.min(1, g.soaked / 90);
         this.player.update(dt, true);
+        if (g.place === 'office') this.#kick(dt);
         if (g.place === 'suite' && world.papers!.stir(this.player.position, this.player.moving, dt)) sound.rustle();
         if (this.player.tired > 0.5 && (this.#puff -= dt) < 0) { this.#puff = 2.4 - this.player.tired; sound.pant(this.player.tired * 0.6 - 0.1); }
         this.#whistle(dt);
@@ -1035,7 +1036,16 @@ export class Director {
   }
   #photo(camera: THREE.PerspectiveCamera, id: string) {
     const water = this.world.water!, p = (POSES as Record<string, Pose>)[id];
-    if (id === 'camP3') { this.prologue.burst = 1.15; water.level = 0.82; water.update(1.15, v3([0, -13.8, 0]), 0.3, 1); this.world.surge!.update(1.15, water.edge); this.world.stages.get('stairs')!.doors.fire.set(true, true); this.world.stages.get('stairs')!.doors.fire.group.rotation.y = 1.08; return; }
+    const burst = ({ camP3: 1.15, camP4: 2.4, camP5: 5, camP6: 20 } as Record<string, number>)[id];
+    if (burst) {
+      this.prologue.burst = burst;
+      water.level = floodLevel(burst);
+      water.update(burst, v3([0, -13.8, 0]), 0.3, burst < 9 ? 1 : 0);
+      this.world.surge!.update(burst, water.edge);
+      this.world.stages.get('stairs')!.doors.fire.set(true, true);
+      this.world.stages.get('stairs')!.doors.fire.group.rotation.y = 1.08;
+      return;
+    }
     this.world.stages.get('stairs')!.doors.fire.set(false, true);
     water.level = WATER_LEVEL.high;
     water.update(4, v3([p.at[0] + 0.2, p.at[1] + 0.55, 0]), 0.9, 0);
@@ -1058,6 +1068,18 @@ export class Director {
       this.robot.wave(2);
       say('say.robotHello');
     }
+  }
+  #kicked = 0;
+  /** Things that the flood left on the floor give way to the feet. */
+  #kick(dt: number) {
+    const { x, z } = this.player.position, hit = this.world.surge?.nudge(x, -z);
+    this.#kicked -= dt;
+    if (!hit) return;
+    this.world.updateShadows();
+    if (this.#kicked > 0) return;
+    this.#kicked = 0.35;
+    const soft = ['paper', 'page', 'sheaf', 'folder'].includes(hit);
+    sound.play(soft ? 'paper' : 'parcel', { at: [x, -z, 0], gain: soft ? 0.5 : 0.35, rate: 0.9 + Math.random() * 0.4, echo: 0.3 });
   }
   /** A foot lands: the floor decides how it sounds, the body how hard it comes down. */
   #step(force: number) {

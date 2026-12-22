@@ -15,7 +15,7 @@ export interface Stage { build(b: Builder): void; outside?(b: Builder): void; /*
 export type StageName = 'office' | 'stairs' | 'sorting' | 'suite' | 'dispatch' | 'studio' | 'street';
 /** Surfaces with a pattern of their own in each stage, its doors and movable things included. Their pictures are loaded with the stage. */
 export const PATTERNED: Record<StageName, MaterialName[]> = {
-  office: ['carpet', 'ceiling', 'tileDark', 'oak', 'fabric', 'fabricBlue', 'keys'], stairs: ['brushed'],
+  office: ['carpet', 'ceiling', 'tileDark', 'oak', 'fabric', 'fabricBlue', 'keys', 'brushed'], stairs: ['brushed'],
   sorting: ['ceiling', 'oak', 'keys', 'brushed'],
   suite: ['parquet', 'ceiling', 'oak', 'fabric', 'fabricBlue', 'keys'],
   dispatch: ['checker', 'benchWood', 'brushed'],

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { type Builder, type V3 } from './builder.ts';
 import { around, bezel, cable, ceiling, gland, glazing, hinge, print, pull, screws, sheet, vent } from './fittings.ts';
 import { carton, keyboard, mouse, mug } from './props.ts';
+import { doorFrame } from './joinery.ts';
 import type { MaterialName } from './palette.ts';
 import { extrude } from './ruin.ts';
 
@@ -68,8 +69,7 @@ function openWall(b: Builder, m: MaterialName, door: { x: number; w: number; h: 
   b.box(m, [(r + X1) / 2, y, TOP / 2], [X1 - r, thick, TOP], { bevel: 0, solid: true });
   b.box(m, [x, y, (h + TOP) / 2], [w, thick, TOP - h], { bevel: 0 });
   b.box('anthracite', [(X0 + l - 0.07) / 2, edge + face * 0.006, 0.05], [l - X0 - 0.07, 0.012, 0.1], { bevel: 0.002 });
-  for (const s of [-1, 1]) b.box('alu', [x + s * (w / 2 + 0.03), edge + face * 0.007, h / 2 + 0.03], [0.06, 0.014, h + 0.06], { bevel: 0.003 });
-  b.box('alu', [x, edge + face * 0.007, h + 0.03], [w, 0.014, 0.06], { bevel: 0.003 });
+  b.in([x, edge, 0], face > 0 ? Math.PI : 0, () => doorFrame(b, 0, 0, w, h));
 }
 
 /** A closed parcel; the machine sees the same kinds. */

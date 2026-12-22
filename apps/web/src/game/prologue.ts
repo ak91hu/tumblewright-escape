@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { FIRE_DOOR, toWorld, WATER_LEVEL, WELL, type V3 } from '@tumblewright/scene';
+import { FIRE_DOOR, floodLevel, toWorld, WATER_LEVEL, WELL, type V3 } from '@tumblewright/scene';
 import { flood } from '../engine/materials';
 import type { World } from '../engine/world';
 import { useSettings } from '../settings';
@@ -14,9 +14,9 @@ const smooth = THREE.MathUtils.smoothstep, lerp = THREE.MathUtils.lerp;
 /** Camera path of the cutscene: seconds, eye, look-at, roll (Blender axes). */
 const PATH: [number, V3, V3, number][] = [
   [0, [0, -13.55, 1.6], [0.35, -12.2, 1.05], 0], [0.5, [0, -13.8, 1.55], [0.4, -11.1, 0.5], 0.02], [2.6, [0.04, -13.7, 1.42], [0.4, -11, 0.42], -0.05],
-  [3.6, [0.28, -12.2, 0.95], [0.5, -9.5, 0.4], 0.12], [4.7, [0.4, -10.4, 0.5], [1.4, -7.5, 0.35], -0.14], [5.8, [0.3, -9.2, 0.42], [2.6, -5, 0.6], 0.05], [7.4, [0.25, -8.4, 1.68], [3.9, -1.8, 1], 0],
+  [3.7, [0.28, -12.2, 1.08], [0.5, -9.5, 0.5], 0.12], [5, [0.4, -10.5, 0.82], [1.4, -7.5, 0.4], -0.14], [6.6, [0.3, -9.2, 0.62], [2.6, -5, 0.5], 0.05], [8.6, [0.25, -8.4, 1.68], [3.4, -2.6, 0.7], 0],
 ];
-const LENGTH = 7.6;
+const LENGTH = 8.9;
 
 /** Treading water, swimming, the door and the burst. Nothing here can be lost for good. */
 export class Prologue {
@@ -110,8 +110,8 @@ export class Prologue {
     if (mode === 'cutscene') {
       this.#cutscene(dt, camera);
       // The flood rolls over the head twice on the way through the door.
-      const b = this.burst, roll = Math.max(smooth(b, 2.5, 2.9) * (1 - smooth(b, 3.5, 3.9)), smooth(b, 4.5, 4.75) * (1 - smooth(b, 5.1, 5.4)));
-      this.surface = b > 0 && b < 6 ? camera.position.y - 0.45 + roll * 0.75 : undefined;
+      const b = this.burst, roll = Math.max(smooth(b, 2.6, 3) * (1 - smooth(b, 3.6, 4)), smooth(b, 4.9, 5.15) * (1 - smooth(b, 5.6, 5.9)));
+      this.surface = b > 0 && b < 6.8 ? camera.position.y - 0.45 + roll * 0.75 : undefined;
       return;
     }
     if (!this.diving && (this.#air -= dt) < 0) { this.#air = 60 / this.bpm * (4 + Math.random() * 2); sound.pant(this.low ? 0.5 : 0.1); }
@@ -201,10 +201,11 @@ export class Prologue {
     if (this.skip >= 1) this.burst = Math.max(this.burst, LENGTH);
     const b = this.burst, water = this.world.water!, i = Math.max(1, PATH.findIndex(([t]) => t > b)), z = PATH[i === 0 ? PATH.length - 1 : i] ?? PATH.at(-1)!, a = PATH[PATH.indexOf(z) - 1], k = smooth(b, a[0], z[0]);
     this.#flow(b);
-    water.update(this.world.time, new THREE.Vector3(...toWorld([a[1][0], a[1][1], 0])), 0.8, smooth(b, 0, 0.5) * (1 - smooth(b, 6, 9)));
+    this.world.updateShadows();
+    water.update(this.world.time, new THREE.Vector3(...toWorld([a[1][0], a[1][1], 0])), 0.8, smooth(b, 0, 0.5) * (1 - smooth(b, 8, 11)));
     const mix = (u: V3, v: V3) => new THREE.Vector3(...toWorld([lerp(u[0], v[0], k), lerp(u[1], v[1], k), lerp(u[2], v[2], k)]));
     camera.position.copy(mix(a[1], z[1]));
-    if (!reduceMotion && b > 0.1 && b < 5.6) camera.position.add(new THREE.Vector3(Math.sin(b * 31) * 0.006, Math.sin(b * 27) * 0.008, 0));
+    if (!reduceMotion && b > 0.1 && b < 6.4) camera.position.add(new THREE.Vector3(Math.sin(b * 31) * 0.006, Math.sin(b * 27) * 0.008, 0));
     camera.up.set(0, 1, 0);
     camera.lookAt(mix(a[2], z[2]));
     if (!reduceMotion) camera.rotateZ(lerp(a[3], z[3], k));
@@ -215,15 +216,17 @@ export class Prologue {
   }
   /** Surge, soaked carpet and the falling water; continues after the cutscene. */
   #flow(b: number) {
-    flood.reach.value = smooth(b, 0.6, 5.2);
-    this.world.water!.level = lerp(WATER_LEVEL.high, WATER_LEVEL.low, smooth(b, 0.5, 11));
+    flood.reach.value = smooth(b, 0.6, 7);
+    this.world.water!.level = floodLevel(b);
     this.world.surge!.update(b, this.world.water!.edge);
   }
   /** Lets the last water run off while the player already walks. */
   settle(dt: number) {
-    if (this.burst < 0 || this.burst > 14) return;
+    if (this.burst < 0 || this.burst > 18) return;
     this.burst += dt;
     this.#flow(this.burst);
+    this.world.water!.update(this.world.time, new THREE.Vector3(0, 0, 99), 0, 1 - smooth(this.burst, 8, 11));
+    this.world.updateShadows();
   }
   #finished = false;
   finish() {

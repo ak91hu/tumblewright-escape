@@ -55,6 +55,8 @@ export const PALETTE = {
   whiteboard: { c: [0.9, 0.9, 0.9], rough: 0.1, coat: 0.6 },
   frost: { c: [0.92, 0.93, 0.94], rough: 0.5, glass: 0.72 },
   glass: { c: [0.75, 0.82, 0.8], rough: 0.03, glass: 0.1 },
+  /** The cut edge of a thick pane collects the light of the whole sheet. */
+  glassEdge: { c: [0.1, 0.34, 0.27], rough: 0.12, emit: [0.05, 0.2, 0.15], emitPower: 0.35, bakePower: 0 },
   wireGlass: { c: [0.75, 0.82, 0.8], rough: 0.03, glass: 0.1 },
   door: { c: [0.36, 0.38, 0.4], c2: [0.33, 0.35, 0.37], rough: 0.5, tex: n(0.8, 800, 0.05) },
   notebook: { c: [0.05, 0.09, 0.17], rough: 0.6 },

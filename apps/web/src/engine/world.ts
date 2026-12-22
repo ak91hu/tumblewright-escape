@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { BELOW, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, OFFICE_VIEW, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { BELOW, glassLeaf, oakLeaf, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, OFFICE_VIEW, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
 import { closeUp, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
@@ -412,22 +412,13 @@ export class World {
 const solidAt = (centre: V3, size: V3): Solid => ({ center: toWorld(centre), half: [size[0] / 2, size[2] / 2, size[1] / 2], yaw: 0 });
 
 function meetingDoor(place: Place) {
-  const { x, y, w } = MEETING_DOOR, group = part((b) => {
-    b.box('glass', [w / 2, 0, 1.06], [w - 0.02, 0.012, 2.08], { bevel: 0 });
-    b.box('frost', [w / 2, -0.009, 1.35], [w - 0.02, 0.004, 0.32], { bevel: 0 });
-    for (const z of [0.04, 2.08]) b.box('alu', [w / 2, 0, z], [w - 0.02, 0.03, 0.05]);
-    for (const s of [-1, 1]) { b.box('alu', [w - 0.1, s * 0.04, 1.05], [0.02, 0.03, 0.4]); b.cyl('alu', [0.012, s * 0.014, s * 0.85 + 1.06], 0.012, 0.11, { segs: 14 }); }
-    b.box('anthracite', [w - 0.06, 0, 1], [0.07, 0.034, 0.14]);
-  }, place);
+  const { x, y, w } = MEETING_DOOR, group = part((b) => glassLeaf(b, w, 2.105), place);
   group.position.set(...toWorld([x - w / 2, y, 0]));
   return new Door(group, solidAt([x, y, 1], [w, 0.1, 2.1]), (o) => { group.rotation.y = o * 1.75; });
 }
 /** The oak doors of rooms 3 and 4. */
 function innerDoor({ x, y, w, h }: typeof SUITE_DOOR, place: Place) {
-  const group = part((b) => {
-    b.box('oak', [-w / 2, 0, h / 2 + 0.008], [w - 0.012, 0.045, h - 0.018], { bevel: 0.003 });
-    for (const s of [-1, 1]) { b.box('alu', [0.09 - w, s * 0.03, 1.02], [0.045, 0.014, 0.17], { bevel: 0.003 }); b.cyl('alu', [0.09 - w, s * 0.05, 1.05], 0.009, 0.04, { segs: 12, rot: [Math.PI / 2, 0, 0] }); b.box('alu', [0.15 - w, s * 0.068, 1.05], [0.14, 0.014, 0.02], { bevel: 0.004 }); }
-  }, place);
+  const group = part((b) => oakLeaf(b, w, h), place);
   group.position.set(...toWorld([x + w / 2, y, 0]));
   // It swings into the room behind it, towards the window, and leaves the view free.
   return new Door(group, solidAt([x, y, 1], [w, 0.1, h]), (o) => { group.rotation.y = -o * 1.6; }, 1.5);

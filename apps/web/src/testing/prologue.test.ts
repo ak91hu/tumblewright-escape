@@ -12,7 +12,7 @@ const FRAME = 1 / 60;
 function start(more: object = {}) {
   useSettings.getState().set({ rhythmHold: false, holdMode: 'hold', reduceMotion: false, fov: 70, ...more });
   const doors: boolean[] = [], player = { yaw: 0, pitch: 0, keys: new Set<string>(), stick: { x: 0, z: 0, run: false } }, water = { level: 0, edge: 0, reset() {}, update() {}, height: () => 0 };
-  const world = { time: 10, water, surge: { update() {} }, pushBar: new THREE.Group(), stages: new Map([['stairs', { doors: { fire: { set: (open: boolean) => doors.push(open) } } }]]) };
+  const world = { time: 10, water, surge: { update() {} }, updateShadows() {}, pushBar: new THREE.Group(), stages: new Map([['stairs', { doors: { fire: { set: (open: boolean) => doors.push(open) } } }]]) };
   let done = 0;
   const p = new Prologue(world as unknown as World, player as unknown as Player, () => { done++; }), camera = new THREE.PerspectiveCamera();
   p.start();

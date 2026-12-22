@@ -287,6 +287,15 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   else if (!s.emit) ({ color, rough } = wear(s, color, rough));
   // Wiped with a sleeve, never cleaned.
   if (name === 'screenOff') color = color.add(smoothstep(0.42, 0.85, noise(uv().mul(vec2(1.1, 2.3)).add(positionWorld.xz.mul(0.4).floor().mul(0.31))).r).mul(0.012).add(0.003));
+  if (name === 'stairPaint') {
+    // Oil paint up to the yellow line, chalky distemper above it. Water ran down from the line and from the ceiling; here and there the paint has come off.
+    const wall: N = smoothstep(0.5, 0.2, abs(normalWorldGeometry.y)), storey: N = fract(positionWorld.y.div(3.3)).mul(3.3).toVar(), oil: N = smoothstep(1.224, 1.216, storey).mul(wall).toVar();
+    const along: N = positionWorld.x.add(positionWorld.z).toVar(), run: N = smoothstep(0.52, 0.86, noise(vec2(along.mul(1.3), positionWorld.y.mul(0.035))).g).mul(wall), chips: N = noise(vec2(along, positionWorld.y).mul(0.42)).r.add(noise(vec2(along, positionWorld.y).mul(2.7)).b.sub(0.5).mul(0.22)).toVar();
+    const gone: N = smoothstep(0.735, 0.745, chips).mul(wall).toVar(), rim: N = smoothstep(0.715, 0.735, chips).mul(gone.oneMinus()).mul(wall);
+    color = mix(color, color.mul(vec3(0.44, 0.56, 0.53)), oil).mul(run.mul(-0.24).add(1)).mul(rim.mul(0.22).add(1));
+    color = mix(color, vec3(0.36, 0.345, 0.32).mul(noise(vec2(along, positionWorld.y).mul(3.3)).b.mul(0.5).add(0.72)), gone);
+    rough = mix(rough, 0.34, oil.mul(gone.oneMinus())).add(run.mul(0.08));
+  }
   if (s.wet !== undefined) {
     // Everything that stood in the flood is dark and glossy up to an uneven tide mark.
     const tide: N = noise(positionWorld.xz.add(positionWorld.y.mul(0.3)).mul(0.6)).r.mul(0.14).add(own(s.wet - 0.05)), wet: N = smoothstep(-0.015, 0.16, tide.sub(positionWorld.y)).toVar();
@@ -329,6 +338,14 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     m.depthWrite = false;
     const facing: N = abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry));
     m.opacityNode = mix(own(s.glass), own(Math.min(0.9, s.glass + 0.5)), pow(facing.oneMinus().max(0), name === 'tubeGlass' ? 1.8 : 4));
+    if (name === 'glass' || name === 'wireGlass') {
+      // Nobody has cleaned the panes for a while: the arcs of the last wipe, a grey film, and hands at the height of a hand.
+      const p: N = uv(), arcs: N = noise(vec2(p.x.mul(0.9).add(sin(p.y.mul(2.1)).mul(0.12)), p.y.mul(0.11))).a.sub(0.5).max(0).mul(0.16), film: N = smoothstep(0.38, 0.85, noise(p.mul(0.23)).r).mul(0.05);
+      const hand: N = exp(positionWorld.y.sub(1.12).div(0.24).pow(2).negate()).mul(smoothstep(0.6, 0.82, noise(p.mul(1.7)).g)).mul(0.1), dirt: N = arcs.add(film).add(hand).toVar();
+      m.opacityNode = m.opacityNode.add(dirt);
+      m.colorNode = color = mix(color, vec3(0.62, 0.63, 0.61), dirt.mul(5).clamp(0, 1));
+      m.roughnessNode = rough = rough.add(dirt.mul(1.6));
+    }
     if (name === 'wireGlass') {
       // Wires thinner than a pixel become a tint instead of dashes.
       const at: N = uv().div(0.0125), px: N = fwidth(at).toVar(), wide = 0.075, d: N = fract(at).sub(0.5).abs().oneMinus().sub(0.5), line: N = px.mul(0.5).add(wide / 2).sub(d).div(px).clamp(0, 1).mul(min(own(wide).div(px), 1)), wire: N = max(line.x, line.y).toVar();

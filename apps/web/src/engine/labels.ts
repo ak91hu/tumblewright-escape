@@ -215,7 +215,20 @@ const ART: Record<string, Art> = {
     c.globalAlpha = 0.16; for (let i = 0; i < 7; i++) hand(c, t('sign.demand'), w * 0.62, h * (0.62 + i * 0.045), h * 0.09, '#1a7a4a', 'left', 0.03 * i - 0.08); c.globalAlpha = 1;
   }),
   whiteboardRobot: plain(650, (c, w, h) => drawRobotBoard(c, w, h, false)),
-  floor3: floorSign('3', 'TUMBLEWRIGHT', t('sign.offices')), floor2: floorSign('2', t('sign.dispatch'), t('sign.staff')), floor1: floorSign('1', t('sign.studio'), t('sign.staff')), floor0: floorSign(t('sign.ground'), t('sign.entrance'), t('sign.lobby')),
+  floor5: floorSign('5', t('sign.archive'), t('sign.staff')), floor4: floorSign('4', 'TUMBLEWRIGHT', t('sign.offices')), floor3: floorSign('3', 'TUMBLEWRIGHT', t('sign.offices')), floor2: floorSign('2', t('sign.dispatch'), t('sign.staff')), floor1: floorSign('1', t('sign.studio'), t('sign.staff')), floor0: floorSign(t('sign.ground'), t('sign.entrance'), t('sign.lobby')),
+  gateSign: plain(900, (c, w, h) => {
+    fill(c, w, h, '#e9e8e2'); c.fillStyle = '#a3170f'; c.fillRect(0, 0, w, h * 0.34); write(c, t('sign.stop'), w / 2, h * 0.185, `700 ${h * 0.24}px 'Barlow Condensed', ${INTER}`, '#f6f3ea', 'center', w * 0.9);
+    write(c, t('sign.closedUp').toUpperCase(), w / 2, h * 0.54, `700 ${h * 0.16}px 'Barlow Condensed', ${INTER}`, '#1b1e22', 'center', w * 0.9); write(c, t('sign.noEntry'), w / 2, h * 0.79, `600 ${h * 0.12}px ${INTER}`, '#1b1e22', 'center', w * 0.9);
+  }, { transparent: false }),
+  stairPlan: plain(1000, (c, w, h) => {
+    fill(c, w, h, '#eef0ec'); c.fillStyle = '#0a8a45'; c.fillRect(0, 0, w, h * 0.15); write(c, t('sign.exit'), w / 2, h * 0.085, `700 ${h * 0.1}px ${INTER}`, '#f2fff7', 'center', w * 0.9);
+    c.strokeStyle = '#3b424b'; c.lineWidth = h * 0.01; c.strokeRect(w * 0.08, h * 0.22, w * 0.5, h * 0.7); c.strokeRect(w * 0.08, h * 0.22, w * 0.16, h * 0.24);
+    // The shaft in section: storey over storey, with the way down along the flights.
+    for (let i = 0; i < 6; i++) { const y = h * (0.24 + i * 0.13); c.strokeRect(w * 0.66, y, w * 0.26, h * 0.004); write(c, i === 5 ? '0' : String(5 - i), w * 0.625, y + h * 0.004, `600 ${h * 0.05}px ${INTER}`, '#23272d'); }
+    c.strokeStyle = '#16834a'; c.lineWidth = h * 0.016; c.beginPath(); c.moveTo(w * 0.7, h * 0.49); for (let i = 0; i < 3; i++) { c.lineTo(w * 0.88, h * (0.565 + i * 0.13)); c.lineTo(w * 0.7, h * (0.63 + i * 0.13)); } c.stroke();
+    c.beginPath(); c.moveTo(w * 0.42, h * 0.62); c.lineTo(w * 0.17, h * 0.62); c.lineTo(w * 0.17, h * 0.36); c.lineTo(w * 0.145, h * 0.41); c.moveTo(w * 0.17, h * 0.36); c.lineTo(w * 0.195, h * 0.41); c.stroke();
+    c.fillStyle = '#b3261e'; c.beginPath(); c.arc(w * 0.17, h * 0.33, h * 0.022, 0, 7); c.fill();
+  }, { transparent: false }),
   floorPlan: plain(1100, (c, w, h) => {
     fill(c, w, h, '#f4f5f3'); write(c, t('sign.plan'), w * 0.06, h * 0.1, `600 ${h * 0.07}px ${INTER}`, '#23272d', 'left');
     c.strokeStyle = '#3b424b'; c.lineWidth = h * 0.012; c.strokeRect(w * 0.06, h * 0.2, w * 0.88, h * 0.64);

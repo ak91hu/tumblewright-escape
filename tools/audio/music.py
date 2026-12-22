@@ -146,10 +146,10 @@ def bowed(rng, notes, total, waves=STRING, players=1, vibrato=.0045, glide=.05, 
 
 
 def smooth(x, up, down):
-    """Follows a curve with one speed on the way up and another on the way down, at a hundredth of the sample rate."""
-    k = SR // 1000
+    """Follows a curve with one speed on the way up and another on the way down, 240 times per second."""
+    k = SR // 240
     y, level = np.zeros(len(x[::k])), 0.0
-    a, b = 1 - np.exp(-1 / (1000 * up / 2.2)), 1 - np.exp(-1 / (1000 * down / 2.2))
+    a, b = 1 - np.exp(-1 / (240 * up / 2.2)), 1 - np.exp(-1 / (240 * down / 2.2))
     for i, v in enumerate(x[::k]):
         level += (v - level) * (a if v > level else b)
         y[i] = level

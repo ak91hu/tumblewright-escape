@@ -1,15 +1,15 @@
-// Computes the flood that breaks through the fire door and writes it as a vertex animation texture: 90 frames of
-// 100 x 80 points in one picture. Red: depth of the water, green and blue: its slope along x and y, alpha: foam.
+// Computes the flood that breaks through the fire door and writes it as a vertex animation texture: 144 frames of
+// 104 x 140 points in one picture. Red: depth of the water, green and blue: its slope along x and y, alpha: foam.
 // The shallow water equations run on a 5 cm grid (finite volumes, HLL fluxes, Manning friction); the furniture of the
 // office stands in the way. What floats along is written as tracks.
 // Usage: node tools/assets/burst.mjs <folder>   -> burst.vat.png, burst.tracks.json
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { Builder, buildOffice, BURST, CARGO, field, FIRE_DOOR, floodLevel, N, rng } from '../../packages/scene/src/index.ts';
+import { Builder, buildOffice, BURST, burstTime, CARGO, field, FIRE_DOOR, FLOATS, floodLevel, N, rng, WEIR, WELL } from '../../packages/scene/src/index.ts';
 import { png } from './png.mjs';
 
 const { columns, rows, points: [w, h], size: [width, depth], seconds, height, slope } = BURST, frames = columns * rows;
 const D = 0.05, W = Math.round(width / D), H = Math.round(depth / D), G = 9.81, DRY = 1e-3, ROUGH = 0.028 ** 2;
-const x0 = FIRE_DOOR.x - width / 2, y0 = FIRE_DOOR.y - 0.2;
+const x0 = BURST.x - width / 2, y0 = FIRE_DOOR.y - 0.2;
 
 // Everything that reaches down to the floor is a wall; tables and chairs only have thin legs.
 const wall = new Uint8Array(W * H), b = new Builder();
@@ -24,8 +24,11 @@ for (const s of b.solids) {
   }
 }
 // The wall of the stairwell with the opening of the door.
-const door = (i) => Math.abs((i + 0.5) * D - width / 2) < FIRE_DOOR.w / 2 - 0.04;
-for (let j = 0; j < Math.round(0.2 / D); j++) for (let i = 0; i < W; i++) wall[j * W + i] = door(i) ? 0 : 1;
+const door = (i) => Math.abs((i + 0.5) * D + x0 - FIRE_DOOR.x) < FIRE_DOOR.w / 2 - 0.04;
+const core = (i) => Math.abs((i + 0.5) * D + x0 - (WELL.x0 + WELL.x1) / 2) < (WELL.x1 - WELL.x0) / 2 + 0.15;
+for (let j = 0; j < Math.round(0.2 / D); j++) for (let i = 0; i < W; i++) if (core(i)) wall[j * W + i] = door(i) ? 0 : 1;
+// Beside the core the office goes on; the water runs off there.
+const away = (i) => !core(i);
 
 // No floor is even: the water finds its way faster in some places, which breaks the front into tongues.
 const coarse = field(8, 4), fine = field(32, 3), look = (f, x, y) => f[(Math.floor(y * N) & (N - 1)) * N + (Math.floor(x * N) & (N - 1))];
@@ -60,8 +63,8 @@ function step(dt, t) {
     if (a) { next[l * 3] -= k * F[0]; next[l * 3 + 1] -= k * F[1]; next[l * 3 + 2] -= k * F[2]; }
     if (c) { next[r * 3] += k * F[0]; next[r * 3 + 1] += k * F[1]; next[r * 3 + 2] += k * F[2]; }
   }
-  // The stairwell behind the door empties itself with critical flow; the leaf swings open within 0.7 s.
-  const head = Math.max(0, floodLevel(t)), open = Math.min(1, t / 0.6), depthIn = (head * 2) / 3, speed = Math.sqrt(G * Math.max(depthIn, 0)) * 1.45;
+  // The stairwell behind the door empties itself; more water falls down the shaft and keeps it high. The leaf swings open within 0.6 s.
+  const head = Math.max(0, floodLevel(t)), open = Math.min(1, t / 0.6), depthIn = head * (1 - WEIR), speed = Math.sqrt(G * depthIn) * 1.65;
   for (let j = 0; j <= H; j++) for (let i = 0; i < W; i++) {
     const l = (j - 1) * W + i, r = l + W, a = j > 0 && !wall[l], c = j < H && !wall[r], inflow = j === 0 && door(i) && depthIn > 0.01;
     if (!a && !c) continue;
@@ -81,6 +84,7 @@ function step(dt, t) {
     const x = c % W, y = Math.floor(c / W), a = Math.sin(x * 0.31 + t * 6.1 + Math.sin(y * 0.23 - t * 3.7) * 2) * Math.sin(y * 0.37 - t * 7.3) * Math.min(v, 3) * 1.1 * dt, mx = next[o + 1] * f, my = next[o + 2] * f;
     next[o + 1] = mx - my * a; next[o + 2] = my + mx * a;
   }
+  for (let i = 0; i < W; i++) if (away(i)) for (let j = 0; j < 4; j++) for (let n = 0; n < 3; n++) next[(j * W + i) * 3 + n] *= 1 - 0.1 * (4 - j) / 4;
   [q, next] = [next, q];
 }
 const at = (i, j) => (i < 0 || j < 0 || i >= W || j >= H || wall[j * W + i] ? 0 : q[(j * W + i) * 3]);
@@ -99,12 +103,12 @@ function froth(dt) {
 }
 
 // Things that are washed into the office. They follow the water where it is deep enough and drag on the carpet elsewhere.
-const r = rng(5), cargo = CARGO.map((c, n) => ({ ...c, x: FIRE_DOOR.x + (r() - 0.5) * 0.5, y: FIRE_DOOR.y, vx: 0, vy: 0, yaw: r() * 6.28, spin: (r() - 0.5) * 5, start: 0.25 + n * 0.2 + r() * 0.15 })), tracks = cargo.map(() => []);
+const r = rng(5), cargo = CARGO.map((kind, n) => ({ ...FLOATS[kind], x: FIRE_DOOR.x + (r() - 0.5) * 0.5, y: FIRE_DOOR.y, vx: 0, vy: 0, yaw: r() * 6.28, spin: (r() - 0.5) * 5, start: 0.25 + n * 0.19 + r() * 0.15 })), tracks = cargo.map(() => []);
 function drift(dt, t) {
   for (const c of cargo) {
     if (t < c.start) continue;
     const i = Math.floor((c.x - x0) / D), j = Math.floor((c.y - y0) / D), o = (j * W + i) * 3, d = at(i, j), u = d > DRY ? q[o + 1] / d : 0, v = d > DRY ? q[o + 2] / d : 0;
-    const pull = d > c.draft ? 5 : d > c.draft / 3 ? 1.5 : 0, rub = d > c.draft ? 0.15 : 6;
+    const pull = d > c.draft ? 5 : d > c.draft / 3 ? 1.5 : 0, rub = (d > c.draft ? 0.15 : 6) + 8 * Math.max(0, t - seconds + 1.5);
     c.vx += (pull * (u * 0.92 - c.vx) - rub * c.vx) * dt;
     c.vy += (pull * (v * 0.92 - c.vy) - rub * c.vy) * dt;
     c.spin *= Math.exp(-dt * (d > c.draft ? 0.5 : 7));
@@ -126,7 +130,7 @@ const blend = (f, x, y) => {
 };
 let t = 0, most = 0;
 for (let f = 0; f < frames; f++) {
-  const end = (f / (frames - 1)) * seconds;
+  const end = burstTime(f);
   while (t < end - 1e-9) {
     let fast = 4;
     for (let c = 0; c < W * H; c++) if (q[c * 3] > DRY) fast = Math.max(fast, Math.max(Math.abs(q[c * 3 + 1]), Math.abs(q[c * 3 + 2])) / q[c * 3] + Math.sqrt(G * q[c * 3]));
@@ -141,7 +145,8 @@ for (let f = 0; f < frames; f++) {
     most = Math.max(most, z);
     pixels.set([byte((z - height[0]) / (height[1] - height[0])), byte((blend(deep, x + e / 2, y) - blend(deep, x - e / 2, y)) / e / slope / 2 + 0.5), byte((blend(deep, x, y + e / 2) - blend(deep, x, y - e / 2)) / e / slope / 2 + 0.5), byte(blend(white, x, y))], ((Math.floor(f / columns) * h + j) * P + (f % columns) * w + i) * 4);
   }
-  cargo.forEach((c, n) => tracks[n].push(t < c.start ? null : [clean(c.x), clean(c.y), clean(at(Math.floor((c.x - x0) / D), Math.floor((c.y - y0) / D))), clean(c.yaw)]));
+  // The things are slow enough for every second frame.
+  if (f % 2) cargo.forEach((c, n) => tracks[n].push(t < c.start ? null : [clean(c.x), clean(c.y), clean(at(Math.floor((c.x - x0) / D), Math.floor((c.y - y0) / D))), clean(c.yaw)]));
 }
 const out = process.argv[2];
 mkdirSync(out, { recursive: true });

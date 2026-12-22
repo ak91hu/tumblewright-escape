@@ -121,4 +121,6 @@ export function surfacePixels(s: Surface, size = N) {
 }
 
 /** Layout of the texture that moves the flood through the fire door: frames side by side, each a grid over the floor in metres. */
-export const BURST = { columns: 10, rows: 9, points: [100, 80], size: [15, 12], seconds: 5, /** Range of the depths. */ height: [0, 0.75], /** Steepest slope. */ slope: 2 } as const;
+export const BURST = { columns: 12, rows: 12, points: [104, 140], /** Middle of the grid along x. */ x: -0.5, size: [15.6, 21.2], seconds: 12, /** The first moments get more frames than the last ones. */ ease: 1.5, /** Range of the depths. */ height: [0, 1.05], /** Steepest slope. */ slope: 2 } as const;
+/** Seconds after the burst that a frame shows. */
+export const burstTime = (frame: number) => BURST.seconds * (frame / (BURST.columns * BURST.rows - 1)) ** BURST.ease;
