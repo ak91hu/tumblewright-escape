@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Builder, buildingKey, cellCentre, robotBody, robotHead, robotLed, toWorld, obstacle, COURSE } from '@tumblewright/scene';
 import type { Course, RunResult, Step } from '@tumblewright/robot-sim';
+import { t } from '../i18n';
 import { drawFace, type Face } from './labels';
 import { lit, moving, PLACES } from './materials';
 import { SMALL } from './models';
@@ -31,7 +32,7 @@ export class Robot {
     this.key.position.set(0, 0.437, -0.17);
     this.key.visible = false;
     this.root.add(part(robotBody), this.head, ring, this.key);
-    this.show('wait', 'Waiting');
+    this.show('wait', t('face.wait'));
   }
   show(face: Face, text: string) {
     if (face === this.face && text === this.text) return;
@@ -158,8 +159,8 @@ export class CourseView {
   #finish() {
     const r = this.#run!;
     this.#run = undefined;
-    if (r.result.outcome === 'goal') this.robot.show('happy', 'Goal reached');
-    else this.robot.show('error', r.result.outcome === 'collision' ? 'Collision' : 'Stopped');
+    if (r.result.outcome === 'goal') this.robot.show('happy', t('rb.goal'));
+    else this.robot.show('error', r.result.outcome === 'collision' ? t('rb.collision') : t('rb.error'));
     r.resolve(true);
   }
 }

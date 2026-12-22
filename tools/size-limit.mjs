@@ -18,14 +18,15 @@ function files(entry, lazy = () => false, seen = new Set()) {
   for (const i of [...(c.imports ?? []), ...(c.dynamicImports ?? []).filter(lazy)]) for (const f of files(i, lazy, seen)) out.add(f);
   return out;
 }
-// Browsers load only the subsets that a page uses: latin.
+// Browsers load only the subsets that a page uses: latin. Hungarian adds its table of texts and four tiny files, which
+// an English player never loads.
 // three.js adds a copy of its transcoder to the build, which is never loaded: the game uses the one in baked/.
 const used = (set) => [...set].filter((f) => !/basis_transcoder/.test(f) && !/-(latin-ext|cyrillic|cyrillic-ext|greek|greek-ext|vietnamese)-/.test(f));
 const sum = (list) => list.reduce((n, f) => n + brotli(f), 0);
 const baked = readdirSync(`${dist}baked`), weigh = (name) => baked.filter((f) => f.startsWith(`${name}.`)).reduce((n, f) => n + statSync(`${dist}baked/${f}`).size, 0);
 const pictures = (name) => PATTERNED[name].reduce((n, s) => n + weigh(s), 0), stage = (name) => weigh(name) + pictures(name);
 
-const page = (html) => Object.keys(manifest).find((k) => k === html), physics = Object.keys(manifest).find((k) => /rapier/.test(k)), notPhysics = (k) => !/rapier/.test(k);
+const page = (html) => Object.keys(manifest).find((k) => k === html), physics = Object.keys(manifest).find((k) => /rapier/.test(k)), notPhysics = (k) => !/rapier|i18n\/hu/.test(k);
 const core = used(files(page('index.html'), notPhysics)), own = core.filter((f) => f.endsWith('.js') && !/view-/.test(f)), hud = core.filter((f) => /hud|barlow|instrument|inter-/.test(f));
 const workstation = used(files(page('prompt-injection/index.html'))), sorting = used(files(page('sorting/index.html'))), briefing = used(files(page('briefing/index.html'))), dispatch = used(files(page('dispatch/index.html'))), studio = used(files(page('studio/index.html'))), robot = used(files(page('robot/index.html'), () => true)).concat(readdirSync(`${dist}assets`).filter((f) => /worker/.test(f)).map((f) => `assets/${f}`));
 const gzipOwn = own.reduce((n, f) => n + gzipSync(readFileSync(dist + f)).length, 0), rapier = physics ? brotli(manifest[physics].file) : 0;

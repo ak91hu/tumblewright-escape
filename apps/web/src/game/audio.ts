@@ -1,6 +1,7 @@
 import type * as THREE from 'three/webgpu';
 import { BEACON, BELT, CONSOLE, DISPATCH, FIRE_DOOR, PRINTER, STUDIO, SUITE, TARGET, toWorld, type V3 } from '@tumblewright/scene';
 import { bakedUrl } from '../engine/baked';
+import { LANG } from '../i18n';
 import { useSettings } from '../settings';
 
 export type Floor = 'carpet' | 'wood' | 'tile' | 'stone' | 'wet';
@@ -12,6 +13,8 @@ export interface Loop { level(gain: number, seconds?: number): void; stop(second
 
 /** Length of the echo and share of each place. */
 const ROOMS: Record<Ambience, [number, number]> = { flood: [2.4, 0.5], office: [0.5, 0.2], sorting: [0.9, 0.3], suite: [0.42, 0.16], dispatch: [0.8, 0.26], studio: [0.95, 0.3], stairs: [2.6, 0.6], lobby: [1.5, 0.45], street: [0.35, 0.12] };
+/** Names of the voices that browsers bring along, for Kate and for the others. */
+const VOICES = { en: [/zira|aria|jenny|samantha|female/i, /david|guy|mark|daniel|male/i], hu: [/noémi|noemi|mariska/i, /szabolcs|tamás|tamas/i] };
 const random = (a: number, b: number) => a + Math.random() * (b - a);
 
 /**
@@ -267,13 +270,16 @@ class Sound {
   speak(text: string, who: 'kate' | 'robot' | 'director') {
     const { volume, voices } = useSettings.getState();
     if (!('speechSynthesis' in window) || !voices || !volume || !this.#ctx) return;
+    const voicesOf = speechSynthesis.getVoices().filter((v) => v.lang.startsWith(LANG)), named = voicesOf.find((v) => VOICES[LANG][who === 'kate' ? 0 : 1].test(v.name));
     speechSynthesis.cancel();
+    // Another language is read by a voice that speaks it, or not at all.
+    if (LANG !== 'en' && !voicesOf.length) return;
     const u = new SpeechSynthesisUtterance(text.replace(/[“”]/g, ''));
-    u.lang = 'en-US';
+    u.lang = LANG === 'hu' ? 'hu-HU' : 'en-US';
     u.volume = volume;
     u.pitch = who === 'robot' ? 0.6 : who === 'director' ? 0.85 : 1.1;
     u.rate = who === 'robot' ? 0.95 : 1;
-    u.voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith('en') && (who === 'kate' ? /zira|aria|jenny|samantha|female/i : /david|guy|mark|daniel|male/i).test(v.name)) ?? null;
+    u.voice = named ?? (LANG === 'en' ? null : voicesOf[0]);
     speechSynthesis.speak(u);
   }
 }

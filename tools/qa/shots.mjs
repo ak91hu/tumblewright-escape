@@ -1,5 +1,5 @@
 // Takes pictures of the photo points in a real browser against the e2e build.
-// Usage: node tools/qa/shots.mjs [--only=camA,title] [--quality=lite,standard | gpu,high] [--webgl] [--size=1440x810] [--perf]
+// Usage: node tools/qa/shots.mjs [--lang=hu] [--only=camA,title] [--quality=lite,standard | gpu,high] [--webgl] [--size=1440x810] [--perf]
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -115,6 +115,7 @@ for (const id of ['camA', 'camD', 'belt']) points[`motion${id}`] = {
 for (const quality of qualities) for (const [id, point] of Object.entries(points)) {
   if (only.length && !only.includes(id)) continue;
   const context = await browser.newContext({ viewport: { width, height } });
+  await context.addInitScript((l) => localStorage.setItem('tw-lang', l), arg('lang', 'en'));
   context.setDefaultTimeout(limit);
   await context.addInitScript((q) => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: q, volume: 0, voices: false }, version: 2 })), quality);
   const page = await context.newPage(), errors = [];

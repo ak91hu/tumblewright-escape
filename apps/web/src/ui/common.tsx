@@ -6,8 +6,8 @@ import '../settings';
 import { iconPath, type IconName } from '@tumblewright/hud';
 import { useEffect, useState } from 'react';
 import type { Task } from '../api';
-import { t, time } from '../i18n';
-import { helpsOf, ROOM, send, serverNow, solvedTask, useSession } from '../session';
+import { LANG, setLanguage, t, time } from '../i18n';
+import { embedded, helpsOf, ROOM, send, serverNow, solvedTask, useSession } from '../session';
 
 export type { IconName };
 export const Icon = ({ name, size = 18 }: { name: IconName; size?: number }) => (
@@ -38,6 +38,9 @@ export function Hints({ task }: { task: Task }) {
     </div>
   );
 }
+
+/** Changes to the other language. In the game the menu does it. */
+export const Language = () => (embedded ? null : <button type="button" className="ghost language" lang={LANG === 'en' ? 'hu' : 'en'} onClick={() => setLanguage(LANG === 'en' ? 'hu' : 'en')}>{t('app.other')}</button>);
 
 export function PairForm() {
   const [code, setCode] = useState(''), [error, setError] = useState('');

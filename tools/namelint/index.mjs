@@ -19,7 +19,8 @@ function strings(path) {
 const glossary = read('content/glossary.md'), names = new Set([...glossary.matchAll(/^\|\s*([^|]+?)\s*\|/gm)].flatMap((m) => m[1].split(/[\s.·-]+/)).filter((w) => /^[A-Z]/.test(w)).map((w) => w.toLowerCase()));
 const ordinary = new Set(`${read('content/words.txt')} ${read('packages/vault/src/words.txt')}`.split(/\s+/).filter(Boolean)), unknown = new Map(), all = SOURCES.map((p) => [p, strings(p)]);
 const lower = new Set(all.flatMap(([, list]) => list).flatMap((s) => s.match(/(?<![\w.#/-])[a-z][a-z'’]+(?![\w(=])/g) ?? []));
-for (const [path, list] of all) for (const s of list) for (const [word] of s.matchAll(/(?<![\w#&/.-])[A-Z][A-Za-z]+(?:['’][a-z]+)?/g)) {
+// Hungarian texts write few words with a capital, and their names follow the glossary by hand.
+for (const [path, list] of all) for (const s of list.filter((x) => !/[áéíóöőúüű]/i.test(x))) for (const [word] of s.matchAll(/(?<![\w#&/.-])[A-Z][A-Za-z]+(?:['’][a-z]+)?/g)) {
   const w = word.toLowerCase().replace(/['’]s$/, '');
   if (names.has(w) || ordinary.has(w) || lower.has(w)) continue;
   if (!unknown.has(w)) unknown.set(w, { word, path, sample: s.slice(0, 70) });

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { t, type Key } from '../i18n';
+import { speaker, t, type Key } from '../i18n';
 import { useSession } from '../session';
 import { useSettings } from '../settings';
 import { sound } from './audio';
@@ -44,9 +44,10 @@ function next() {
   if (!key) { set({ subtitle: undefined }); return; }
   const [who, text] = t(key).split('|');
   set({ subtitle: { who: useSettings.getState().speakers && who ? who : undefined, text } });
-  if (who.startsWith('Kate')) sound.speak(text, 'kate');
-  if (who === 'Robot') sound.speak(text, 'robot');
-  if (who.startsWith('Director') || who === 'Board line') sound.speak(text, 'director');
+  const voice = speaker(key);
+  if (voice.startsWith('Kate')) sound.speak(text, 'kate');
+  if (voice === 'Robot') sound.speak(text, 'robot');
+  if (voice.startsWith('Director') || voice === 'Board line') sound.speak(text, 'director');
   timer = setTimeout(next, 1800 + text.length * 62);
 }
 

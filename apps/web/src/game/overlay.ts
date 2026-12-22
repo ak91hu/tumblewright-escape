@@ -115,7 +115,7 @@ export class Overlay {
     hud.bars(cinema ? { left: t('hud.prologueDone'), time: time(state.parts.prologue, true), key: t('key.space'), skip: t('hud.skip') } : undefined, p.skip);
     hud.chapter(cinema && p.burst > 3.2 ? { kicker: t('chapter.one'), title: t('chapter.office'), detail: t('chapter.officeDetail') } : undefined);
     hud.subtitle(g.subtitle);
-    hud.voicemail(g.voicemail >= 0 && open ? { kicker: `${t('vm.title')} · ${time(g.voicemail)} / ${time(VOICEMAIL)}`, name: 'Kate Horvath' } : undefined, g.voicemail / VOICEMAIL);
+    hud.voicemail(g.voicemail >= 0 && open ? { kicker: `${t('vm.title')} · ${time(g.voicemail)} / ${time(VOICEMAIL)}`, name: t('sign.name') } : undefined, g.voicemail / VOICEMAIL);
 
     // Direction: a marker in the world, or the compass for a wider area.
     const b = open ? beacon(d) : undefined, eye = d.camera.position, distance = b ? Math.hypot(b.at[0] - eye.x, b.at[1] + eye.z) : 0, metres = t('hud.metres', { n: Math.max(1, Math.round(distance)) });

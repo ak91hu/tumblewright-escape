@@ -20,7 +20,7 @@ canyon
 cedar
 ceiling
 certificate
-checking
+changes checking
 christmas
 clue
 collisions
@@ -74,7 +74,7 @@ hi
 high
 hitting
 holds
-ii
+hungarian ii
 iii
 input
 integrated
@@ -96,15 +96,15 @@ listen
 lite
 longest
 loop
-make
+magyar make
 maple
 mars
 meadow
 merry
 mouse
 must
-november
-objectives
+nfd november
+nyelv objectives
 october
 offices
 okay

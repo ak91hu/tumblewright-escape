@@ -8,6 +8,7 @@ A `tools/namelint` csak az itt felsorolt tulajdonneveket engedi a játék szöve
 | Tumblewright HUD | a felületrendszer | a specifikációból |
 | Kate Horvath | a célgép felhasználója | a specifikációból |
 | Kate | Kate Horvath rövidítve | a specifikációból |
+| Horváth Kata | Kate Horvath a magyar változatban | saját |
 | KH | Kate Horvath monogramja | a specifikációból |
 | TWR-WS-0417 | a célgép leltári száma | a képernyőtervekből |
 | Helpdesk | a fiktív chatbot | a specifikációból |

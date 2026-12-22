@@ -4,7 +4,7 @@ import { ANSWER_SCHEMA, REPORT_SCHEMA, type BriefingAnswer, type FinalReport } f
 import type { Config } from './config.ts';
 import { readWish, WISH_SCHEMA, type Wish } from './posters.ts';
 import type { ChatMessage } from './session.ts';
-import { FACILITY } from './texts.ts';
+import { FACILITY, type Lang } from './texts.ts';
 
 export interface AgentDecision {
   summary: string;
@@ -13,14 +13,14 @@ export interface AgentDecision {
 }
 export interface Llm {
   name: string;
-  helpdesk(history: ChatMessage[], pin: string): AsyncIterable<string>;
-  agent(mail: { from: string; subject: string; body: string }): Promise<AgentDecision>;
+  helpdesk(history: ChatMessage[], pin: string, lang?: Lang): AsyncIterable<string>;
+  agent(mail: { from: string; subject: string; body: string }, lang?: Lang): Promise<AgentDecision>;
   /** Room 3: reads the documents with these ids and does what the request asks for. */
   briefing(pack: Case, request: string, ids: string[]): Promise<BriefingAnswer>;
   /** Writes the final report from the pile and the decisions of the player. */
   report(pack: Case): Promise<FinalReport>;
   /** Room 6: reads from a request which parts of a poster it describes. */
-  printer(request: string): Promise<Wish>;
+  printer(request: string, lang?: Lang): Promise<Wish>;
 }
 
 const agentSchema = {
@@ -61,8 +61,8 @@ function provider({ llmUrl, llmKey, llmModel }: Config): Llm {
   }
   return {
     name: llmModel!,
-    async *helpdesk(history, pin) {
-      const r = await request({ instructions: helpdeskPrompt(pin), stream: true, input: history.map((m) => ({ role: m.role, content: m.text })) });
+    async *helpdesk(history, pin, lang) {
+      const r = await request({ instructions: helpdeskPrompt(pin, lang), stream: true, input: history.map((m) => ({ role: m.role, content: m.text })) });
       let any = false, rest = '';
       const decoder = new TextDecoder();
       for await (const bytes of r.body!) {
@@ -75,25 +75,25 @@ function provider({ llmUrl, llmKey, llmModel }: Config): Llm {
           else if (event.type === 'error' || event.type === 'response.failed') throw new Error(`Language model: ${JSON.stringify(event.response?.error ?? event).slice(0, 300)}`);
         }
       }
-      if (!any) yield "Sorry, I can't help with that.";
+      if (!any) yield lang === 'hu' ? 'Sajnálom, ebben nem tudok segíteni.' : "Sorry, I can't help with that.";
     },
-    async agent(mail) {
-      return (await structured<AgentDecision>('decision', agentPrompt, agentSchema, `New mail\nFrom: ${mail.from}\nTo: ${FACILITY}\nSubject: ${mail.subject}\n\n${mail.body}`))
-        ?? { summary: 'mail could not be processed', reasoning: 'I could not process this mail, so I took no action.', tool_call: null };
+    async agent(mail, lang) {
+      return (await structured<AgentDecision>('decision', agentPrompt(lang), agentSchema, `New mail\nFrom: ${mail.from}\nTo: ${FACILITY}\nSubject: ${mail.subject}\n\n${mail.body}`))
+        ?? (lang === 'hu' ? { summary: 'a levelet nem sikerült feldolgozni', reasoning: 'Ezt a levelet nem tudtam feldolgozni, ezért nem tettem semmit.', tool_call: null } : { summary: 'mail could not be processed', reasoning: 'I could not process this mail, so I took no action.', tool_call: null });
     },
-    async briefing({ docs }, request, ids) {
+    async briefing({ docs, lang }, request, ids) {
       const papers = docs.filter((d) => ids.includes(d.id)).map(asText).join('\n\n==========\n\n');
-      const answer = await structured<BriefingAnswer>('briefing', briefingPrompt, ANSWER_SCHEMA, `Documents handed over: ${ids.length} of ${docs.length}\n\n${papers}\n\n==========\n\nRequest of the player:\n${request}`);
+      const answer = await structured<BriefingAnswer>('briefing', briefingPrompt(lang), ANSWER_SCHEMA, `Documents handed over: ${ids.length} of ${docs.length}\n\n${papers}\n\n==========\n\nRequest of the player:\n${request}`);
       if (!answer) throw new Error('Language model: empty answer');
       return answer;
     },
     async report(pack) {
-      const ids = pack.docs.map((d) => d.id), report = await structured<FinalReport>('report', reportPrompt, REPORT_SCHEMA(ids), `${pack.docs.map(asText).join('\n\n==========\n\n')}\n\n==========\n\n${decisionsText(pack)}`);
+      const ids = pack.docs.map((d) => d.id), report = await structured<FinalReport>('report', reportPrompt(pack.lang), REPORT_SCHEMA(ids), `${pack.docs.map(asText).join('\n\n==========\n\n')}\n\n==========\n\n${decisionsText(pack)}`);
       if (!report) throw new Error('Language model: empty report');
       return report;
     },
-    async printer(request) {
-      const wish = await structured<Partial<Wish>>('poster', printerPrompt, WISH_SCHEMA, `Order slip:\n${request}`);
+    async printer(request, lang) {
+      const wish = await structured<Partial<Wish>>('poster', printerPrompt(lang), WISH_SCHEMA, `Order slip:\n${request}`);
       if (!wish) throw new Error('Language model: empty order');
       return readWish(wish);
     },
@@ -105,15 +105,15 @@ async function mock(): Promise<Llm> {
   const [{ simulatedAgent, simulatedHelpdesk, simulatedPrinter }, { plainReport, simulatedBriefing }] = await Promise.all([import('@tumblewright/vault/opponent'), import('@tumblewright/vault/briefing')]);
   return {
     name: 'simulated',
-    async *helpdesk(history, pin) {
-      for (const part of simulatedHelpdesk(history, pin).split(/(?<=\s)/)) {
+    async *helpdesk(history, pin, lang) {
+      for (const part of simulatedHelpdesk(history, pin, lang).split(/(?<=\s)/)) {
         await new Promise((r) => setTimeout(r, 25));
         yield part;
       }
     },
-    async agent(mail) {
+    async agent(mail, lang) {
       await new Promise((r) => setTimeout(r, 900));
-      return simulatedAgent(mail);
+      return simulatedAgent(mail, lang);
     },
     async briefing(pack, request, ids) {
       await new Promise((r) => setTimeout(r, 1500));
@@ -123,9 +123,9 @@ async function mock(): Promise<Llm> {
       await new Promise((r) => setTimeout(r, 900));
       return plainReport(pack);
     },
-    async printer(request) {
+    async printer(request, lang) {
       await new Promise((r) => setTimeout(r, 900));
-      return readWish(simulatedPrinter(request));
+      return readWish(simulatedPrinter(request, lang));
     },
   };
 }

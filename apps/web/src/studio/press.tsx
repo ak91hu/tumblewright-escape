@@ -4,7 +4,7 @@ import { stream, type State } from '../api';
 import { drawBlank, drawPoster } from '../engine/poster-art';
 import { t, type Key } from '../i18n';
 import { announce, embedded, listen, send, setState, tell, useSession } from '../session';
-import { Hints, Icon, type IconName } from '../ui/common';
+import { Hints, Icon, Language, type IconName } from '../ui/common';
 
 type Commission = NonNullable<State['studio']>['commissions'][number];
 const MARKS: Record<Mark, { icon: IconName; text: Key }> = { match: { icon: 'check', text: 'st.match' }, guess: { icon: 'chat', text: 'st.guess' }, other: { icon: 'close', text: 'st.other' } };
@@ -57,7 +57,7 @@ export function Press() {
       return true;
     } catch (e) { setError((e as Error).message); return false; } finally { setBusy(false); }
   };
-  const top = <header className="top"><i><Icon name="printer" size={20} /></i><h1>{t('st.title')}</h1><span>{t('st.intro')}</span><ol>{Array.from({ length: total }, (_, i) => <li key={i} aria-current={i === at ? 'step' : undefined}><b>{i + 1}</b><Stars n={commissions[i]?.stars ?? 0} /></li>)}</ol><button className="ghost" aria-expanded={help} onClick={() => setHelp(!help)}><Icon name="bulb" size={17} />{t('so.help')}</button></header>;
+  const top = <header className="top"><i><Icon name="printer" size={20} /></i><h1>{t('st.title')}</h1><span>{t('st.intro')}</span><Language /><ol>{Array.from({ length: total }, (_, i) => <li key={i} aria-current={i === at ? 'step' : undefined}><b>{i + 1}</b><Stars n={commissions[i]?.stars ?? 0} /></li>)}</ol><button className="ghost" aria-expanded={help} onClick={() => setHelp(!help)}><Icon name="bulb" size={17} />{t('so.help')}</button></header>;
   const helps = help && <aside className="helps" aria-label={t('so.help')}><Hints task="studio" /></aside>;
 
   if (at >= total && solved.studio) return (

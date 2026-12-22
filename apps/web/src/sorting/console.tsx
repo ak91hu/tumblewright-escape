@@ -4,7 +4,7 @@ import { ApiError } from '../api';
 import { drawHeat, drawParcel, drawPixels } from '../engine/parcel-art';
 import { t, type Key } from '../i18n';
 import { embedded, listen, send, tell, useSession } from '../session';
-import { Hints, Icon } from '../ui/common';
+import { Hints, Icon, Language } from '../ui/common';
 import type { Stock } from './main';
 
 const say = (p: Parcel, tag: string) => t('so.photo', { tag, mark: t(`so.${p.mark}`), tape: t(`so.${p.tape}`), card: t(`so.${p.card}`), mat: t(`so.${p.mat}`) });
@@ -68,7 +68,7 @@ export function Console({ stock: { photos, table, slots } }: { stock: Stock }) {
   );
   return (
     <>
-      <header className="top"><i><Icon name="eye" size={20} /></i><h1>{t('so.title')}</h1><span>{t('so.intro')}</span><button className="ghost" aria-expanded={help} onClick={() => setHelp(!help)}><Icon name="bulb" size={17} />{t('so.help')}</button></header>
+      <header className="top"><i><Icon name="eye" size={20} /></i><h1>{t('so.title')}</h1><span>{t('so.intro')}</span><Language /><button className="ghost" aria-expanded={help} onClick={() => setHelp(!help)}><Icon name="bulb" size={17} />{t('so.help')}</button></header>
       {help && <aside className="helps" aria-label={t('so.help')}><Hints task="sorting" /></aside>}
       <section className="inside" aria-label={t('so.inside')}>
         <h2>{t('so.inside')}<em className={chosen.length === slots ? 'full' : ''}>{t('so.count', { n: chosen.length, total: slots })}</em></h2>

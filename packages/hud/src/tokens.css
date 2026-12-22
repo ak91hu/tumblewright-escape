@@ -3,6 +3,11 @@
 @font-face { font-family: 'Instrument Serif'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/instrument-serif-italic.woff2') format('woff2'); }
 @font-face { font-family: 'Barlow Condensed'; font-weight: 500 700; font-display: swap; src: url('../fonts/barlow-condensed-600.woff2') format('woff2'); }
 @font-face { font-family: 'Inter Variable'; font-weight: 300 700; font-display: swap; src: url('../fonts/inter.woff2') format('woff2-variations'); }
+/* The two letters that Hungarian has and western Europe has not. A browser loads these files only for them. */
+@font-face { font-family: 'Instrument Serif'; font-weight: 400; font-display: swap; src: url('../fonts/instrument-serif-hu.woff2') format('woff2'); unicode-range: U+150-151, U+170-171; }
+@font-face { font-family: 'Instrument Serif'; font-weight: 400; font-style: italic; font-display: swap; src: url('../fonts/instrument-serif-italic-hu.woff2') format('woff2'); unicode-range: U+150-151, U+170-171; }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 500 700; font-display: swap; src: url('../fonts/barlow-condensed-600-hu.woff2') format('woff2'); unicode-range: U+150-151, U+170-171; }
+@font-face { font-family: 'Inter Variable'; font-weight: 300 700; font-display: swap; src: url('../fonts/inter-hu.woff2') format('woff2-variations'); unicode-range: U+150-151, U+170-171; }
 
 :root {
   --ink: #090b0e; --bone: #f3efe6; --brass: #e2b04a; --signal: #5fd4e0; --alert: #ff6a55;

@@ -1,10 +1,9 @@
-import { SIGNS } from '@tumblewright/vault/clues';
 import { icon, Screens, type SettingsPage } from '@tumblewright/hud';
 import { create } from 'zustand';
 import { post, type Task } from '../api';
 import { bakedUrl } from '../engine/baked';
 import { elapsed } from '../elapsed';
-import { t, time, type Key } from '../i18n';
+import { LANG, LANGUAGES, LINK, setLanguage, SIGNS, t, time, type Key, type Lang } from '../i18n';
 import { helpsOf, open, ROOM, serverNow, setState, useSession } from '../session';
 import { useSettings, type Values } from '../settings';
 import { qrSvg } from '../ui/qr';
@@ -21,6 +20,7 @@ const percent = (v: number) => `${Math.round(v * 100)}%`;
 const options = (prefix: string, ids: string[]): [string, string][] => ids.map((id) => [id, t(`${prefix}.${id}` as Key)]);
 const pages = (): SettingsPage[] => [
   { id: 'gameplay', label: t('set.gameplay'), icon: 'flag', controls: [
+    { key: 'language', label: t('set.language'), help: t('set.languageHelp'), type: 'choice', options: LANGUAGES },
     { key: 'sensitivity', label: t('set.sensitivity'), type: 'range', min: 0.3, max: 2.5, step: 0.1, show: (v) => v.toFixed(1) },
     { key: 'invertY', label: t('set.invert'), type: 'switch' },
     { key: 'teleport', label: t('set.teleport'), help: t('set.teleportHelp'), type: 'switch' },
@@ -49,6 +49,7 @@ export class Menus {
   #pair?: { code: string; expiresAt: number };
   #back: Menu = 'title';
   #quality = useSettings.getState().quality;
+  #language = LANG;
   constructor(host: HTMLElement, actions: Actions) {
     this.#actions = actions;
     this.screens = new Screens(host);
@@ -77,7 +78,7 @@ export class Menus {
     const where = !s ? '' : s.solved.dispatch && s.solved.key ? t('chapter.sixShort') : s.solved.key ? t('chapter.fiveShort') : s.solved.sorting ? t('chapter.fourShort') : s.solved.robot ? t('chapter.threeShort') : s.solved.door ? t('chapter.twoShort') : s.solved.prologue ? t('chapter.oneShort') : t('room.prologue');
     this.screens.title({
       kicker: t('menu.kicker'), title: t('app.title'), tagline: t('menu.tagline'), version: `v${__VERSION__}`, host: location.host, headphones: t('menu.headphones'), note: error ? `${t('app.error')}: ${error}` : t('menu.privacy'),
-      items: [...(begun ? [{ act: 'continue', label: t('menu.continue'), detail: `${where} · ${time(elapsed(s, serverNow()), true)}`, disabled: !ready }] : []), { act: 'new', label: t('menu.new'), disabled: !ready }, { act: 'chapters', label: t('menu.chapters'), disabled: !ready }, { act: 'settings', label: t('menu.settings') }, { act: 'credits', label: t('menu.credits') }],
+      items: [...(begun ? [{ act: 'continue', label: t('menu.continue'), detail: `${where} · ${time(elapsed(s, serverNow()), true)}`, disabled: !ready }] : []), { act: 'new', label: t('menu.new'), disabled: !ready }, { act: 'chapters', label: t('menu.chapters'), disabled: !ready }, { act: 'settings', label: t('menu.settings') }, { act: 'credits', label: t('menu.credits') }, { act: 'language', label: t('app.other') }],
       stream: { label: t(label), loaded: percent(share), share, text: t(text) },
     });
   }
@@ -87,7 +88,7 @@ export class Menus {
   }
   #settings() {
     this.screens.settings({
-      title: t('menu.settings'), back: t('menu.back'), pages: pages(), values: useSettings.getState() as unknown as Record<string, unknown>, preview: { label: t('set.preview'), who: 'Kate', text: t('set.previewText') },
+      title: t('menu.settings'), back: t('menu.back'), pages: pages(), values: { ...useSettings.getState(), language: this.#language }, preview: { label: t('set.preview'), who: t('sign.name').split(' ')[LANG === 'hu' ? 1 : 0], text: t('set.previewText') },
       presets: { label: t('set.download'), note: t('set.downloadNote'), key: 'quality', list: (['lite', 'standard', 'high'] as const).map((id) => ({ id, name: t(`set.${id}`), note: t(`set.${id}Note`), size: t(`set.${id}Size`) })) },
     });
   }
@@ -123,7 +124,7 @@ export class Menus {
       ],
       cards,
       hints: active.map((x) => { const h = hints[x], wait = h.nextAt ? (h.nextAt - now) / 1000 : 0; return { task: x, heading: t(`task.${x}`), texts: h.texts, button: h.nextAt !== undefined && wait <= 0 ? t(x === 'robot' ? 'hint.next' : 'help.use') : undefined, wait: h.nextAt === undefined ? t('hint.none') : t('hint.in', { t: time(wait) }), cost: ROOM.includes(x) ? t('help.left', { n: left, total }) : t('hint.cost') }; }),
-      pair: { kicker: t('jr.device'), text: t('jr.deviceText'), code, note: t('jr.valid'), qr: qrSvg(`${location.origin}${solved.dispatch ? '/studio/' : solved.report ? '/dispatch/' : solved.sorting ? '/briefing/' : solved.robot ? '/sorting/' : solved.door ? '/robot/' : '/prompt-injection/'}?pair=${this.#pair?.code ?? ''}`) },
+      pair: { kicker: t('jr.device'), text: t('jr.deviceText'), code, note: t('jr.valid'), qr: qrSvg(`${location.origin}${solved.dispatch ? '/studio/' : solved.report ? '/dispatch/' : solved.sorting ? '/briefing/' : solved.robot ? '/sorting/' : solved.door ? '/robot/' : '/prompt-injection/'}?pair=${this.#pair?.code ?? ''}${LINK}`) },
     });
   }
 
@@ -149,7 +150,8 @@ export class Menus {
       case 'back': this.escape(); break;
       case 'hint': void post('/hint', { task: value as Task }).then((r) => setState(r.state), () => {}); break;
       case 'share': void this.#share(); break;
-      case 'set': { const { key, value: v } = value as { key: string; value: unknown }; useSettings.getState().set({ [key]: v } as Partial<Values>); break; }
+      case 'language': setLanguage(LANG === 'en' ? 'hu' : 'en'); break;
+      case 'set': { const { key, value: v } = value as { key: string; value: unknown }; if (key === 'language') { this.#language = v as Lang; this.render(); break; } useSettings.getState().set({ [key]: v } as Partial<Values>); break; }
     }
   }
   /** Esc or the back button: one level up. Returns false when the menu has to stay. */
@@ -158,6 +160,7 @@ export class Menus {
     if (menu === 'settings' || menu === 'chapters' || menu === 'credits') {
       const { quality } = useSettings.getState();
       // A new preset rebuilds the renderer, so the page starts again at the checkpoint.
+      if (this.#language !== LANG) { setLanguage(this.#language); return; }
       if (quality !== this.#quality) { this.#quality = quality; location.reload(); return; }
       set({ menu: started && this.#back === 'title' ? 'pause' : this.#back });
     } else if (menu === 'casefile' || menu === 'pause') this.#actions.resume();

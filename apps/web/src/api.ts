@@ -1,3 +1,4 @@
+import { LANG, told } from './i18n';
 import type { PublicState } from '../../api/src/session.ts';
 
 export type State = PublicState;
@@ -6,14 +7,15 @@ export type { LogLine, SentMail, Submission, Task } from '../../api/src/session.
 
 export class ApiError extends Error {
   code: string;
-  constructor(code: string, message: string) { super(message); this.code = code; }
+  constructor(code: string, message: string) { super(told(message)); this.code = code; }
 }
 
 async function request(path: string, body?: object): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(`/v1${path}`, {
-      ...(body && { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
+      headers: { 'x-language': LANG, ...(body && { 'content-type': 'application/json' }) },
+      ...(body && { method: 'POST', body: JSON.stringify(body) }),
     });
   } catch { throw new ApiError('offline', 'The server cannot be reached. Please check your connection.'); }
   if (!response.ok) {

@@ -1,7 +1,7 @@
 /** Placeholders for the texts that give something away. Those of the hosted game are in the sealed vault. */
 export const CLUES = {
-  'say.voicemail1': 'Sample|A line of the story.',
-  'say.voicemail2': 'Sample|A line of the story.',
+  'say.voicemail1': 'Kate · Voicemail|A line of the story.',
+  'say.voicemail2': 'Kate · Voicemail|A line of the story.',
   'say.notebook': 'Sample|A line of the story.',
   'evidence.noteTitle': 'Evidence 01',
   'evidence.voicemailText': 'Sample text',

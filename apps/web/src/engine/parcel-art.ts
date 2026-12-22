@@ -1,3 +1,4 @@
+import { t } from '../i18n';
 import { ADDRESS, BOX, H, hash, heat, judge, pixels, random, STICKERS, STRIP, TILE, W, type Model, type Parcel, type Photo } from '@tumblewright/classifier';
 
 type Ctx = CanvasRenderingContext2D;
@@ -66,7 +67,7 @@ export function drawHeat(c: Ctx, m: Model, p: Parcel, x: number, y: number, w: n
 }
 
 const INTER = '"Inter Variable", sans-serif', COND = `'Barlow Condensed', ${INTER}`;
-const text = (c: Ctx, s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'left') => { c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+const text = (c: Ctx, s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'left') => { c.font = font; c.fillStyle = color; c.textAlign = align; c.textBaseline = 'middle'; const { a, e } = c.getTransform(), at = e + x * a; c.fillText(s, x, y, align === 'center' ? 1.94 * Math.min(at, c.canvas.width - at) : undefined); };
 export const TONE = { fragile: '#ffb347', sturdy: '#6cc6ff', right: '#4cc38a', wrong: '#ff6a55' };
 
 /** The cork board on the wall: the photos that are in the machine, each with the word that somebody gave it. */
@@ -78,7 +79,7 @@ export function drawPhotos(c: Ctx, w: number, h: number, photos: Photo[]) {
     c.save(); c.translate(x, y); c.rotate((r() - 0.5) * 0.11);
     c.shadowColor = '#0008'; c.shadowBlur = w * 0.006; c.shadowOffsetY = w * 0.003; c.fillStyle = '#f7f5ee'; c.fillRect(-pw / 2, -ph / 2, pw, ph); c.shadowColor = 'transparent';
     drawParcel(c, p, -pw / 2 + pw * 0.035, -ph / 2 + pw * 0.035, pw * 0.93);
-    text(c, p.tag.toUpperCase(), 0, ph / 2 - pw * 0.069, `700 ${pw * 0.1}px ${COND}`, p.tag === 'fragile' ? '#a4501a' : '#24558c', 'center');
+    text(c, t(`sign.${p.tag}`), 0, ph / 2 - pw * 0.069, `700 ${pw * 0.1}px ${COND}`, p.tag === 'fragile' ? '#a4501a' : '#24558c', 'center');
     c.fillStyle = '#b3261e'; c.beginPath(); c.arc(0, -ph / 2 + pw * 0.012, pw * 0.026, 0, 7); c.fill(); c.fillStyle = '#ffffff90'; c.beginPath(); c.arc(-pw * 0.007, -ph / 2 + pw * 0.004, pw * 0.008, 0, 7); c.fill();
     c.restore();
   });
@@ -88,7 +89,7 @@ export function drawPhotos(c: Ctx, w: number, h: number, photos: Photo[]) {
 export function drawEye(c: Ctx, w: number, h: number, now?: { model: Model; parcel: Parcel; words: [string, string, string] }) {
   c.fillStyle = '#080b0f'; c.fillRect(0, 0, w, h);
   c.strokeStyle = '#ffffff14'; c.lineWidth = 1; for (let k = 1; k < 12; k++) { c.beginPath(); c.moveTo((k * w) / 12, 0); c.lineTo((k * w) / 12, h); c.stroke(); }
-  if (!now) { text(c, 'CAMERA 1', w * 0.06, h * 0.12, `600 ${h * 0.075}px ${COND}`, '#8f9aa8'); text(c, 'NO PARCEL', w / 2, h * 0.54, `600 ${h * 0.14}px ${COND}`, '#8f9aa8', 'center'); return; }
+  if (!now) { text(c, t('sign.camera'), w * 0.06, h * 0.12, `600 ${h * 0.075}px ${COND}`, '#8f9aa8'); text(c, t('sign.noParcel'), w / 2, h * 0.54, `600 ${h * 0.14}px ${COND}`, '#8f9aa8', 'center'); return; }
   const v = judge(now.model, now.parcel), pw = w * 0.92, x = w * 0.04;
   drawPixels(c, now.parcel, x, h * 0.05, pw * 0.76); drawHeat(c, now.model, now.parcel, x, h * 0.05, pw * 0.76);
   c.fillStyle = '#0a0d12'; c.fillRect(0, h * 0.82, w, h * 0.18);
@@ -108,8 +109,8 @@ export function drawInterlock(c: Ctx, w: number, h: number, [title, line]: [stri
 export function drawConsole(c: Ctx, w: number, h: number, photos: Photo[] = []) {
   const k = w / 1440, g = c.createLinearGradient(0, 0, 0, h);
   g.addColorStop(0, '#131a22'); g.addColorStop(1, '#0c1117'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.fillStyle = '#0a0d11'; c.fillRect(0, 0, w, 62 * k); text(c, 'Sorting line', 72 * k, 33 * k, `400 ${29 * k}px 'Instrument Serif', serif`, '#f3efe6');
+  c.fillStyle = '#0a0d11'; c.fillRect(0, 0, w, 62 * k); text(c, t('so.title'), 72 * k, 33 * k, `400 ${29 * k}px 'Instrument Serif', serif`, '#f3efe6');
   for (let i = 0; i < 12; i++) { const x = (24 + (i % 4) * 176) * k, y = (120 + Math.floor(i / 4) * 160) * k; if (photos[i]) drawParcel(c, photos[i], x, y, 164 * k); else { c.fillStyle = '#ffffff0d'; c.fillRect(x, y, 164 * k, 109 * k); } }
   for (let i = 0; i < 8; i++) { c.fillStyle = '#ffffff0d'; c.fillRect((760 + (i % 4) * 164) * k, (120 + Math.floor(i / 4) * 200) * k, 150 * k, 100 * k); }
-  c.fillStyle = '#e2b04a'; c.beginPath(); c.roundRect(1100 * k, 720 * k, 300 * k, 60 * k, 10 * k); c.fill(); text(c, 'Release the line', 1250 * k, 751 * k, `600 ${23 * k}px ${INTER}`, '#15110a', 'center');
+  c.fillStyle = '#e2b04a'; c.beginPath(); c.roundRect(1100 * k, 720 * k, 300 * k, 60 * k, 10 * k); c.fill(); text(c, t('so.release'), 1250 * k, 751 * k, `600 ${23 * k}px ${INTER}`, '#15110a', 'center');
 }

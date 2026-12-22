@@ -1,17 +1,16 @@
 import '@tumblewright/hud/hud.css';
 import './workstation.css';
 import { Hud } from '@tumblewright/hud';
-import { SIGNS } from '@tumblewright/vault/clues';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CameraRig, POSES, quadTransform, View3D } from '../engine/view';
 import { desktopArt } from '../engine/labels';
 import { station } from '../game/station';
-import { t } from '../i18n';
+import { SIGNS, t } from '../i18n';
 import { qa } from '../qa';
 import { embedded, open, poll, send, tell, useSession } from '../session';
 import { useSettings } from '../settings';
-import { PairForm, Splash } from '../ui/common';
+import { Language, PairForm, Splash } from '../ui/common';
 import { Desktop, urlOf, useRoute } from './desktop';
 
 /** In the game only the screen is drawn; the monitor around it belongs to the 3D scene of the game. */
@@ -91,11 +90,11 @@ function Standalone() {
         }} />
       <div className={`overlay ${zoom || !ready ? 'hidden' : ''}`}>
         <div className="quad" ref={screen}><Desktop route={route} go={go} /><div className="reflection" /></div>
-        {notes && <img className="quad paper" ref={standup} src={notes.standup} width={160} height={126} alt="standup 9:30" />}
+        {notes && <img className="quad paper" ref={standup} src={notes.standup} width={160} height={126} alt={t('sign.standup')} />}
         {notes && <button className="quad paper" ref={note} aria-label={`${t('ws.notePrev')}: ${state.note}`} onClick={() => setZoom(true)}><img src={notes.note} width={160} height={160} alt="" /></button>}
       </div>
       <div ref={frame} className="frame-host" />
-      {ready && !zoom && <div className="mode tw"><span className="chip">{t(mode === 'game' ? 'mode.paired' : 'mode.standalone')}</span>{mode === 'standalone' && !solved.unlock && <PairForm />}</div>}
+      {ready && !zoom && <div className="mode tw"><span className="chip">{t(mode === 'game' ? 'mode.paired' : 'mode.standalone')}</span>{mode === 'standalone' && !solved.unlock && <PairForm />}<Language /></div>}
       {zoom && <button className="back tw btn line" onClick={() => setZoom(false)}>{t('ws.backMonitor')}</button>}
       {(!ready || error) && <Splash error={error} />}
     </main>

@@ -1,6 +1,7 @@
 import './studio.css';
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { SAMPLE } from '../i18n';
 import { embedded, open, poll, send, useSession } from '../session';
 import { LockedRoom, Splash } from '../ui/common';
 import { useEmbed } from '../ui/embed';
@@ -21,4 +22,4 @@ function Page() {
   return state.solved.dispatch ? <Room /> : <LockedRoom room={6} />;
 }
 // The posters are drawn with the lettering of the house, which has to be there first.
-void document.fonts.load("700 40px 'Barlow Condensed'").catch(() => {}).then(() => createRoot(document.getElementById('root')!).render(<Page />));
+void document.fonts.load("700 40px 'Barlow Condensed'", SAMPLE).catch(() => {}).then(() => createRoot(document.getElementById('root')!).render(<Page />));

@@ -7,11 +7,11 @@ import { COURSE } from '@tumblewright/scene';
 import { CameraRig, POSES, View3D, type Pose } from '../engine/view';
 import { CourseView, Robot } from '../engine/robot';
 import type { World } from '../engine/world';
-import { t } from '../i18n';
+import { parts, t } from '../i18n';
 import { qa } from '../qa';
 import { embedded, listen, open, poll, tell, useSession } from '../session';
 import { useSettings } from '../settings';
-import { Icon, LockedRoom, PairForm, Splash } from '../ui/common';
+import { Icon, Language, LockedRoom, PairForm, Splash } from '../ui/common';
 import { goOn, Panel, type Run } from './panel';
 
 const CAMERAS = ['overview', 'behind', 'ceiling'] as const;
@@ -86,7 +86,7 @@ function Standalone() {
       played.current = { course: PREVIEW, moves: 0 };
       v.setCourse(PREVIEW);
       v.home();
-      v.robot.show('wait', 'Waiting');
+      v.robot.show('wait', t('face.wait'));
       setStatus({ face: 'wait', label: t('rb.waiting'), course: t('rb.preview') });
     }
   };
@@ -100,7 +100,7 @@ function Standalone() {
   return (
     <main className="rb">
       <header><h1><Icon name="key" size={24} />{t('rb.title')}</h1><span className="path">/robot/</span>
-        <span className="right">{mode === 'game' ? <span><i className="dot" />{t('mode.paired')}</span> : <PairForm />}<span className="pill"><Icon name="robot" size={16} />{t(mode === 'game' ? 'mode.game' : 'mode.standalone')}</span></span>
+        <span className="right">{mode === 'game' ? <span><i className="dot" />{t('mode.paired')}</span> : <PairForm />}<Language /><span className="pill"><Icon name="robot" size={16} />{t(mode === 'game' ? 'mode.game' : 'mode.standalone')}</span></span>
       </header>
       <div className="view">
         <View3D stages={['office']} page="robot" onError={(e) => setError(e.message)}
@@ -134,9 +134,9 @@ function Standalone() {
         <div className="glass readout" role="status">
           <div className={`state ${status.face}`}><Icon name="robot" size={22} /><div><span>{t('rb.robot')}</span><b>{paused ? t('rb.paused') : status.label}</b></div></div>
           <div><span>{t('rb.stepsLabel')}</span><b className="num">{telemetry.steps} / 300</b></div>
-          <div className="sensors"><span>{t('rb.sensors')}</span><b className="num">{([['F', telemetry.front], ['L', telemetry.left], ['R', telemetry.right]] as const).map(([k, on], i) => <span key={k}>{i ? ' · ' : ''}<i className={on ? 'on' : ''}>{k}</i></span>)}</b></div>
+          <div className="sensors"><span>{t('rb.sensors')}</span><b className="num">{([telemetry.front, telemetry.left, telemetry.right].map((on, i) => [parts('rb.sides')[i], on] as const)).map(([k, on], i) => <span key={k}>{i ? ' · ' : ''}<i className={on ? 'on' : ''}>{k}</i></span>)}</b></div>
           <div><span>{t('rb.heading')}</span><b className="num">{t(`rb.${telemetry.heading}`)}</b></div>
-          {running && <div className="tools"><button className="ghost" onClick={() => setPaused((p) => !p)}>{t(paused ? 'menu.resume' : 'rb.pause')}</button><button className="ghost" onClick={() => { playback.current++; view.current!.stop(); setRunning(false); setPaused(false); view.current!.robot.show('wait', 'Waiting'); setStatus((s) => ({ ...s, face: 'wait', label: t('rb.waiting') })); }}>{t('rb.stop')}</button></div>}
+          {running && <div className="tools"><button className="ghost" onClick={() => setPaused((p) => !p)}>{t(paused ? 'menu.resume' : 'rb.pause')}</button><button className="ghost" onClick={() => { playback.current++; view.current!.stop(); setRunning(false); setPaused(false); view.current!.robot.show('wait', t('face.wait')); setStatus((s) => ({ ...s, face: 'wait', label: t('rb.waiting') })); }}>{t('rb.stop')}</button></div>}
           <div className="course"><span>{t('rb.courseLabel')}</span><b>{status.course}</b></div>
         </div>
         {certificate && mode === 'standalone' && (

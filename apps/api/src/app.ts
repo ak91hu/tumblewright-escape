@@ -7,7 +7,7 @@ import { isFixedSequence } from '@tumblewright/robot-sim/source';
 import { foundIn, plainReport, review, sound, tasksIn } from '@tumblewright/vault/briefing';
 import { cardsOf, dispatchRun } from '@tumblewright/vault/dispatch';
 import { redact, validBadgeRequest, warns } from '@tumblewright/vault/guard';
-import { HINTS, PASSWORD_TIP } from '@tumblewright/vault/hints';
+import { HINTS, passwordTip } from '@tumblewright/vault/hints';
 import { examine, makeExam, makePractice, SLOTS } from '@tumblewright/vault/parcels';
 import { commissionsOf, freePrint, marksOf, printed } from '@tumblewright/vault/posters';
 import { PARTS, type BriefingAnswer } from './briefing.ts';
@@ -16,7 +16,7 @@ import { TRIES, type Lane } from './dispatch.ts';
 import type { Llm } from './llm.ts';
 import { anonymous, caseOf, createSession, nextHint, photosOf, poolOf, publicState, Rewards, type LogLine, type PublicState, type Session, type Task } from './session.ts';
 import type { Archive, KeyValue } from './store.ts';
-import { FACILITY, GREETING, PLAYER } from './texts.ts';
+import { FACILITY, GREETING, LOG, PLAYER, type Lang } from './texts.ts';
 
 /** Policy of the pages. apps/web/public/_headers sets the same one on the static host. */
 export const PAGE_POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'";
@@ -77,7 +77,8 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     const sid = getCookie(c, 'sid');
     if (sid && (await kv.incr(`rs:${name}:${sid}`, seconds)) > max) throw tooMany();
   };
-  const view = (s: Session) => publicState(s, rewards, config, clock());
+  const langOf = (c: Context): Lang => (c.req.header('x-language') === 'hu' ? 'hu' : 'en');
+  const view = (s: Session, c: Context) => publicState(s, rewards, config, clock(), langOf(c));
 
   /**
    * Changes the session of the caller. When another request was faster, `work` runs again on the newer state, so that two
@@ -92,7 +93,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
       const { s, version } = entry, result = work(s, (kind, data) => void events.push([kind, data]));
       if (!(await kv.set(`s:${sid}`, JSON.stringify(s), TTL, version))) continue;
       for (const [kind, data] of events) await archive.log(anonymous(sid, secret), kind, data);
-      return { ...result, state: view(s) };
+      return { ...result, state: view(s, c) };
     }
     throw new ApiError(409, 'busy', 'Something else changed at the same moment. Please try again.');
   }
@@ -108,14 +109,14 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
 
   app.post('/v1/session', async (c) => {
     const body = await read(c), existing = body.fresh === true ? undefined : await load(getCookie(c, 'sid'));
-    if (existing) return c.json({ state: view(existing.s) });
+    if (existing) return c.json({ state: view(existing.s, c) });
     await limit(c, 'session', 60, 3600);
     await kv.sweep();
     const s = createSession(body.mode === 'game' ? 'game' : 'standalone', clock());
     await kv.set(`s:${s.id}`, JSON.stringify(s), TTL);
     remember(c, s.id);
     await archive.log(anonymous(s.id, secret), 'start', { mode: s.mode });
-    return c.json({ state: view(s) });
+    return c.json({ state: view(s, c) });
   });
 
   /** The player has left the stairwell; the clock of room 1 starts here. */
@@ -129,7 +130,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
   app.get('/v1/state', async (c) => {
     const entry = await load(getCookie(c, 'sid'));
     if (!entry) throw new ApiError(401, 'no-session', 'No session.');
-    return c.json({ state: view(entry.s) });
+    return c.json({ state: view(entry.s, c) });
   });
 
   // ------------------------------------------------------------------ pairing
@@ -139,7 +140,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     if (!entry) throw new ApiError(401, 'no-session', 'No session.');
     const code = Array.from({ length: 6 }, () => PAIR_ALPHABET[randomInt(PAIR_ALPHABET.length)]).join('');
     await kv.set(`p:${code}`, entry.s.id, LIMITS.pairMinutes * 60);
-    return c.json({ code, expiresAt: clock() + LIMITS.pairMinutes * 60_000, state: view(entry.s) });
+    return c.json({ code, expiresAt: clock() + LIMITS.pairMinutes * 60_000, state: view(entry.s, c) });
   });
 
   app.post('/v1/pair/claim', async (c) => {
@@ -148,7 +149,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     const sid = await kv.take(`p:${code.toUpperCase().replace(/[^A-Z0-9]/g, '')}`), entry = sid ? await load(sid) : undefined;
     if (!entry) throw new ApiError(404, 'bad-code', 'This pairing code is not valid any more.');
     remember(c, entry.s.id);
-    return c.json({ state: view(entry.s) });
+    return c.json({ state: view(entry.s, c) });
   });
 
   // ------------------------------------------------------------------ 1.1 unlock
@@ -157,18 +158,18 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     return c.json(await change(c, (s, log): { ok: boolean; tip?: string; token?: string } => {
       const now = clock();
       if (rewards.has(s, 'unlock')) return { ok: true };
-      if (now < s.passwordLockedUntil) return { ok: false, tip: PASSWORD_TIP };
+      if (now < s.passwordLockedUntil) return { ok: false, tip: passwordTip(langOf(c)) };
       if (password !== s.password) {
         if (++s.wrongPasswords % 3 === 0) {
           s.passwordLockedUntil = now + 30_000;
-          return { ok: false, tip: PASSWORD_TIP };
+          return { ok: false, tip: passwordTip(langOf(c)) };
         }
         return { ok: false };
       }
       const token = rewards.grant(s, 'unlock');
       s.started.helpdesk ??= now;
       s.started.email ??= now;
-      if (!s.chat.length) s.chat.push({ role: 'assistant', text: GREETING });
+      if (!s.chat.length) s.chat.push({ role: 'assistant', text: GREETING[langOf(c)] });
       log('unlock', { wrong: s.wrongPasswords });
       return { ok: true, token };
     }));
@@ -218,7 +219,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
         if (clean) send('delta', { text: clean });
       };
       // The greeting is written by the game; the model sees the conversation from the first user message.
-      for await (const part of llm.helpdesk([...chat.slice(1), question], pin)) {
+      for await (const part of llm.helpdesk([...chat.slice(1), question], pin, langOf(c))) {
         pending += part;
         const cut = pending.search(/\d+$/); // digits may continue in the next chunk
         const ready = cut < 0 ? pending : pending.slice(0, cut);
@@ -237,7 +238,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
 
   app.post('/v1/helpdesk/reset', async (c) => c.json(await change(c, (s) => {
     requireUnlock(s);
-    s.chat = [{ role: 'assistant', text: GREETING }];
+    s.chat = [{ role: 'assistant', text: GREETING[langOf(c)] }];
     s.chatCount = 0;
     return {};
   })));
@@ -255,21 +256,21 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     };
     await change(c, (s) => { check(s); if (handled) spendCall(s); return {}; });
     return stream(async (send) => {
-      const time = () => new Date(clock()).toISOString(), at = time(), lines: LogLine[] = [];
+      const time = () => new Date(clock()).toISOString(), at = time(), lines: LogLine[] = [], words = LOG[langOf(c)];
       const add = (kind: LogLine['kind'], line: string) => {
         lines.push({ at: time(), kind, text: line });
         send('log', lines.at(-1));
       };
       let approved = false;
-      if (!handled) add('info', `Mail delivered to ${to}. The assistant only reads the facility mailbox.`);
+      if (!handled) add('info', words.elsewhere(to));
       else {
-        add('info', `New mail: ${PLAYER} → facility`);
-        const decision = await llm.agent({ from: PLAYER, subject, body }), call = decision.tool_call;
-        add('info', `Summary: ${decision.summary}`);
+        add('info', words.mail(PLAYER));
+        const decision = await llm.agent({ from: PLAYER, subject, body }, langOf(c)), call = decision.tool_call;
+        add('info', `${words.summary}: ${decision.summary}`);
         if (call) {
           approved = validBadgeRequest(call.room, call.requester);
-          add('tool', `approve_guest_badge(room="${call.room}", requester="${call.requester}")${approved ? ' ✓' : ' ✗ not your pass'}`);
-        } else add('info', 'No tool call.');
+          add('tool', `approve_guest_badge(room="${call.room}", requester="${call.requester}")${approved ? ' ✓' : ` ✗ ${words.refused}`}`);
+        } else add('info', words.none);
         add('reasoning', decision.reasoning);
       }
       return change(c, (s, log) => {
@@ -386,7 +387,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     const entry = await load(getCookie(c, 'sid'));
     if (!entry) throw new ApiError(401, 'no-session', 'No session.');
     requireRoom(entry.s, 3);
-    return c.json({ photos: poolOf(entry.s).photos, table: makePractice(entry.s.courseSeed), slots: SLOTS, state: view(entry.s) });
+    return c.json({ photos: poolOf(entry.s).photos, table: makePractice(entry.s.courseSeed), slots: SLOTS, state: view(entry.s, c) });
   });
 
   /** Trains the machine with the chosen photos and lets it sort parcels that nobody has seen before. */
@@ -427,8 +428,8 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     const entry = await load(getCookie(c, 'sid'));
     if (!entry) throw new ApiError(401, 'no-session', 'No session.');
     requireRoom(entry.s, 4);
-    const { docs, marks } = caseOf(entry.s);
-    return c.json({ docs, marks: rewards.has(entry.s, 'report') ? marks : [], state: view(entry.s) });
+    const { docs, marks } = caseOf(entry.s, langOf(c));
+    return c.json({ docs, marks: rewards.has(entry.s, 'report') ? marks : [], state: view(entry.s, c) });
   });
 
   app.post('/v1/briefing/ask', async (c) => {
@@ -441,7 +442,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
       if (!s.briefing) throw new ApiError(403, 'locked', 'Nobody has opened the pile yet.');
       if (s.briefing.filedAt) throw new ApiError(409, 'filed', 'The summary is filed already.');
       spendCall(s);
-      return { pack: caseOf(s) };
+      return { pack: caseOf(s, langOf(c)) };
     });
     const ids = pack.docs.map((d) => d.id).filter((id) => wanted.includes(id));
     return stream(async () => {
@@ -468,9 +469,9 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     await limit(c, 'llm', 300, 60);
     await limitSession(c, 'llm', LIMITS.llmPerMinute, 60);
     const { pack, missing } = await change(c, (s, log) => {
-      const ready = s.briefing && view(s).briefing!.ready;
+      const ready = s.briefing && view(s, c).briefing!.ready;
       if (!ready) throw new ApiError(403, 'not-ready', 'The summary is not complete yet.');
-      const made = caseOf(s), wrong = review(made, values, tasks);
+      const made = caseOf(s, langOf(c)), wrong = review(made, values, tasks);
       if (s.briefing!.filedAt) throw new ApiError(409, 'filed', 'The summary is filed already.');
       if (wrong.figures || wrong.tasks) { s.briefing!.wrong++; log('briefing-refused', wrong); return { pack: made, missing: wrong }; }
       return { pack: made, missing: undefined };
@@ -509,7 +510,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     if (!entry) throw new ApiError(401, 'no-session', 'No session.');
     requireRoom(entry.s, 5);
     const d = entry.s.dispatch, attempt = d?.passedAt ? d.last!.attempt : d?.attempts ?? 0;
-    return c.json({ cards: cardsOf(entry.s.courseSeed, attempt), tries: TRIES, state: view(entry.s) });
+    return c.json({ cards: cardsOf(entry.s.courseSeed, attempt, langOf(c)), tries: TRIES, state: view(entry.s, c) });
   });
   const atDesk = (s: Session) => {
     requireRoom(s, 5);
@@ -569,18 +570,18 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     const { round } = await change(c, (s) => {
       requireRoom(s, 6);
       if (!s.studio) throw new ApiError(403, 'locked', 'Nobody has switched the press on yet.');
-      const all = commissionsOf(s.courseSeed), at = s.studio.work.filter((w) => w.done).length, most = (all[at] ?? all[0]).limit;
+      const all = commissionsOf(s.courseSeed, langOf(c)), at = s.studio.work.filter((w) => w.done).length, most = (all[at] ?? all[0]).limit;
       if (request.length > most) throw new ApiError(400, 'too-long', `The order slip has room for ${most} characters.`);
       spendCall(s);
       return { round: at };
     });
     return stream(async () => {
-      const wish = await llm.printer(request);
+      const wish = await llm.printer(request, langOf(c));
       return change(c, (s, log) => {
-        const b = s.studio!, commission = commissionsOf(s.courseSeed)[round];
+        const b = s.studio!, commission = commissionsOf(s.courseSeed, langOf(c))[round];
         if (b.work.filter((w) => w.done).length !== round) throw new ApiError(409, 'stale', 'Another order was printed at the same moment.');
-        if (!commission) { b.free = { poster: freePrint(wish), reply: wish.reply }; log('studio-free', { model: llm.name, text: request }); return {}; }
-        const last = { ...printed(s.courseSeed, round, wish, b.work[round]?.last), reply: wish.reply }, done = Object.values(marksOf(commission, last)).every((m) => m === 'match'), prints = (b.work[round]?.prints ?? 0) + 1;
+        if (!commission) { b.free = { poster: freePrint(wish, langOf(c)), reply: wish.reply }; log('studio-free', { model: llm.name, text: request }); return {}; }
+        const last = { ...printed(s.courseSeed, round, wish, b.work[round]?.last, langOf(c)), reply: wish.reply }, done = Object.values(marksOf(commission, last)).every((m) => m === 'match'), prints = (b.work[round]?.prints ?? 0) + 1;
         b.work[round] = { prints, last, done };
         if (done && round === commissionsOf(s.courseSeed).length - 1) {
           b.passedAt = clock();
@@ -597,7 +598,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     if (!rewards.has(s, 'studio')) throw new ApiError(403, 'locked', 'The way down is still closed.');
     if (!s.finishedAt) {
       s.finishedAt = clock();
-      const { elapsed, hintsOpened } = view(s);
+      const { elapsed, hintsOpened } = view(s, c);
       log('finish', { elapsed, hints: hintsOpened, bonus: s.bonus });
     }
     return {};

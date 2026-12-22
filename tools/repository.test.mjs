@@ -16,8 +16,8 @@ test('the answers and the key never become part of the repository', () => {
 
 test('every file of the vault has a harmless counterpart', () => {
   const files = (dir) => readdirSync(`${root}packages/vault/${dir}`).filter((f) => f.endsWith('.ts')).sort();
-  // The attacks serve only the checks inside the vault.
-  assert.deepEqual(files('src').filter((f) => f !== 'attacks.ts'), files('sample'));
+  // The attacks and the Hungarian halves of the server's texts are used only inside the vault.
+  assert.deepEqual(files('src').filter((f) => !['attacks.ts', 'briefing-hu.ts', 'opponent-hu.ts', 'server-hu.ts'].includes(f)), files('sample'));
   const names = (dir, f) => [...read(`packages/vault/${dir}/${f}`).matchAll(/^export (?:async )?(?:const|function|class) (\w+)/gm)].map((m) => m[1]);
   for (const f of files('sample')) for (const name of names('src', f)) if (used(name, f)) assert.ok(names('sample', f).includes(name), `${f}: ${name}`);
 });

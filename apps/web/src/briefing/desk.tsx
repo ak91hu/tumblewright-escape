@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BriefingDoc } from '../../../api/src/briefing.ts';
 import { stream, type State } from '../api';
-import { t, time, type Key } from '../i18n';
+import { number, t, time, type Key } from '../i18n';
 import { embedded, setState, tell, useSession } from '../session';
-import { Hints, Icon, useNow, type IconName } from '../ui/common';
+import { Hints, Icon, Language, useNow, type IconName } from '../ui/common';
 import type { Pile } from './main';
 import { Sheet, wordsOf } from './sheet';
 
@@ -95,7 +95,7 @@ export function Desk({ pile: { docs } }: { pile: Pile }) {
   };
   return (
     <>
-      <header className="top"><i><Icon name="bulb" size={20} /></i><h1>{t('bf.title')}</h1><span>{t('bf.pileSize', { n: docs.length, words: words.toLocaleString('en-US'), min: Math.ceil(words / 130) })}</span><Countdown b={b} /></header>
+      <header className="top"><i><Icon name="bulb" size={20} /></i><h1>{t('bf.title')}</h1><span>{t('bf.pileSize', { n: docs.length, words: number(words), min: Math.ceil(words / 130) })}</span><Language /><Countdown b={b} /></header>
       <section className={`pile ${busy ? 'reading' : ''}`} aria-label={t('bf.pile')}>
         {docs.map((d, i) => {
           const on = chosen.includes(d.id), [x, y, a] = MESS[i];

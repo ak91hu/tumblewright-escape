@@ -6,6 +6,7 @@ on:
       only: { description: "Photo points, comma separated; empty for all", default: "" }
       quality: { description: "Presets, comma separated", default: "standard" }
       size: { description: "Size of the pictures", default: "1280x720" }
+      lang: { description: "Language of the texts: en or hu", default: "en" }
       release: { description: "Publish the pictures as a release", type: boolean, default: false }
       assets_run: { description: "Take the baked files of this trial run instead of the release", default: "" }
   pull_request:
@@ -48,10 +49,10 @@ jobs:
           echo '{ "repository": "'"$GITHUB_REPOSITORY"'", "files": [] }' > assets.lock.json
       - run: pnpm assets && pnpm build:e2e
       - run: pnpm exec playwright-core install --with-deps chromium
-      - env: { E2E_HEADLESS: "1", POINT: "${{ matrix.point }}", QUALITY: "${{ inputs.quality || 'standard' }}", SIZE: "${{ inputs.size || '1280x720' }}" }
+      - env: { E2E_HEADLESS: "1", POINT: "${{ matrix.point }}", QUALITY: "${{ inputs.quality || 'standard' }}", SIZE: "${{ inputs.size || '1280x720' }}", WORDS: "${{ inputs.lang || 'en' }}" }
         run: |
-          [[ "$QUALITY" =~ ^[a-z,]+$ && "$SIZE" =~ ^[0-9]+x[0-9]+$ ]]
-          node tools/qa/shots.mjs --webgl --only="$POINT" --quality="$QUALITY" --size="$SIZE"
+          [[ "$QUALITY" =~ ^[a-z,]+$ && "$SIZE" =~ ^[0-9]+x[0-9]+$ && "$WORDS" =~ ^(en|hu)$ ]]
+          node tools/qa/shots.mjs --webgl --only="$POINT" --quality="$QUALITY" --size="$SIZE" --lang="$WORDS"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "shot-${{ matrix.point }}", path: "qa/shots/**/*.png", retention-days: 7 }
   publish:

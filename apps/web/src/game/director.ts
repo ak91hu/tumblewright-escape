@@ -255,7 +255,7 @@ export class Director {
     if (s.robot) {
       this.course.setCourse({ id: 'empty', obstacles: [] }, true);
       this.robot.place(...WAITS[s.sorting ? 'suite' : 'sorting'], 0.5);
-      this.robot.show('happy', 'Good luck');
+      this.robot.show('happy', t('face.luck'));
       this.#syncSorting();
       this.#syncSuite();
       set({ hasKey: s.key });
@@ -531,7 +531,7 @@ export class Director {
     if (kind === 'submission' && solved().robot) { this.#lead(); return; }
     this.course.setCourse(PREVIEW);
     this.course.home();
-    this.robot.show('wait', 'Waiting');
+    this.robot.show('wait', t('face.wait'));
     if (game().mode === 'watch') this.setMode('tv');
   }
   skip() { this.#runsStopped = true; this.course.stop(); }
@@ -593,9 +593,9 @@ export class Director {
     sound.door('heavy', DOORS.suite);
     say('say.robotSuite');
     await wait(900);
-    this.robot.show('happy', 'This way');
+    this.robot.show('happy', t('face.way'));
     await this.#drive([[SORTING_DOOR.x, SORTING.y0 + 1.6, 0], [SUITE_DOOR.x, SUITE.y0 + 0.9, 0], WAITS.suite], 1.2);
-    this.robot.show('wait', 'After you');
+    this.robot.show('wait', t('face.you'));
   }
 
   /** The furniture makes room, and the robot opens the door to room 3. */
@@ -606,7 +606,7 @@ export class Director {
     this.course.stop();
     const room = this.#room('sorting');
     this.course.setCourse({ id: 'empty', obstacles: [] });
-    this.robot.show('happy', 'This way');
+    this.robot.show('happy', t('face.way'));
     // Continue in the middle of the room, with a free view of the robot and the door.
     this.player.enter('building', v3([3.4, MEETING.y + 2.1, 0]), -0.62);
     this.player.pitch = -0.08;
@@ -624,7 +624,7 @@ export class Director {
     await wait(1500);
     if (this.#released) return;
     await this.#drive([[SORTING_DOOR.x, SORTING.y0 + 0.9, 0], WAITS.sorting], 0.9);
-    this.robot.show('wait', 'After you');
+    this.robot.show('wait', t('face.you'));
   }
 
   // ---------------------------------------------------------------- rooms 5 and 6: down the stairwell
@@ -675,7 +675,7 @@ export class Director {
     this.#escorting = false;
     const [x, y, z] = back(s.anchors.robot);
     this.robot.place(x, y, z, Math.atan2(-(FIRE_DOOR.x - x), FIRE_DOOR.y - y));
-    this.robot.show('happy', 'Hello again');
+    this.robot.show('happy', t('face.again'));
     this.course.changed = true;
   }
   #enterBelow(name: Lower) {
@@ -755,12 +755,12 @@ export class Director {
   async #escort() {
     this.#escorting = true;
     this.#tide.set(true, true);
-    this.robot.show('run', 'Follow me');
+    this.robot.show('run', t('face.follow'));
     this.world.stages.get('office')!.doors.meeting.set(true);
     const y = -this.robot.root.position.z;
     await this.#drive([...(y > SUITE.y0 ? [[SUITE_DOOR.x, SUITE.y0 + 0.9, 0]] as V3[] : []), ...(y > SORTING.y0 ? [[SUITE_DOOR.x, SORTING.y1 - 0.8, 0], [SORTING_DOOR.x, 14.2, 0]] as V3[] : []), ...(y > 9.1 ? [[6.3, 9.75, 0], [0.02, 9.8, 0], [0.02, 8.3, 0]] as V3[] : []), [-0.4, 6.4, 0], [-0.4, -9.6, 0], [0.95, -10.9, 0]], 2);
     this.#escorting = false;
-    this.robot.show('wait', 'Service lift');
+    this.robot.show('wait', t('face.lift'));
     sound.lift(this.#robotAt());
     if (this.world.current!.name === 'office' && !this.#robotFloor) say('say.robotLift');
   }
@@ -770,8 +770,8 @@ export class Director {
     if (!next) return;
     const p = this.robot.root.position, to = v3(next).setY(p.y).sub(p), distance = to.length();
     // The escort waits when the player falls behind.
-    if (this.#escorting && p.distanceTo(this.player.position) > 4.6) { this.robot.show('wait', 'Waiting for you'); return; }
-    if (this.#escorting) this.robot.show('run', 'Follow me');
+    if (this.#escorting && p.distanceTo(this.player.position) > 4.6) { this.robot.show('wait', t('face.waiting')); return; }
+    if (this.#escorting) this.robot.show('run', t('face.follow'));
     const yaw = Math.atan2(-to.x, -to.z), turn = Math.atan2(Math.sin(yaw - this.robot.root.rotation.y), Math.cos(yaw - this.robot.root.rotation.y));
     this.robot.root.rotation.y += THREE.MathUtils.clamp(turn, -dt * 2.6, dt * 2.6);
     this.course.changed = true;
@@ -843,7 +843,7 @@ export class Director {
     this.#path = [];
     this.#escorting = false;
     this.robot.place(-2.4, -2.4, 0.01, 0.8);
-    this.robot.show('happy', 'Hello again');
+    this.robot.show('happy', t('face.again'));
     this.course.changed = true;
     set({ place: 'lobby', hasKey: true });
     say('say.robotLobby');
@@ -858,7 +858,7 @@ export class Director {
     await wait(700);
     this.world.current!.doors.entrance.set(true);
     sound.door('heavy', DOORS.entrance);
-    this.robot.show('run', 'After me');
+    this.robot.show('run', t('face.me'));
     await wait(900);
     await this.#drive([[-2.2, ENTRANCE.y, 0.01], [0.5, ENTRANCE.y, 0], [5.6, -6.4, 0], [8, -10.4, 0], [11.4, -12.6, 0]], 1.5);
     this.robot.show('wait', '');
@@ -1081,8 +1081,8 @@ export function drawPass(c: CanvasRenderingContext2D, w: number, h: number) {
   c.fillStyle = '#e2b04a'; c.fillRect(0, 0, w, h * 0.2);
   c.fillStyle = '#1b1e22'; c.textBaseline = 'middle';
   c.font = `600 ${h * 0.1}px 'Barlow Condensed', sans-serif`; c.fillText('TUMBLEWRIGHT', w * 0.06, h * 0.105);
-  c.font = `700 ${h * 0.2}px 'Inter Variable', sans-serif`; c.fillText('GUEST', w * 0.06, h * 0.4);
-  c.font = `500 ${h * 0.11}px 'Inter Variable', sans-serif`; c.fillText('Kate Horvath', w * 0.06, h * 0.6); c.fillText('Meeting 2 · until 6:30 PM', w * 0.06, h * 0.76);
+  c.font = `700 ${h * 0.2}px 'Inter Variable', sans-serif`; c.fillText(t('sign.guest'), w * 0.06, h * 0.4);
+  c.font = `500 ${h * 0.11}px 'Inter Variable', sans-serif`; c.fillText(t('sign.name'), w * 0.06, h * 0.6); c.fillText(t('sign.pass'), w * 0.06, h * 0.76);
   for (let i = 0, x = w * 0.66; x < w * 0.94; i++) { const b = 2 + ((i * 7) % 5); if (i % 2) c.fillRect(x, h * 0.3, b, h * 0.34); x += b; }
   // Fine raster of the card printer.
   c.globalAlpha = 0.05; for (let y = 0; y < h; y += 3) c.fillRect(0, y, w, 1); c.globalAlpha = 1;

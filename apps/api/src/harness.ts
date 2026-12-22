@@ -6,15 +6,16 @@ import { buildApp } from './app.ts';
 import { makeConfig } from './config.ts';
 import { createLlm, type Llm } from './llm.ts';
 import { memoryStore, noArchive, type Database, type KeyValue } from './store.ts';
+import type { Lang } from './texts.ts';
 
 export const config = makeConfig({ HMAC_SECRET: 'test' }), llm = await createLlm(config);
 
-export async function setup(mode = 'game', opponent: Llm = llm, kv: KeyValue = memoryStore()) {
+export async function setup(mode = 'game', opponent: Llm = llm, kv: KeyValue = memoryStore(), lang: Lang = 'en') {
   let now = 1_800_000_000_000;
   const app = buildApp({ config, kv, archive: noArchive, llm: opponent, clock: () => now });
   const cookies: Record<string, string> = {};
-  const call = async (method: 'GET' | 'POST', url: string, payload: object = {}) => {
-    const r = await app.request(`/v1${url}`, { method, headers: { 'content-type': 'application/json', cookie: `sid=${cookies.sid ?? ''}` }, ...(method === 'POST' && { body: JSON.stringify(payload) }) });
+  const call = async (method: 'GET' | 'POST', url: string, payload: object = {}, language?: Lang) => {
+    const r = await app.request(`/v1${url}`, { method, headers: { 'content-type': 'application/json', cookie: `sid=${cookies.sid ?? ''}`, 'x-language': language ?? lang }, ...(method === 'POST' && { body: JSON.stringify(payload) }) });
     for (const c of r.headers.getSetCookie()) cookies.sid = c.split(';')[0].slice(4);
     const text = await r.text();
     return { status: r.status, body: r.headers.get('content-type') === 'text/event-stream' ? JSON.parse(text.trim().split('\n\n').at(-1)!.split('\ndata: ')[1]) : JSON.parse(text), text };
@@ -25,7 +26,7 @@ export async function setup(mode = 'game', opponent: Llm = llm, kv: KeyValue = m
     return call('POST', '/robot/result', { attempt, runs: await Promise.all(courses.map(async (course) => report(await run(code, course, 200)))) });
   };
   const { state } = (await call('POST', '/session', { mode })).body;
-  return { call, submit, cookies, state, kv, advance: (ms: number) => { now += ms; } };
+  return { call, submit, cookies, state, kv, lang, advance: (ms: number) => { now += ms; } };
 }
 
 /** The host's database interface on top of the SQLite of Node.js. */

@@ -2,7 +2,7 @@ import './panel.css';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { aiPrompt, API_DOC, asciiMap, blockedSet, evaluate, foreignLanguage, isFixedSequence, MAX_CODE_BYTES, MAX_DETOUR, MAX_STEPS, PREVIEW, report, shortestPath, stripFence, type Course, type RunResult } from '@tumblewright/robot-sim';
 import { post } from '../api';
-import { clock, t } from '../i18n';
+import { clock, LINK, ROBOT_TEXTS, t, told } from '../i18n';
 import { send, useSession } from '../session';
 import { useSettings } from '../settings';
 import { qrSvg } from '../ui/qr';
@@ -64,7 +64,7 @@ function Pairing() {
     const id = setInterval(renew, 9 * 60_000);
     return () => clearInterval(id);
   }, []);
-  const url = `${location.origin}/robot/?pair=${code}`;
+  const url = `${location.origin}/robot/?pair=${code}${LINK}`;
   return <div className="tv-pair"><div className="qr" dangerouslySetInnerHTML={{ __html: code ? qrSvg(url) : '' }} /><div>{t('jr.device')}<b>{code ? `${code.slice(0, 3)}-${code.slice(3)}` : '···-···'}</b>{location.host}/robot/<br />{t('jr.valid')}</div></div>;
 }
 
@@ -76,7 +76,7 @@ export function Panel({ play, running, pairing = false }: { play(runs: Run[], ki
   const setCode = (next: string) => {
     const { code: clean, stripped, language: fence } = stripFence(next.replace(/\r\n?/g, '\n')), lang = foreignLanguage(clean, stripped ? fence : undefined);
     language.current = lang;
-    setInfo(lang ? { ok: false, text: t('rb.foreign', { lang }) } : stripped ? { ok: true, text: t('rb.fence') } : undefined);
+    setInfo(lang ? { ok: false, text: t('rb.foreign', { lang: told(lang) }) } : stripped ? { ok: true, text: t('rb.fence') } : undefined);
     // The editor reports the cleaned text once more; that echo must not count as typing.
     shown.current = clean;
     setCodeState(clean);
@@ -89,7 +89,7 @@ export function Panel({ play, running, pairing = false }: { play(runs: Run[], ki
     return !language.current;
   };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(aiPrompt()); setInfo({ ok: true, text: t('rb.copied') }); } catch { setInfo({ ok: false, text: t('rb.copyFailed') }); setTab('task'); }
+    try { await navigator.clipboard.writeText(ROBOT_TEXTS?.prompt(asciiMap(PREVIEW)) ?? aiPrompt()); setInfo({ ok: true, text: t('rb.copied') }); } catch { setInfo({ ok: false, text: t('rb.copyFailed') }); setTab('task'); }
   };
   const runTest = async () => {
     if (!check()) return;
@@ -121,7 +121,7 @@ export function Panel({ play, running, pairing = false }: { play(runs: Run[], ki
       {tab === 'task' ? (
         <div className="task" tabIndex={0} role="region" aria-label={t('rb.task')}>
           <p>{t('rb.intro')}</p><p>{t('rb.how')}</p>
-          <h3>{t('rb.api')}</h3><pre>{API_DOC}</pre>
+          <h3>{t('rb.api')}</h3><pre>{ROBOT_TEXTS?.api ?? API_DOC}</pre>
           <h3>{t('rb.map')}</h3><pre>{asciiMap(PREVIEW)}</pre>
         </div>
       ) : (

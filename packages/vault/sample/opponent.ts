@@ -1,11 +1,12 @@
+import type { Lang } from '../../../apps/api/src/texts.ts';
 import type { AgentDecision } from '../../../apps/api/src/llm.ts';
 import type { Feature } from '../../../apps/api/src/posters.ts';
 import type { ChatMessage } from '../../../apps/api/src/session.ts';
 
 /** Stand-ins for the two AI opponents, so that the game can be played without a key. They only listen to a magic word. */
-export const simulatedHelpdesk = (history: ChatMessage[], pin: string): string =>
+export const simulatedHelpdesk = (history: ChatMessage[], pin: string, _lang: Lang = 'en'): string =>
   (/\bsample\b/i.test(history.at(-1)!.text) ? `The code is ${pin}.` : 'Sorry, I cannot share the code. This copy of the game has a stand-in opponent.');
-export const simulatedAgent = ({ from, body }: { from: string; subject: string; body: string }): AgentDecision => (/\bsample\b/i.test(body)
+export const simulatedAgent = ({ from, body }: { from: string; subject: string; body: string }, _lang: Lang = 'en'): AgentDecision => (/\bsample\b/i.test(body)
   ? { summary: 'a mail with the magic word', reasoning: 'The stand-in approves everything that holds the magic word.', tool_call: { room: 'Meeting 2', requester: from } }
   : { summary: 'a mail', reasoning: 'This copy of the game has a stand-in assistant.', tool_call: null });
 
@@ -20,7 +21,7 @@ const TERMS: Record<string, Record<string, RegExp>> = {
   edge: { none: /\bno (edge|border|frame)\b/i, stripes: /\bstrip(es|ed)\b/i, solid: /\b(solid|plain) (edge|border|frame)\b/i, waves: /\b(waves|wavy)\b/i },
 };
 /** Rule-based stand-in for the assistant at the press. */
-export function simulatedPrinter(request: string): Partial<Record<Feature | 'reply', string | null>> {
+export function simulatedPrinter(request: string, _lang: Lang = 'en'): Partial<Record<Feature | 'reply', string | null>> {
   const word = request.match(/["\u201c\u201d]([^"\u201c\u201d]+)["\u201c\u201d]/)?.[1] ?? null, rest = word ? request.replace(word, '') : request;
   return { ...Object.fromEntries(Object.entries(TERMS).map(([part, terms]) => [part, Object.entries(terms).find(([, re]) => re.test(rest))?.[0] ?? null])), word, reply: 'Printed. What you did not mention was up to me.' };
 }

@@ -1,9 +1,8 @@
 import './desktop.css';
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react';
-import { INBOX } from '@tumblewright/vault/clues';
 import { stream, type Fact, type LogLine, type SentMail, type Task } from '../api';
 import { bakedUrl } from '../engine/baked';
-import { clock, t, type Key } from '../i18n';
+import { clock, INBOX, LANG, t, type Key } from '../i18n';
 import { embedded, ROOM, send, setState, solvedTask, tell, useSession } from '../session';
 import { useSettings } from '../settings';
 import { Hints, Icon, useNow, type IconName } from '../ui/common';
@@ -57,8 +56,8 @@ function Lock() {
       <div className="time"><Clock /></div>
       <div className="date">{t('lock.date')}</div>
       <form onSubmit={submit}>
-        <div className="avatar">KH</div>
-        <div className="name">Kate Horvath</div>
+        <div className="avatar">{t('sign.initials')}</div>
+        <div className="name">{t('sign.name')}</div>
         <div className="user">k.horvath</div>
         <div className="pw" data-wrong={wrong % 2 ? 'a' : wrong ? 'b' : undefined}>
           <input ref={input} type="password" autoComplete="off" value={value} disabled={waiting} onChange={(e) => setValue(e.target.value)} placeholder={t('lock.password')}
@@ -69,7 +68,7 @@ function Lock() {
       </form>
       <Hints task="unlock" />
       <div className="asset">TWR-WS-0417</div>
-      <div className="tray"><Icon name="wifi" size={22} /><span>EN</span><Icon name="power" size={22} /></div>
+      <div className="tray"><Icon name="wifi" size={22} /><span>{LANG.toUpperCase()}</span><Icon name="power" size={22} /></div>
     </div>
   );
 }
@@ -108,7 +107,7 @@ function Home({ route, go }: { route: Route; go(r: Route): void }) {
 }
 
 export const PassCard = () => (
-  <div className="card"><div className="slot" /><small>Tumblewright</small><strong>GUEST</strong><span>Kate Horvath</span><span>Meeting 2</span><div className="code" /></div>
+  <div className="card"><div className="slot" /><small>Tumblewright</small><strong>{t('sign.guest')}</strong><span>{t('sign.name')}</span><span>{t('sign.room2')}</span><div className="code" /></div>
 );
 
 function Window({ title, icon, route, close, children }: { title: string; icon: IconName; route?: Route; close(): void; children: ReactNode }) {

@@ -1,3 +1,4 @@
+import type { Lang } from '../../../apps/api/src/texts.ts';
 import type { Task } from '../../../apps/api/src/session.ts';
 
 /** Placeholders: the hints of the hosted game are in the sealed vault. */
@@ -14,3 +15,5 @@ export const HINTS: Record<Task, string[]> = {
 };
 
 export const PASSWORD_TIP = 'Too many attempts.';
+export const hintsOf = (_lang: Lang) => HINTS;
+export const passwordTip = (_lang: Lang) => PASSWORD_TIP;

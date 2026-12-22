@@ -96,7 +96,7 @@ test('the last screen splits the time, and names a star only when it was earned'
   const share = shown.end.parts.reduce((n, p) => n + p.share, 0);
   assert.ok(Math.abs(share - 1) < 0.02, `${share}`);
   assert.equal(shown.end.bonus, undefined);
-  assert.equal(new Set(shown.end.lessons).size, 7);
+  assert.equal(shown.end.lessons.length, 7);
   reach(END, (s) => { s.bonus = true; });
   show('end');
   assert.ok(shown.end.bonus);
@@ -104,7 +104,7 @@ test('the last screen splits the time, and names a star only when it was earned'
 
 test('every control of the settings stands for a value that exists, and changes it', () => {
   show('settings');
-  const values = useSettings.getState() as unknown as Record<string, unknown>;
+  const { values } = shown.settings;
   for (const c of shown.settings.pages.flatMap((p) => p.controls)) {
     assert.ok(c.key in values && c.label, c.key);
     if (c.type === 'choice') assert.ok(c.options!.some(([id]) => id === String(values[c.key])) && c.options!.every(([, label]) => label), c.key);

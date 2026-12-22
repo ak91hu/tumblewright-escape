@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BriefingDoc } from '../../../api/src/briefing.ts';
-import { t, time } from '../i18n';
+import { number, t, time } from '../i18n';
 import { embedded, useSession } from '../session';
 import { Icon } from '../ui/common';
 import type { Pile } from './main';
@@ -26,7 +26,7 @@ export function Compare({ pile: { docs, marks } }: { pile: Pile }) {
     <div className="compare" ref={root}>
       <header className="top"><i><Icon name="check" size={20} /></i><h1>{t('bf.doneTitle')}</h1>
         <dl>
-          <div><dt>{t('bf.words')}</dt><dd>{before.toLocaleString('en-US')} <i>→</i> {after}</dd></div><div><dt>{t('bf.papers')}</dt><dd>{docs.length} <i>→</i> 1</dd></div>
+          <div><dt>{t('bf.words')}</dt><dd>{number(before)} <i>→</i> {after}</dd></div><div><dt>{t('bf.papers')}</dt><dd>{docs.length} <i>→</i> 1</dd></div>
           <div><dt>{t('bf.settled')}</dt><dd>{b.disputes}</dd></div><div><dt>{t('bf.requests')}</dt><dd>{b.asked}{b.star && <Icon name="star" size={18} />}</dd></div><div><dt>{t('bf.needed')}</dt><dd>{time((b.filedAt! - b.startedAt) / 1000, true)}</dd></div>
         </dl>
       </header>

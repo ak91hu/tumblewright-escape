@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { savedBy, type Card, type Lane, type Sent } from '../../../api/src/dispatch.ts';
 import { t, type Key } from '../i18n';
 import { embedded, listen, send, tell, useSession } from '../session';
-import { Hints, Icon, type IconName } from '../ui/common';
+import { Hints, Icon, Language, type IconName } from '../ui/common';
 import type { Deal } from './main';
 
 const LANES: { lane: Lane; icon: IconName; name: Key; text: Key }[] = [{ lane: 0, icon: 'robot', name: 'dp.lane0', text: 'dp.lane0Text' }, { lane: 1, icon: 'eye', name: 'dp.lane1', text: 'dp.lane1Text' }, { lane: 2, icon: 'user', name: 'dp.lane2', text: 'dp.lane2Text' }];
@@ -76,7 +76,7 @@ export function Desk({ deal: { cards, tries }, next }: { deal: Deal; next(): Pro
   if (report && d!.last) return <Morning sent={d!.last.sent} needed={d!.last.needed} done={solved.dispatch} next={() => void next()} />;
   return (
     <>
-      <header className="top"><i><Icon name="mail" size={20} /></i><h1>{t('dp.title')}</h1><span>{t('dp.intro')}</span><button className="ghost" aria-expanded={help} onClick={() => setHelp(!help)}><Icon name="bulb" size={17} />{t('so.help')}</button></header>
+      <header className="top"><i><Icon name="mail" size={20} /></i><h1>{t('dp.title')}</h1><span>{t('dp.intro')}</span><Language /><button className="ghost" aria-expanded={help} onClick={() => setHelp(!help)}><Icon name="bulb" size={17} />{t('so.help')}</button></header>
       {help && <aside className="helps" aria-label={t('so.help')}><Hints task="dispatch" /></aside>}
       <section className="card" aria-label={t('dp.task')}>
         {card ? <Current card={card} n={cards.indexOf(card) + 1} total={cards.length} /> : <div className="all-placed"><Icon name="check" size={40} /><h2>{t('dp.allPlaced')}</h2><p>{t('dp.allPlacedText')}</p></div>}
