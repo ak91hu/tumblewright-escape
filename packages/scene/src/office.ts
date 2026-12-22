@@ -445,7 +445,20 @@ function meeting(b: Builder) {
   b.label('goal', [ox + 5 + 0.12, gy, 0.003], [0.44, 0.13], Math.PI / 2, 0, true);
   // Table against the back wall, TV, video bar.
   b.box('oak', at(3.7, 5.46, 0.73), [2.9, 0.95, 0.04], { bevel: 0.006 });
-  for (const s of [-1, 1]) b.box('anthracite', at(3.7 + s * 1.2, 5.46, 0.355), [0.08, 0.8, 0.71]);
+  for (const s of [-1, 1]) {
+    // Welded frames: a foot on glides, two posts, and the bar that the top is screwed to.
+    b.box('anthracite', at(3.7 + s * 1.2, 5.46, 0.03), [0.08, 0.8, 0.036], { bevel: 0.004 });
+    for (const y of [-0.24, 0.24]) b.box('anthracite', at(3.7 + s * 1.2, 5.46 + y, 0.365), [0.06, 0.06, 0.634], { bevel: 0.005 });
+    b.box('anthracite', at(3.7 + s * 1.2, 5.46, 0.695), [0.08, 0.8, 0.03], { bevel: 0.003 });
+    b.trim(() => { for (const y of [-0.36, 0.36]) b.cyl('rubber', at(3.7 + s * 1.2, 5.46 + y, 0.006), 0.022, 0.012, { segs: 14 }); });
+  }
+  for (const y of [-0.24, 0.24]) b.box('anthracite', at(3.7, 5.46 + y, 0.685), [2.32, 0.05, 0.05], { bevel: 0.003 });
+  b.trim(() => {
+    // A flap over the sockets, with a brush for the cables.
+    b.box('anthracite', at(4.35, 5.46, 0.7508), [0.36, 0.13, 0.0016], { bevel: 0.0006 });
+    b.box('alu', at(4.35, 5.452, 0.7525), [0.344, 0.098, 0.003], { bevel: 0.001 });
+    b.box('hole', at(4.35, 5.5135, 0.7518), [0.3, 0.012, 0.0008], { bevel: 0 });
+  });
   b.solid(at(3.7, 5.46, 0.4), [2.9, 0.95, 0.8]);
   for (const [x, y, yaw] of [[1.7, 5.45, -Math.PI / 2 + 0.15], [0.65, 5.3, Math.PI + 0.4]] as const) chair(b, mx + x, my + y, yaw, { fabric: 'fabricBlue' });
   b.lathe('plastic', at(3.4, 5.35, 0.751), [[0, 0], [0.12, 0], [0.13, 0.012], [0.09, 0.035], [0.05, 0.045], [0, 0.046]], 36);

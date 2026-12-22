@@ -298,13 +298,28 @@ export function obstacle(b: Builder, kind: ObstacleKind) {
     case 'plant': return plant(b, 0, 0, 0, { h: 0.95, solid: false });
     case 'bin': b.lathe('binMetal', [0, 0, 0], [[0, 0.004], [0.12, 0], [0.14, 0.34], [0.137, 0.34], [0.118, 0.012], [0, 0.012]]); return;
     case 'drum':
-      for (const s of [-1, 1]) b.cyl('drumRed', [s * 0.1, 0, 0.17], 0.17, 0.02, { segs: 40, rot: [0, Math.PI / 2, 0] });
-      b.cyl('cable', [0, 0, 0.17], 0.11, 0.18, { segs: 36, rot: [0, Math.PI / 2, 0] });
+      // Two pressed flanges with a rolled rim and a hub; between them the cable lies wound in layers, one end hooked in.
+      for (const s of [-1, 1]) b.lathe('drumRed', [s * 0.092, 0, 0.17], [[0.02, 0], [0.167, 0], [0.17, 0.004], [0.17, 0.014], [0.166, 0.018], [0.158, 0.016], [0.152, 0.01], [0.128, 0.01], [0.12, 0.015], [0.066, 0.015], [0.058, 0.009], [0.04, 0.009], [0.036, 0.018], [0.02, 0.018]], 44, [0, (s * Math.PI) / 2, 0]);
+      b.lathe('cable', [0, 0, 0.17], Array.from({ length: 73 }, (_, i): [number, number] => [0.121 + 0.0055 * Math.abs(Math.sin((i / 72) * Math.PI * 18)) + 0.003 * Math.sin(i * 0.3), -0.09 + i * 0.0025]), 40, [0, Math.PI / 2, 0]);
+      b.trim(() => {
+        for (const s of [-1, 1]) {
+          b.cyl('steel', [s * 0.104, 0, 0.17], 0.02, 0.016, { segs: 20, rot: [0, Math.PI / 2, 0] });
+          for (let k = 0; k < 6; k++) b.cyl('hole', [s * 0.1022, 0.095 * Math.cos(k * 1.0472), 0.17 + 0.095 * Math.sin(k * 1.0472)], 0.011, 0.0112, { segs: 14, rot: [0, Math.PI / 2, 0] });
+        }
+      });
       return;
     case 'flipchart':
       b.box('whiteboard', [0, 0, 1.15], [0.45, 0.02, 0.72], { rot: [rad(-8), 0, 0] });
       b.box('paper', [0, -0.013, 1.15], [0.42, 0.004, 0.66], { bevel: 0, rot: [rad(-8), 0, 0] });
       for (const s of [-1, 1]) b.box('alu', [s * 0.19, -0.06, 0.75], [0.022, 0.022, 1.5], { rot: [rad(-8), 0, 0] });
       b.box('alu', [0, 0.13, 0.72], [0.022, 0.022, 1.46], { rot: [rad(6), 0, 0] });
+      b.trim(() => b.pose([0, 0, 1.15], [rad(-8), 0, 0], () => {
+        // The clamp that holds the pad, with its two knobs, and the ledge for the pens.
+        b.box('anthracite', [0, -0.02, 0.332], [0.43, 0.014, 0.034], { round: 0.005 });
+        for (const s of [-1, 1]) b.cyl('plastic', [s * 0.15, -0.033, 0.332], 0.013, 0.016, { segs: 16, rot: [Math.PI / 2, 0, 0] });
+        b.box('alu', [0, -0.03, -0.352], [0.43, 0.04, 0.004], { bevel: 0.001 });
+        b.box('alu', [0, -0.049, -0.345], [0.43, 0.003, 0.014], { bevel: 0.001 });
+        for (const [x, m] of [[-0.09, 'plastic'], [0.02, 'bookA']] as const) b.cyl(m, [x, -0.032, -0.3425], 0.0072, 0.115, { segs: 10, rot: [0, Math.PI / 2, 0] });
+      }));
   }
 }
