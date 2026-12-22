@@ -5,12 +5,14 @@ Runs in the workflow "audio". Needs numpy, scipy and ffmpeg with libopus."""
 import json
 import subprocess
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
 from scipy.io import wavfile
 
 import synth
+from music import PIECES, hertz, pitch
 from synth import (SR, around, band, bubbles, creak, decay, grains, hall, limit, loudness, mix, modes, n_of, slow, small_speaker, steady, swell, time_of, tone, white, whole)
 
 rng = synth.rng
@@ -713,85 +715,9 @@ def ui_start():
     return hall(mix(s, (0, low, .5), (0, air_, 1), *[(.35 + i * .16, bell(1.8, f, .5), .2) for i, f in enumerate((587, 880, 1175, 1760))]), 1.8, .45)
 
 
-# ---------------------------------------------------------------- music: quiet pieces written for this game, one per mood, in stereo
+# ---------------------------------------------------------------- the radio
 def note(name):
-    """Frequency of a note such as 'Eb3'."""
-    steps = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
-    return 440 * 2 ** ((steps[name[0]] + name.count('#') - name[1:].count('b') + 12 * int(name[-1]) - 57) / 12)
-
-
-def strings(length, freqs, attack, release, bright=1.8):
-    """A soft section of strings, one side of the room."""
-    t = time_of(length)
-    out = np.zeros(len(t))
-    for f in freqs:
-        for _ in range(3):
-            g = f * (1 + rng.uniform(-.0035, .0035) + .0014 * np.sin(2 * np.pi * rng.uniform(.15, .4) * t + rng.uniform(0, 6)))
-            out += sum(tone(g * h, rng.uniform(0, 6)) / h ** bright for h in range(1, 7) if f * h < 4500) / (f / 110) ** .35
-    return out * swell(length, attack, release, 1.3) / (3 * len(freqs) ** .5)
-
-
-def felt(f, loud=1.0):
-    """A piano with felt between hammer and strings."""
-    tau = 1.5 * (220 / f) ** .4
-    x = modes(3.4, [[f * h * (1 + .0004 * h * h) ** .5, tau / h ** .7, 1 / h ** (2.3 - .5 * loud)] for h in range(1, 9)])
-    return (x + mix(3.4, (0, band(white(.05), 200, 1500) * decay(.05, .008, .002), .2))) * loud * np.minimum(1, time_of(3.4) / .006)
-
-
-def mallet(f, loud=1.0):
-    return modes(1.2, [[f, .22, 1], [f * 3.93, .05, .22], [f * 9.2, .015, .06]]) * loud
-
-
-def piece(seconds, chords, notes, voice_=felt, pads=.34, bright=1.8, extra=None):
-    """Chords are (start, length, names), notes (start, name, loudness). What rings past the end begins the loop again."""
-    sides = []
-    for side in (0, 1):
-        total = seconds + 6
-        parts = [(at, strings(length + 2.5, [note(n) for n in names.split()], 2.6, 3.4, bright), pads) for at, length, names in chords]
-        for k, (at, name, loud) in enumerate(notes):
-            place = .5 + .32 * np.sin(k * 2.4)
-            parts.append((at + (.012 if side else 0) * (1 - place), voice_(note(name), loud), .5 * (place if side else 1 - place) + .25))
-        if extra is not None:
-            parts.append((0, extra, 1))
-        sides.append(around(seconds, hall(mix(total, *parts), 2.4, .55, 180, 4200)))
-    return np.stack(sides, 1)
-
-
-def music_title():
-    chords = [(0, 8, 'D2 A2 F3 E4'), (8, 8, 'Bb1 F2 D3 A3'), (16, 8, 'F2 C3 A3 G4'), (24, 8, 'C2 G2 E3 D4')]
-    notes = [(1.5, 'D4', .7), (2.5, 'F4', .6), (3.5, 'A4', .8), (6, 'E4', .5), (9.5, 'D4', .7), (10.5, 'F4', .6), (11.5, 'Bb4', .7), (14, 'A4', .6), (17.5, 'C5', .8), (18.5, 'A4', .6), (19.5, 'G4', .7), (22, 'F4', .5), (25.5, 'E4', .7), (26.5, 'G4', .6), (27.5, 'C5', .6), (29.5, 'A4', .5)]
-    return piece(32, chords, notes)
-
-
-def music_calm():
-    chords = [(0, 9, 'F2 C3 A3 E4'), (9, 9, 'E2 B2 G3 D4'), (18, 9, 'A2 E3 G3 B3'), (27, 9, 'D2 A2 F3 C4')]
-    notes = [(2, 'A4', .5), (3.4, 'C5', .5), (4.8, 'E5', .55), (11, 'G4', .5), (12.4, 'B4', .5), (13.8, 'D5', .5), (20, 'E4', .5), (21.4, 'B4', .5), (22.8, 'C5', .55), (24.2, 'G4', .4), (29, 'F4', .5), (30.4, 'A4', .5), (31.8, 'E5', .5), (33.2, 'C5', .4)]
-    return piece(36, chords, notes, pads=.3)
-
-
-def music_work():
-    """Something is being puzzled out: a light figure that keeps going under long chords."""
-    figures = ('A3 E4 C4 E4 B3 E4 C4 E4', 'F3 C4 A3 C4 G3 C4 A3 C4', 'C4 G4 E4 G4 D4 G4 E4 G4', 'G3 D4 B3 D4 A3 D4 B3 D4')
-    beat, notes = 8 / 12, []
-    for k, figure in enumerate(figures):
-        for i in range(12):
-            notes.append((k * 8 + i * beat, figure.split()[i % 8], (.55 if i % 4 == 0 else .3) * rng.uniform(.85, 1.1)))
-    return piece(32, [(0, 8, 'A2 E3 C4'), (8, 8, 'F2 C3 A3'), (16, 8, 'C3 G3 E4'), (24, 8, 'G2 D3 B3')], notes, mallet, .26)
-
-
-def music_tense():
-    s, t = 24, time_of(30)
-    pulse = np.zeros(len(t))
-    for k in range(20):
-        i, x = n_of(k * 1.2), modes(1, [[73.4, .2, 1], [146.8, .13, .7], [220.2, .08, .4], [440, .04, .12]])
-        pulse[i:i + len(x)] += x * (.5 if k % 2 else .8)
-    return piece(s, [(0, 12, 'D2 A2 D3 F3'), (12, 12, 'D2 A2 Eb3 G3')], [(5, 'A4', .35), (5.6, 'Bb4', .3), (17, 'Eb4', .35), (17.6, 'D4', .3)], pads=.36, bright=1.6, extra=pulse * .5)
-
-
-def music_after():
-    chords = [(0, 9, 'E2 B2 G3 F#4'), (9, 9, 'C2 G2 E3 B3'), (18, 9, 'G2 D3 B3 A4'), (27, 9, 'D2 A2 F#3 E4')]
-    notes = [(1.5, 'B4', .8), (4, 'G4', .6), (6, 'F#4', .7), (10.5, 'E4', .7), (13, 'G4', .6), (15, 'B4', .7), (19.5, 'D5', .85), (22, 'B4', .6), (24, 'A4', .7), (28.5, 'F#4', .7), (31, 'A4', .6), (33, 'E4', .6)]
-    return piece(36, chords, notes, pads=.36)
+    return hertz(pitch(name))
 
 
 def radio():
@@ -816,7 +742,7 @@ def radio():
 # ---------------------------------------------------------------- the list: file, name, variants, maker, loudness in LUFS
 # One-shots are as loud as their loudest tenth of a second, loops as their loudest three seconds. The levels follow what
 # a person expects of a game: speech and events up to -16, steps and hands about -22, the air of a place about -28.
-ONE, LOOP = 'one', 'loop'
+LOOP, PIECE = 'loop', 'piece'
 SOUNDS = [
     ('water', 'gasp', 1, gasp, -16), ('water', 'pant', 3, pant, -21), ('water', 'splash', 4, lambda: splash(.25), -18), ('water', 'plunge', 3, lambda: splash(1), -14),
     ('water', 'stroke', 4, stroke, -19), ('water', 'dive', 2, dive, -14), ('water', 'surface', 2, surface, -16), ('water', 'knock', 4, knock, -20), ('water', 'drip', 6, drip, -21),
@@ -836,29 +762,36 @@ SOUNDS = [
     # Loops: the number of variants is replaced by LOOP.
     ('water', 'flood', LOOP, flood, -24), ('water', 'under', LOOP, under, -20), ('water', 'pour', LOOP, pour, -25),
     ('rooms', 'air', LOOP, air, -29), ('rooms', 'shaft', LOOP, shaft, -28), ('rooms', 'wind', LOOP, wind, -27), ('rooms', 'fan', LOOP, fan, -27), ('rooms', 'belt', LOOP, belt, -23), ('rooms', 'press', LOOP, press, -21), ('rooms', 'clock', LOOP, clock, -28), ('rooms', 'tube', LOOP, tube, -31), ('rooms', 'rain', LOOP, rain, -22), ('rooms', 'fire', LOOP, fire, -21), ('rooms', 'radio', LOOP, radio, -23),
-    ('music.title', 'title', LOOP, music_title, -23), ('music.calm', 'calm', LOOP, music_calm, -24), ('music.work', 'work', LOOP, music_work, -24), ('music.tense', 'tense', LOOP, music_tense, -23), ('music.after', 'after', LOOP, music_after, -23),
+    # The pieces are played from beginning to end; two of the moods have a second one, so that an evening does not repeat itself.
+    *[(f'music.{name}', name, PIECE, None, level) for name, level in (('title', -21), ('calm', -22), ('calm2', -22), ('work', -22), ('work2', -22), ('tense', -20), ('after', -20))],
 ]
 SEAM, GAP = .25, .06
+
+
+def sides_of(file):
+    return 2 if file.startswith('music') else 1
 
 
 def main(out):
     out.mkdir(parents=True, exist_ok=True)
     files, table = {}, {}
+    pool = ProcessPoolExecutor()
+    pieces = {name: pool.submit(play) for name, play in PIECES.items()}
     for file, name, kind, make, level in SOUNDS:
-        sides = 2 if file.startswith('music') else 1
+        sides = sides_of(file)
         track = files.setdefault(file, [np.zeros((n_of(GAP), sides))])
-        takes, loop, heard = [], kind == LOOP, []
-        for _ in range(1 if loop else kind):
-            x = make().reshape(-1, sides)
-            if not loop:
+        takes, loop, once, heard = [], kind == LOOP, kind == PIECE, []
+        for _ in range(1 if loop or once else kind):
+            x = (pieces[name].result() if once else make()).reshape(-1, sides)
+            if not loop and not once:
                 x = band(x[:, 0], 25, order=1)[:, None]
-            window = 3 if loop else .1
+            window = 3 if loop or once else .1
             x = limit(x * 10 ** ((level - loudness(x, window)) / 20))
             heard.append((loudness(x, window), loudness(small_speaker(x), window)))
             if loop:
                 m = n_of(SEAM)
                 body, x = len(x), np.concatenate([x[-m:], x, x[:m]])
-            else:
+            elif not once:
                 # What is too quiet to hear only costs space.
                 loud = np.nonzero(np.abs(x[:, 0]) > np.abs(x).max() * 10 ** (-52 / 20))[0]
                 x = x[:loud[-1] + 1]
@@ -875,7 +808,7 @@ def main(out):
         x = np.concatenate(track)
         wav = out / f'{file}.wav'
         wavfile.write(wav, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16))
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'libopus', '-b:a', '72k' if file in ('water', 'rooms') else '64k', '-ac', str(x.shape[1]), '-application', 'audio', '-map_metadata', '-1', '-fflags', '+bitexact', str(out / f'{file}.webm')], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'libopus', '-b:a', '72k' if file in ('water', 'rooms') else '56k' if sides_of(file) == 2 else '64k', '-ac', str(x.shape[1]), '-application', 'audio', '-map_metadata', '-1', '-fflags', '+bitexact', str(out / f'{file}.webm')], check=True)
         print(f'{file}: {len(x) / SR:.1f} s, {(out / f"{file}.webm").stat().st_size / 1e6:.2f} MB, peak {20 * np.log10(np.abs(x).max()):.1f} dB')
     (out / 'sounds.json').write_text(json.dumps(table, separators=(',', ':')))
 

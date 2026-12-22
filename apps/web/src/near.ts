@@ -17,8 +17,10 @@ export const decode = async (file: string, rate: number) => new OfflineAudioCont
 export const cueOf = (name: Ui) => (name === 'type' ? name : `ui${name[0].toUpperCase()}${name.slice(1)}`);
 /** These are never swallowed by the click before them. */
 const OUTCOMES: Ui[] = ['good', 'bad', 'start', 'receive'];
-/** A piece is played this often, then the room is heard alone for a while. */
-const ROUNDS = 3, REST = [35, 70], FADE = 4;
+/** These moods have more than one piece. They take turns. */
+const PIECES: Partial<Record<Piece, string[]>> = { calm: ['calm', 'calm2'], work: ['work', 'work2'] };
+/** Between two pieces the room is heard alone for a while. */
+const REST = [20, 45], FADE = 4;
 
 /** What is heard close to the ear and goes on while the game rests: menus, pages and music. A page inside of the game uses the player of the game. */
 export class Near {
@@ -29,6 +31,8 @@ export class Near {
   #sounds?: AudioBuffer;
   #last = { at: 0, take: -1 };
   #piece?: Piece;
+  /** Where each mood was left, so that it goes on from there. */
+  #left: Partial<Record<Piece, { turn: number; at: number }>> = {};
   #stop?: () => void;
   #quiet = false;
   #spoken = false;
@@ -84,26 +88,27 @@ export class Near {
   #begin() {
     const ctx = this.#ctx, piece = this.#piece, { volume, music } = useSettings.getState();
     if (!ctx || !piece || this.#stop || !volume || !music) return;
-    let over = false, rest: ReturnType<typeof setTimeout> | undefined, now: { src: AudioBufferSourceNode; level: GainNode } | undefined;
-    const fade = (seconds: number) => { if (!now) return; const { src, level } = now, t = ctx.currentTime; level.gain.cancelScheduledValues(t); level.gain.setTargetAtTime(0, t, seconds / 4); src.stop(t + seconds); };
-    this.#stop = () => { over = true; clearTimeout(rest); fade(FADE); };
-    void Promise.all([cues(), decode(`music.${piece}`, handheld ? 24000 : 48000)]).then(([list, buffer]) => {
-      const [start, length] = list[piece].takes[0], play = () => {
+    const left = (this.#left[piece] ??= { turn: 0, at: 0 }), list = PIECES[piece] ?? [piece];
+    let over = false, rest: ReturnType<typeof setTimeout> | undefined, leave = () => {};
+    this.#stop = () => { over = true; clearTimeout(rest); leave(); };
+    const play = async () => {
+      const name = list[left.turn % list.length], [table, buffer] = await Promise.all([cues(), decode(`music.${name}`, handheld ? 24000 : 48000)]);
+      if (over) return;
+      const src = ctx.createBufferSource(), level = ctx.createGain(), [start, length] = table[name].takes[0], from = left.at, t = ctx.currentTime;
+      src.buffer = buffer;
+      if (from) { level.gain.setValueAtTime(0, t); level.gain.linearRampToValueAtTime(1, t + FADE); }
+      src.connect(level).connect(this.#music!);
+      src.start(t, start + from, length - from);
+      leave = () => { const now = ctx.currentTime; left.at = from + now - t; level.gain.cancelScheduledValues(now); level.gain.setTargetAtTime(0, now, FADE / 4); src.stop(now + FADE); };
+      src.onended = () => {
         if (over) return;
-        const src = ctx.createBufferSource(), level = ctx.createGain(), t = ctx.currentTime, end = t + length * ROUNDS;
-        now = { src, level };
-        src.buffer = buffer;
-        Object.assign(src, { loop: true, loopStart: start, loopEnd: start + length });
-        level.gain.setValueAtTime(0, t);
-        level.gain.linearRampToValueAtTime(1, t + FADE);
-        level.gain.setTargetAtTime(0, end - FADE, FADE / 4);
-        src.connect(level).connect(this.#music!);
-        src.start(t, start);
-        src.stop(end + 1);
-        src.onended = () => { if (!over) rest = setTimeout(play, (REST[0] + Math.random() * (REST[1] - REST[0])) * 1000); };
+        leave = () => {};
+        Object.assign(left, { turn: left.turn + 1, at: 0 });
+        rest = setTimeout(begin, (REST[0] + Math.random() * (REST[1] - REST[0])) * 1000);
       };
-      play();
-    }).catch(() => { if (!over) this.#stop = undefined; });
+    };
+    const begin = () => void play().catch(() => { if (!over) this.#stop = undefined; });
+    begin();
   }
 }
 declare global { interface Window { near?: Near } }

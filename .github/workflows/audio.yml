@@ -2,6 +2,8 @@ name: audio
 # Computes every sound of the game (no recordings), encodes it with Opus and publishes the result as a release.
 on:
   workflow_dispatch:
+    inputs:
+      release: { description: Publish the result, type: boolean, default: true }
   push: { branches: [main], paths: ["tools/audio/**"] }
 permissions: { contents: read }
 concurrency: { group: audio, cancel-in-progress: true }
@@ -20,6 +22,7 @@ jobs:
         with: { name: sounds, path: "out/*.webm\nout/sounds.json", retention-days: 7 }
   publish:
     needs: sounds
+    if: github.event_name == 'push' || inputs.release
     runs-on: ubuntu-24.04
     permissions: { contents: write }
     steps:

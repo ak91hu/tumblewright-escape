@@ -10,7 +10,7 @@ import type { Place } from '../game/store';
 const file = (name: string) => new URL(`../../public${bakedUrl(name)}`, import.meta.url), SRC = new URL('../', import.meta.url);
 const table = JSON.parse(readFileSync(file('sounds.json'), 'utf8')) as Record<string, Cue>;
 const code = readdirSync(SRC, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !/testing|i18n/.test(f)).map((f) => readFileSync(new URL(f.replaceAll('\\', '/'), SRC), 'utf8')).join('\n');
-const UI: Ui[] = ['move', 'press', 'back', 'on', 'off', 'open', 'close', 'send', 'receive', 'good', 'bad', 'place', 'start', 'type'], PIECES = ['title', 'calm', 'work', 'tense', 'after'];
+const UI: Ui[] = ['move', 'press', 'back', 'on', 'off', 'open', 'close', 'send', 'receive', 'good', 'bad', 'place', 'start', 'type'], PIECES = ['title', 'calm', 'calm2', 'work', 'work2', 'tense', 'after'];
 const places = Object.entries(PLACES) as [Ambience, (typeof PLACES)[Ambience]][];
 const db = (share: number) => 20 * Math.log10(share), sum = (levels: number[]) => 10 * Math.log10(levels.reduce((n, l) => n + 10 ** (l / 10), 0));
 const metres = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -75,6 +75,13 @@ test('the places of the sounds lie one after the other inside of their files', (
   for (const name of ['carpet', 'tile', 'stone', 'wood', 'wet', 'type', 'drip', 'bird', 'uiPress']) assert.ok(table[name].takes.length > 2, name);
 });
 
+test('every piece of music is a whole one, not a short phrase that comes round again', () => {
+  for (const name of PIECES) {
+    const { loop, takes: [[, length]] } = table[name];
+    assert.ok(!loop && length > 80 && length < 240, `${name}: ${length} s`);
+  }
+});
+
 test('the music follows the story, and leaves the print studio to the radio', () => {
   const now = { started: true, menu: '', place: 'office', mode: 'walk' } as const;
   assert.equal(pieceFor({ ...now, started: false, menu: 'title' }), 'title');
@@ -104,13 +111,13 @@ test('every control answers with what it does', () => {
   assert.equal(soundOf(element({}, { dataset: { sound: '' } })), undefined);
 });
 
-const started: { offset: number; loop: boolean }[] = [], fetched: string[] = [], gains: { level: number }[] = [];
+const started: { offset: number; loop: boolean }[] = [], sources: { context: Context; onended?: () => void }[] = [], fetched: string[] = [], gains: { level: number }[] = [];
 let clock = 0;
 class Context {
   currentTime = 0; state = 'running'; destination = {};
   resume() { this.state = 'running'; } suspend() { this.state = 'suspended'; }
   createGain() { const g = { level: 1 }; gains.push(g); const set = (v: number) => { g.level = v; }; return { gain: { get value() { return g.level; }, set value(v) { set(v); }, setTargetAtTime: set, setValueAtTime: set, linearRampToValueAtTime: set, cancelScheduledValues() {} }, connect: (n: unknown) => n }; }
-  createBufferSource() { return { loop: false, connect: (n: unknown) => n, stop() {}, start(_: number, offset: number) { started.push({ offset, loop: this.loop }); } }; }
+  createBufferSource() { const src = { context: this, loop: false, connect: (n: unknown) => n, stop() {}, start(_: number, offset: number) { started.push({ offset, loop: src.loop }); } }; sources.push(src); return src; }
 }
 const settle = () => new Promise((r) => setTimeout(r, 5));
 before(async () => {
@@ -129,13 +136,34 @@ test('before the first click there is silence, and no error', () => {
 test('the title piece begins with the first click, and another one takes over', async () => {
   near.wake();
   await settle();
-  assert.deepEqual(started.map((s) => s.loop), [true]);
+  assert.deepEqual(started.map((s) => s.loop), [false]);
   assert.ok(fetched.some((u) => u.includes('music.title')) && !fetched.some((u) => u.includes('music.calm')), 'only the piece that plays is downloaded');
   near.music('calm');
   near.music('calm');
   await settle();
   assert.equal(started.length, 2);
   assert.ok(fetched.some((u) => u.includes('music.calm')));
+});
+
+test('a mood that comes back goes on where it was left, and its next piece follows', async () => {
+  near.music('title');
+  await settle();
+  near.music('calm');
+  await settle();
+  sources.at(-1)!.context.currentTime += 50;
+  near.music('title');
+  await settle();
+  near.music('calm');
+  await settle();
+  assert.equal(started.at(-1)!.offset, table.calm.takes[0][0] + 50);
+  assert.ok(!fetched.some((u) => u.includes('music.calm2')));
+  const { setTimeout: wait } = globalThis;
+  globalThis.setTimeout = ((run: () => void) => wait(run, 0)) as typeof setTimeout;
+  sources.at(-1)!.onended!();
+  globalThis.setTimeout = wait;
+  await settle();
+  assert.ok(fetched.some((u) => u.includes('music.calm2')));
+  assert.equal(started.at(-1)!.offset, table.calm2.takes[0][0]);
 });
 
 test('one click is one sound, but the result of it is never swallowed', () => {
