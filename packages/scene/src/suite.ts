@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { rng, type Builder, type V3 } from './builder.ts';
-import { chair, headphones, keyboard, monitor, mug, plant } from './props.ts';
+import { tube } from './ruin.ts';
+import { binder, cable, ceiling, glazing, print, pull } from './fittings.ts';
+import { chair, headphones, keyboard, monitor, mouse, mug, plant } from './props.ts';
 
 /** Room 4, the office of the director. It lies behind the north wall of the sorting room; same coordinates as the office. */
 export const SUITE = { x0: -0.8, x1: 7.2, y0: 21.4, y1: 28.4, h: 3 };
@@ -12,7 +14,7 @@ export const DIRECTOR = { x: 3.2, y: SUITE.y0 + 3.7, monitorY: SUITE.y0 + 3.95 }
 export const BOARD = { x: 3.2, y: SUITE.y1 - 0.07, z: 1.68, w: 2.66, h: 1.5 };
 export const SAFE = { x: 5.72, y: SUITE.y1, z: 1.36, w: 0.46, h: 0.46, d: 0.2 };
 /** The walls reach a little above the ceiling, so that no crack shows the sky. */
-const { x0: X0, x1: X1, y0: Y0, y1: Y1, h: H } = SUITE, TOP = SUITE.h + 0.06;
+const PI = Math.PI, { x0: X0, x1: X1, y0: Y0, y1: Y1, h: H } = SUITE, TOP = SUITE.h + 0.06;
 const SIDEBOARD = { x: 3.2, y: Y1 - 0.27, w: 3.1, h: 0.62 }, TABLE = { x: 5.62, y: Y0 + 5, r: 0.62 }, NOTES = { x: X0 + 0.034, y: Y0 + 4.4, z: 1.55, w: 2.4, h: 1.25 };
 
 export function buildSuite(b: Builder) {
@@ -28,13 +30,14 @@ function shell(b: Builder) {
   const cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, w = X1 - X0, d = Y1 - Y0;
   b.plane('parquet', [cx, cy, 0], [w, d]);
   b.solid([cx, cy, -0.1], [w + 0.4, d + 0.4, 0.2]);
-  b.plane('ceiling', [cx, cy, H], [w + 0.06, d + 0.06], true);
+  ceiling(b, [X0 - 0.03, X1 + 0.03, Y0 - 0.03, Y1 + 0.03], H, [0.5, Y0 + 1.2]);
   // Above the ceiling the bake sees a closed roof: the sky must not light the tops of the walls.
   if (b.baking) b.box('anthracite', [cx, cy, TOP + 0.05], [w + 0.6, d + 0.6, 0.1], { bevel: 0 });
-  for (const x of [0.6, 3.2, 5.8]) for (const y of [Y0 + 1.8, Y0 + 5]) b.plane('panel', [x, y, H - 0.004], [0.6, 1.2], true);
+  for (const x of [0.8, 3.2, 5.6]) for (const y of [Y0 + 1.8, Y0 + 4.8]) b.plane('panel', [x, y, H - 0.004], [0.6, 1.2], true);
   for (const x of [0.4, 3.2, 6]) { b.cyl('downlight', [x, Y1 - 0.8, H - 0.003], 0.08, 0.004); b.lathe('alu', [x, Y1 - 0.8, H - 0.008], [[0.08, 0.008], [0.082, 0], [0.098, 0.002], [0.1, 0.008]], 32); }
   // The window front goes on from the sorting room.
   for (let i = 0; i <= 5; i++) b.box('anthracite', [X1, Math.min(Y1 - 0.03, Y0 + 0.04 + i * 1.4), H / 2], [0.14, 0.06, H], { bevel: 0.003 });
+  glazing(b, X1, [0, 1, 2, 3, 4, 5].map((i) => Math.min(Y1 - 0.03, Y0 + 0.04 + i * 1.4)), H);
   b.box('anthracite', [X1, cy, 0.05], [0.16, d, 0.1], { bevel: 0.003 });
   b.box('anthracite', [X1, cy, H - 0.05], [0.16, d, 0.1], { bevel: 0.003 });
   b.box('anthracite', [X1 - 0.25, cy + 0.6, 0.06], [0.3, d - 1.4, 0.12], { bevel: 0.01 });
@@ -43,6 +46,8 @@ function shell(b: Builder) {
   // A rug under the desk.
   b.box('fabricBlue', [DIRECTOR.x, DIRECTOR.y - 0.35, 0.006], [3.9, 2.9, 0.012], { bevel: 0.004 });
   for (const s of [-1, 1]) b.box('felt', [DIRECTOR.x + s * 1.9, DIRECTOR.y - 0.35, 0.0065], [0.1, 2.9, 0.013], { bevel: 0.004 });
+  // Sewn edge all around.
+  for (const s of [-1, 1]) { b.box('fabric', [DIRECTOR.x + s * 1.951, DIRECTOR.y - 0.35, 0.007], [0.018, 2.92, 0.014], { bevel: 0.005 }); b.box('fabric', [DIRECTOR.x, DIRECTOR.y - 0.35 + s * 1.451, 0.007], [3.92, 0.018, 0.014], { bevel: 0.005 }); }
 }
 
 /** Six paper trays on the sideboard, one for each of the documents. */
@@ -77,9 +82,13 @@ function northWall(b: Builder) {
   // Sideboard with the trays where the papers end up.
   const { x, y, w: bw, h } = SIDEBOARD;
   b.box('oak', [x, y, h - 0.0175], [bw, 0.5, 0.035], { bevel: 0.006 });
+  // Doors in front of a dark carcass between two oak sides.
+  b.box('anthracite', [x, y + 0.01, h / 2 + 0.02], [bw - 0.05, 0.45, h - 0.11], { bevel: 0 });
+  for (const s of [-1, 1]) b.box('oak', [x + s * (bw / 2 - 0.013), y, h / 2 + 0.018], [0.022, 0.476, h - 0.108], { bevel: 0.003 });
   for (let k = 0; k < 4; k++) {
-    b.box('laminate', [x + (k - 1.5) * (bw / 4), y - 0.005, h / 2 + 0.02], [bw / 4 - 0.008, 0.46, h - 0.11], { bevel: 0.004 });
-    b.box('anthracite', [x + (k - 1.5) * (bw / 4), y - 0.238, h - 0.09], [0.2, 0.012, 0.012], { bevel: 0.002 });
+    const dx = x + (k - 1.5) * ((bw - 0.054) / 4);
+    b.box('laminate', [dx, y - 0.2285, h / 2 + 0.0185], [(bw - 0.054) / 4 - 0.004, 0.019, h - 0.115], { bevel: 0.0025 });
+    pull(b, [dx, y - 0.238, h - 0.1], 0.2, { m: 'anthracite', reach: 0.026 });
   }
   b.box('anthracite', [x, y, 0.035], [bw - 0.1, 0.4, 0.07]);
   b.solid([x, y, h / 2], [bw, 0.5, h]);
@@ -102,12 +111,14 @@ function westWall(b: Builder) {
       let x = -0.83;
       const z = 0.0635 + k * 0.385, end = b.uniform(-0.25, 0.4), lean = 0.3, across = Math.cos(lean), up = Math.sin(lean);
       while (x < end) {
-        b.box(b.pick(['bookA', 'bookB', 'notebook', 'binMetal'] as const), [x + 0.034, 0, z + 0.155], [0.066, 0.28, 0.31], { bevel: 0.003 });
-        b.box('paper', [x + 0.034, -0.1405, z + 0.2], [0.042, 0.002, 0.13], { bevel: 0 });
+        const m = b.pick(['bookA', 'bookB', 'notebook', 'binMetal'] as const);
+        // Nobody has pushed them all the way in.
+        b.in([x + 0.034, 0.006 * Math.sin(x * 91 + k), z], 0, () => binder(b, m, [0.066, 0.28, 0.31]));
         x += 0.0675;
       }
-      b.box(b.pick(['bookB', 'bookC', 'notebook'] as const), [x + 0.033 * across + 0.155 * up + 0.003, 0, z + 0.155 * across + 0.033 * up], [0.066, 0.28, 0.31], { bevel: 0.003, rot: [0, -lean, 0] });
-      if (k % 2) b.box('paper', [0.74, 0, z + 0.03], [0.21, 0.27, 0.06], { bevel: 0.002 });
+      const last = b.pick(['bookB', 'bookC', 'notebook'] as const);
+      b.pose([x + 0.033 * across + 0.155 * up + 0.003, 0, z + 0.155 * across + 0.033 * up], [0, -lean, 0], () => b.in([0, 0, -0.155], 0, () => binder(b, last, [0.066, 0.28, 0.31])));
+      if (k % 2) for (let i = 0; i < 4; i++) b.box('paper', [0.74 + 0.004 * Math.sin(i * 3 + k), 0.004 * Math.sin(i * 5), z + 0.0075 + i * 0.015], [0.21, 0.27, 0.0144], { bevel: 0.001, rot: [0, 0, 0.03 * Math.sin(i * 7 + k)] });
     }
     b.solid([0, 0, 1], [1.8, 0.36, 2]);
   });
@@ -130,9 +141,16 @@ function southWall(b: Builder) {
     b.box('cabinetGrey', [cx, cy, 0.66], [0.48, 0.58, 1.3], { bevel: 0.005 });
     for (let j = 0; j < 4; j++) {
       const z = 0.19 + j * 0.315, out = (k * 3 + j * 5) % 7 === 0 ? 0.3 : (k + j * 2) % 5 === 0 ? 0.12 : 0;
-      b.box('cabinetGrey', [cx, cy + 0.3 + out, z], [0.45, 0.018, 0.29], { bevel: 0.004 });
-      b.box('anthracite', [cx, cy + 0.315 + out, z + 0.07], [0.13, 0.014, 0.018], { bevel: 0.002 });
-      b.box('paper', [cx, cy + 0.31 + out, z - 0.03], [0.09, 0.003, 0.045], { bevel: 0 });
+      b.box('anthracite', [cx, cy + 0.2905, z], [0.464, 0.001, 0.309], { bevel: 0 });
+      b.box('cabinetGrey', [cx, cy + 0.301 + out, z], [0.456, 0.018, 0.303], { bevel: 0.0035 });
+      b.in([cx, cy + 0.31 + out, z], Math.PI, () => {
+        pull(b, [0, 0, 0.075], 0.13, { reach: 0.026 });
+        // Card in a steel frame, and the lock of the upper drawer.
+        b.trim(() => { for (const s of [-1, 1]) { b.box('steel', [s * 0.0495, -0.0015, -0.03], [0.004, 0.003, 0.056], { bevel: 0.0006 }); b.box('steel', [0, -0.0015, -0.03 + s * 0.026], [0.096, 0.003, 0.004], { bevel: 0.0006 }); } });
+        b.box('paper', [0, -0.0006, -0.03], [0.095, 0.001, 0.048], { bevel: 0 });
+        print(b, [[-0.036, -0.022, 0.05, 0.005], [-0.036, -0.035, 0.034, 0.004]], -0.0014);
+        b.cyl(j === 3 ? 'steel' : 'cabinetGrey', [0.19, -0.0008, 0.11], 0.009, 0.003, { segs: 16, rot: [Math.PI / 2, 0, 0] });
+      });
       if (out < 0.2) continue;
       for (const s of [-1, 1]) b.box('cabinetGrey', [cx + s * 0.212, cy + 0.29 + out / 2, z - 0.02], [0.008, out, 0.2], { bevel: 0 });
       b.box('cabinetGrey', [cx, cy + 0.29 + out / 2, z - 0.125], [0.424, out, 0.008], { bevel: 0 });
@@ -166,8 +184,19 @@ function directorsDesk(b: Builder) {
   b.item('desk', () => {
     b.box('oak', [x, y, 0.725], [2.5, 0.98, 0.046], { bevel: 0.006 });
     for (const s of [-1, 1]) {
-      b.box('anthracite', [x + s * 1.02, y, 0.35], [0.42, 0.86, 0.69], { bevel: 0.005 });
-      for (let k = 0; k < 3; k++) { b.box('laminate', [x + s * 1.02, y - 0.436, 0.14 + k * 0.215], [0.38, 0.016, 0.2], { bevel: 0.003 }); b.box('alu', [x + s * 1.02, y - 0.45, 0.2 + k * 0.215], [0.14, 0.014, 0.014], { bevel: 0.002 }); }
+      b.box('anthracite', [x + s * 1.02, y, 0.35], [0.385, 0.82, 0.67], { bevel: 0.002 });
+      // A frame of boards around three drawers; one of them was not pushed home.
+      for (const e of [-1, 1]) b.box('anthracite', [x + s * 1.02 + e * 0.2015, y - 0.005, 0.35], [0.018, 0.872, 0.69], { bevel: 0.0025 });
+      b.box('anthracite', [x + s * 1.02, y - 0.43, 0.026], [0.384, 0.018, 0.05], { bevel: 0.001 });
+      for (let k = 0; k < 3; k++) {
+        const out = s > 0 && k === 1 ? 0.045 : 0, z = 0.158 + k * 0.2125, front = y - 0.4295 - out;
+        b.box('laminate', [x + s * 1.02, front, z], [0.379, 0.018, 0.2085], { bevel: 0.0025 });
+        pull(b, [x + s * 1.02, front - 0.009, z + 0.055], 0.16, { reach: 0.028 });
+        b.trim(() => {
+          for (const e of [-1, 1]) b.box('steel', [x + s * 1.02 + e * 0.181, front + 0.04, z - 0.05], [0.006, 0.07, 0.03], { bevel: 0 });
+          b.box('cabinetGrey', [x + s * 1.02, front + 0.035, z - 0.08], [0.35, 0.055, 0.004], { bevel: 0 });
+        });
+      }
     }
     b.box('anthracite', [x, y + 0.4, 0.46], [1.62, 0.02, 0.44], { bevel: 0.002 });
     b.solid([x, y, 0.4], [2.5, 0.98, 0.8]);
@@ -175,7 +204,7 @@ function directorsDesk(b: Builder) {
   monitor(b, x, monitorY, -1, 'briefing');
   b.anchor('briefing', [x, monitorY, 1.06]);
   keyboard(b, x - 0.02, y - 0.2, 0.02);
-  b.sphere('plastic', [x + 0.33, y - 0.2, 0.768], 0.03, [1, 1.7, 0.6]);
+  mouse(b, x + 0.33, y - 0.2, top, 0.12);
   mug(b, x + 0.5, y + 0.02, top, 'ceramic', 0.4);
   mug(b, x - 0.62, y + 0.3, top, 'ceramicBlue', 2.1);
   mug(b, x + 0.6, y + 0.33, top, 'ceramic', 3.6, false);
@@ -183,6 +212,8 @@ function directorsDesk(b: Builder) {
   b.cyl('anthracite', [x - 1.06, y + 0.3, top + 0.012], 0.085, 0.024, { segs: 32 });
   b.cyl('anthracite', [x - 1.06, y + 0.3, top + 0.2], 0.009, 0.36, { segs: 10 });
   b.box('anthracite', [x - 0.93, y + 0.3, top + 0.39], [0.28, 0.014, 0.014], { rot: [0, 0.06, 0] });
+  for (const [lx, lz] of [[x - 1.06, 0.38], [x - 0.8, 0.386]]) b.cyl('steel', [lx, y + 0.3, top + lz], 0.012, 0.03, { segs: 18, rot: [Math.PI / 2, 0, 0] });
+  cable(b, [[x - 1.13, y + 0.32, top + 0.008], [x - 1.17, y + 0.36, top + 0.004], [x - 1.15, y + 0.44, top + 0.004], [x - 1.14, y + 0.489, top + 0.001], [x - 1.14, y + 0.497, top - 0.1], [x - 1.12, y + 0.47, 0.3]], 0.003);
   b.lathe('anthracite', [x - 0.8, y + 0.3, top + 0.305], [[0.085, 0], [0.083, -0.002], [0.034, 0.06], [0, 0.064], [0, 0.072], [0.037, 0.068], [0.085, 0.004]], 32);
   b.cyl('downlight', [x - 0.8, y + 0.3, top + 0.35], 0.028, 0.012, { segs: 16 });
   // The phone of the board line.
@@ -190,12 +221,21 @@ function directorsDesk(b: Builder) {
     b.box('plastic', [0, 0, top + 0.02], [0.19, 0.2, 0.04], { bevel: 0.012 });
     b.box('plastic', [-0.065, 0, top + 0.053], [0.05, 0.2, 0.033], { bevel: 0.014 });
     b.label('boardPhone', [0.035, 0, top + 0.0406], [0.1, 0.13], 0, 0, true);
+    for (const s of [-1, 1]) b.box('plastic', [-0.065, s * 0.078, top + 0.052], [0.056, 0.046, 0.042], { round: 0.012 });
+    // The cord coils from the handset back to the base.
+    const turns = 19, n = b.detail ? 14 : turns * 9;
+    cord(b, Array.from({ length: n + 1 }, (_, i): V3 => { const t = i / n, a = t * turns * Math.PI * 2, c = b.detail ? 0 : 0.0062, q = -0.105 - 0.035 * Math.sin(t * Math.PI); return [-0.065 + 0.1 * t + 0.02 * Math.sin(t * 7) + c * Math.cos(a) * 0.4, q + c * Math.cos(a), top + 0.0085 + c * Math.sin(a)]; }));
   });
   b.anchor('boardPhone', [x - 0.98, y - 0.12, top + 0.05]);
   // Binders and folders that lie about.
-  b.box('bookA', [x + 0.98, y + 0.2, top + 0.034], [0.28, 0.31, 0.066], { bevel: 0.004, rot: [0, 0, 0.35] });
-  b.box('notebook', [x + 0.96, y + 0.22, top + 0.1], [0.28, 0.31, 0.062], { bevel: 0.004, rot: [0, 0, -0.14] });
-  b.box('noteBlue', [x + 1, y - 0.25, top + 0.004], [0.24, 0.33, 0.006], { bevel: 0.001, rot: [0, 0, -0.3] });
+  b.pose([x + 0.98, y + 0.2, top + 0.034], [0, 0, 0.35], () => b.pose([-0.155, 0, 0], [0, PI / 2, 0], () => binder(b, 'bookA', [0.066, 0.28, 0.31])));
+  b.pose([x + 0.96, y + 0.22, top + 0.0985], [0, 0, -0.14], () => b.pose([-0.155, 0, 0], [0, PI / 2, 0], () => binder(b, 'notebook', [0.062, 0.28, 0.31])));
+  // A folder whose papers have slipped out of line.
+  b.pose([x + 1, y - 0.25, top], [0, 0, -0.3], () => {
+    b.box('noteBlue', [0, 0, 0.001], [0.24, 0.33, 0.0008], { bevel: 0 });
+    for (let k = 0; k < 5; k++) b.box('paper', [0.006 + 0.005 * Math.sin(k * 4), 0.006 * Math.cos(k * 3), 0.0021 + k * 0.0009], [0.21, 0.297, 0.0007], { bevel: 0, rot: [0, 0, 0.035 * Math.sin(k * 2.3)] });
+    b.box('noteBlue', [0.002, 0, 0.0085], [0.24, 0.33, 0.0008], { bevel: 0, rot: [0, -0.02, 0] });
+  });
   headphones(b, x - 0.62, y - 0.12, 2.2);
   // The basket that nobody hits.
   b.lathe('binMetal', [1.45, Y0 + 2.75, 0], [[0, 0.016], [0.12, 0.012], [0.145, 0.332], [0.142, 0.332], [0.118, 0.024], [0, 0.024]]);
@@ -203,6 +243,8 @@ function directorsDesk(b: Builder) {
   const balls: V3[] = [[1.43, 2.74, 0.3], [1.5, 2.79, 0.34], [1.22, 2.54, 0.048], [1.28, 3.04, 0.048], [1.7, 2.48, 0.048], [0.92, 2.7, 0.037], [2.2, 1.9, 0.037], [4.8, 2.1, 0.048], [0.6, 3.55, 0.037]];
   for (const [i, [bx, by, bz]] of balls.entries()) crumpled(b, [bx, Y0 + by, bz], 0.036 + (i % 3) * 0.004, i + 5);
 }
+/** Thin cord through every one of the points. */
+const cord = (b: Builder, pts: V3[]) => tube(b, 'cable', pts, 0.0019, b.detail ? 3 : 5);
 /** A separate object: the camera replaces it when the player sits down. */
 export const buildDirectorChair = (b: Builder) => b.in([0, 0, 0.0125], 0, () => chair(b, DIRECTOR.x - 0.16, DIRECTOR.y - 1.02, 0.3, { solid: false, scale: 1.04 }));
 
@@ -230,7 +272,6 @@ function windowCorner(b: Builder) {
 export interface Spot { at: V3; /** Euler angles in Blender axes. */ rot: V3 }
 /** A sheet of paper or a sticky note: where it lies in the chaos, and where it belongs. */
 export interface Loose { from: Spot; to: Spot; /** Picture in the atlas of papers; for notes the colour. */ page: number }
-const PI = Math.PI;
 
 /** About 230 sheets over the floor, the furniture and the walls. In the end they lie in six trays and two stacks. */
 export function loosePapers(): Loose[] {

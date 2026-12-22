@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { ObstacleKind } from './index.ts';
 import { rng, type Builder, type V3 } from './builder.ts';
 import type { MaterialName } from './palette.ts';
+import { bezel, cable, keys, screws } from './fittings.ts';
 import { tube } from './ruin.ts';
 
 const rad = THREE.MathUtils.degToRad;
@@ -49,9 +50,18 @@ export function chair(b: Builder, x: number, y: number, yaw: number, { fabric = 
       cushion(b, 'plastic', [0, -0.29, 0.866], [0.44, 0.545, 0.03], back, [rad(-82), 0, 0]);
       b.box('anthracite', [0, -0.29, 0.6], [0.075, 0.018, 0.34], { bevel: 0.006, rot: [rad(8), 0, 0] });
       b.box('anthracite', [0, -0.15, 0.43], [0.075, 0.25, 0.02], { bevel: 0.006 });
+      b.trim(() => {
+        // Piping where the two halves of the covers are sewn together, the lever for the height, and the knob for the back.
+        const welt = (w: number, d: number, bend: (x: number, y: number) => number) => Array.from({ length: 29 }, (_, i): V3 => { const a = (i / 28) * Math.PI * 2, u = Math.cos(a), v = Math.sin(a), k = 1 / (Math.abs(u) ** 5 + Math.abs(v) ** 5) ** 0.2; return [(u * k * w) / 2, (v * k * d) / 2, bend(u * k, v * k)]; });
+        b.pose([0, 0, 0.482], [0, 0, 0], () => tube(b, fabric, welt(0.494, 0.474, seat), 0.004, 5));
+        b.pose([0, -0.262, 0.87], [rad(-82), 0, 0], () => tube(b, fabric, welt(0.464, 0.574, back), 0.0038, 5));
+        b.cyl('anthracite', [0.2, 0.04, 0.425], 0.005, 0.16, { segs: 8, rot: [0, Math.PI / 2 - 0.12, 0] });
+        b.box('plastic', [0.29, 0.04, 0.414], [0.05, 0.022, 0.009], { round: 0.004 });
+        b.cyl('plastic', [0, 0.13, 0.4], 0.022, 0.05, { segs: 12, rot: [Math.PI / 2, 0, 0] });
+      });
       if (arms) for (const s of [-1, 1]) {
         b.box('anthracite', [s * 0.26, -0.02, 0.59], [0.03, 0.04, 0.2]);
-        b.box('plastic', [s * 0.26, 0.02, 0.7], [0.06, 0.24, 0.025], { bevel: 0.008 });
+        b.box('plastic', [s * 0.26, 0.02, 0.7], [0.06, 0.24, 0.025], { round: 0.011 });
         b.box('anthracite', [s * 0.2, -0.02, 0.465], [0.15, 0.04, 0.02]);
       }
       b.cyl('chrome', [0, 0, 0.27], 0.024, 0.34, { segs: 16 });
@@ -70,26 +80,48 @@ export function chair(b: Builder, x: number, y: number, yaw: number, { fabric = 
 export function monitor(b: Builder, x: number, y: number, facing: number, screen: 'off' | string = 'off') {
   b.item('monitor', () => {
     b.in([x, y, 0], facing < 0 ? 0 : Math.PI, () => {
-      b.box('plastic', [0, 0, 1.06], [0.62, 0.028, 0.37]);
+      b.box('plastic', [0, 0.001, 1.06], [0.62, 0.026, 0.37], { bevel: 0.005 });
+      bezel(b, [0, -0.0146, 1.063], [0.598, 0.337], { rim: 0.0105, chin: 0.0165 });
+      b.trim(() => b.box('led', [0.285, -0.0156, 0.886], [0.006, 0.001, 0.0018], { bevel: 0 }));
       cushion(b, 'plastic', [0, 0.014, 1.06], [0.52, 0.29, 0.055], () => 0, [rad(-90), 0, 0]);
-      b.box('alu', [0, 0.045, 0.9], [0.06, 0.03, 0.3], { rot: [rad(-4), 0, 0] });
-      b.box('alu', [0, 0.06, 0.755], [0.24, 0.19, 0.012]);
+      // The arm holds a plate on the back; below it are the sockets.
+      b.box('alu', [0, 0.046, 1.03], [0.1, 0.018, 0.1], { round: 0.006 });
+      b.pose([0, 0.0415, 1.03], [0, 0, Math.PI], () => screws(b, [[-0.037, -0.037], [0.037, -0.037], [0.037, 0.037], [-0.037, 0.037]], { y: -0.0135, r: 0.004 }));
+      b.trim(() => b.box('anthracite', [0, 0.034, 0.94], [0.2, 0.014, 0.022], { bevel: 0.002 }));
+      b.box('alu', [0, 0.062, 0.895], [0.052, 0.014, 0.27], { round: 0.005, rot: [rad(-3), 0, 0] });
+      b.trim(() => {
+        b.cyl('anthracite', [0, 0.058, 1.03], 0.016, 0.06, { segs: 18, rot: [0, Math.PI / 2, 0] });
+        b.lathe('hole', [0, 0.0545, 0.84], [[0, 0], [0.013, 0], [0.013, 0.0006]], 18, [Math.PI / 2, 0, 0]);
+      });
+      b.box('alu', [0, 0.06, 0.7535], [0.24, 0.19, 0.009], { round: 0.004 });
       if (screen === 'off') b.wall('screenOff', [0, -0.0145, 1.063], [0.598, 0.337]);
       else b.label(screen, [0, -0.0146, 1.063], [0.598, 0.337]);
+      // Power and picture run down behind the arm.
+      for (const [k, dx] of [-0.07, 0.045].entries()) cable(b, [[dx, 0.04, 0.928], [dx * 1.05, 0.062, 0.895], [dx * 0.5, 0.082, 0.84], [dx * 0.4 + 0.02, 0.105, 0.775], [0.06 + k * 0.014, 0.135, 0.7535]], 0.0032);
     });
   });
 }
 
 export function desk(b: Builder, x: number, y: number, facing: number) {
   b.item('desk', () => {
-    b.box('laminate', [x, y + facing * 0.01, 0.735], [1.596, 0.78, 0.026], { bevel: 0.003 });
+    b.box('laminate', [x, y + facing * 0.01, 0.735], [1.596, 0.78, 0.026], { bevel: 0.004 });
     for (const s of [-0.74, 0.74]) {
-      b.box('anthracite', [x + s, y, 0.375], [0.06, 0.06, 0.69]);
-      b.box('anthracite', [x + s, y, 0.015], [0.07, 0.72, 0.03]);
+      // Two telescoping tubes on a foot with caps and glides.
+      b.box('anthracite', [x + s, y, 0.25], [0.066, 0.066, 0.44], { bevel: 0.006 });
+      b.box('alu', [x + s, y, 0.58], [0.054, 0.054, 0.25], { bevel: 0.005 });
+      b.box('anthracite', [x + s, y, 0.713], [0.08, 0.62, 0.018], { bevel: 0.002 });
+      b.box('anthracite', [x + s, y, 0.02], [0.07, 0.7, 0.024], { bevel: 0.005 });
+      b.trim(() => { for (const e of [-0.32, 0.32]) b.cyl('rubber', [x + s, y + e, 0.004], 0.022, 0.008, { segs: 12 }); });
     }
-    b.cyl('plastic', [x - 0.36, y - facing * 0.31, 0.7495], 0.034, 0.004, { segs: 24 });
+    // Cable outlet: a ring with its lid.
+    b.lathe('plastic', [x - 0.36, y - facing * 0.31, 0.7478], [[0.036, 0], [0.036, 0.0022], [0.033, 0.0032], [0.0305, 0.0032], [0.03, 0.0008], [0, 0.0008]], 28);
     b.box('anthracite', [x, y, 0.7], [1.42, 0.05, 0.04]);
-    b.box('anthracite', [x, y - facing * 0.28, 0.64], [1.1, 0.12, 0.05], { bevel: 0.01 });
+    // Tray of folded sheet under the back edge, with what it carries.
+    const ty = y - facing * 0.28;
+    b.box('anthracite', [x, ty, 0.616], [1.1, 0.12, 0.003], { bevel: 0 });
+    for (const s of [-1, 1]) { b.box('anthracite', [x, ty + s * 0.0585, 0.643], [1.1, 0.003, 0.055], { bevel: 0 }); b.trim(() => b.box('anthracite', [x + s * 0.4, ty, 0.695], [0.025, 0.12, 0.055], { bevel: 0.001 })); }
+    b.trim(() => b.box('plasticWhite', [x + 0.12, ty, 0.638], [0.32, 0.055, 0.04], { bevel: 0.004 }));
+    cable(b, [[x - 0.05, ty, 0.64], [x - 0.2, ty + 0.02, 0.63], [x - 0.42, ty - 0.02, 0.65], [x - 0.6, ty, 0.62], [x - 0.68, ty + facing * 0.1, 0.45], [x - 0.7, ty + facing * 0.16, 0.05]], 0.0045);
     b.solid([x, y, 0.4], [1.6, 0.8, 0.8]);
   });
 }
@@ -97,23 +129,45 @@ export function desk(b: Builder, x: number, y: number, facing: number) {
 export function mug(b: Builder, x: number, y: number, z: number, m: MaterialName, yaw: number, full = true) {
   b.item('mug', () => {
     const r = 0.042, h = 0.095;
-    b.lathe(m, [x, y, z], [[0, 0.001], [r * 0.9, 0], [r * 0.94, 0.003], [r, h - 0.002], [r - 0.001, h], [r - 0.004, h - 0.001], [r - 0.006, 0.01], [0, 0.009]]);
+    b.lathe(m, [x, y, z], [[0, 0.001], [r * 0.9, 0], [r * 0.94, 0.003], [r, h - 0.002], [r - 0.001, h], [r - 0.004, h - 0.001], [r - 0.006, 0.01], [0, 0.009]], b.detail ? 24 : 40);
     if (full) b.cyl('coffee', [x, y, z + h - 0.02], r - 0.0046, 0.001, { segs: 32 });
-    b.in([x, y, z + h * 0.52], yaw, () => b.add(m, new THREE.TorusGeometry(0.024, 0.005, 10, 20, Math.PI).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2), [r * 0.96, 0, 0]));
+    b.in([x, y, z + h * 0.52], yaw, () => b.add(m, new THREE.TorusGeometry(0.024, 0.005, b.segs(10, 4), b.segs(20, 6), Math.PI).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2), [r * 0.96, 0, 0]));
   });
 }
 
 export function keyboard(b: Builder, x: number, y: number, yaw = 0) {
-  b.item('keyboard', () => {
-    b.box('plastic', [x, y, 0.7545], [0.45, 0.14, 0.012], { rot: [0, 0, yaw] });
-    b.in([x, y, 0.7615], yaw, () => b.plane('keys', [0, 0, 0], [0.436, 0.128]));
+  b.item('keyboard', () => b.in([x, y, 0.75], yaw, () => keys(b, [0.44, 0.135])));
+}
+
+/** Mouse with a wheel and the split between its buttons; rests on `z`. */
+export function mouse(b: Builder, x: number, y: number, z: number, yaw = 0) {
+  b.in([x, y, z], yaw, () => {
+    const n = b.segs(20, 8), rows = b.segs(8, 4), pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2, t = (j / rows) * (Math.PI / 2), r = Math.cos(t) ** 0.55, u = Math.cos(a), v = Math.sin(a);
+      // A palm fits its back, which is higher than the buttons.
+      pos.push(Math.sign(u) * Math.abs(u) ** 0.8 * 0.031 * r, Math.sign(v) * Math.abs(v) ** 0.8 * 0.054 * r, 0.001 + Math.sin(t) * (0.034 - 0.1 * v * 0.054 * r - 3.2 * (v * 0.054 * r) ** 2));
+      uv.push(pos.at(-3)!, pos.at(-2)!);
+      if (i && j) { const q = j * (n + 1) + i; idx.push(q - n - 2, q - n - 1, q, q - n - 2, q, q - 1); }
+    }
+    b.mesh('plastic', pos, uv, idx);
+    b.box('hole', [0, 0.037, 0.0278], [0.0011, 0.024, 0.002], { bevel: 0, rot: [-0.36, 0, 0] });
+    b.cyl('rubber', [0, 0.03, 0.0275], 0.0085, 0.0062, { segs: 16, rot: [0, Math.PI / 2, 0] });
   });
 }
 
 export function laptop(b: Builder, x: number, y: number, yaw: number) {
-  b.item('laptop', () => {
-    b.box('alu', [x, y, 0.7565], [0.32, 0.22, 0.016], { rot: [0, 0, yaw], bevel: 0.005 });
-  });
+  b.item('laptop', () => b.in([x, y, 0.749], yaw, () => {
+    // Closed: a base on rubber feet, the gap, and the lid.
+    b.box('alu', [0, 0, 0.0062], [0.32, 0.22, 0.0085], { round: 0.0035 });
+    b.box('hole', [0, 0, 0.0109], [0.314, 0.214, 0.0012], { bevel: 0 });
+    b.box('alu', [0, 0, 0.0141], [0.32, 0.22, 0.0056], { round: 0.0026 });
+    b.box('anthracite', [0, 0.1085, 0.0105], [0.24, 0.006, 0.0075], { bevel: 0.002 });
+    b.trim(() => {
+      for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.cyl('rubber', [sx * 0.14, sy * 0.09, 0.0015], 0.007, 0.0016, { segs: 10 });
+      for (const [k, w] of [0.009, 0.013, 0.013].entries()) b.box('hole', [-0.1601, -0.07 + k * 0.022, 0.0062], [0.0008, w, 0.0032], { bevel: 0 });
+    });
+  }));
 }
 
 export function headphones(b: Builder, x: number, y: number, yaw: number) {
@@ -175,7 +229,7 @@ export function plant(b: Builder, x: number, y: number, z = 0, { h = 0.9, s = 1,
 /** Leaf cards around crown centres; normals point away from the crown, which gives the soft shading of real foliage. */
 export function foliage(b: Builder, centre: V3, radius: V3, cards: number, size: number, tone: V3[], seed: number, crown?: { centre: V3; radius: V3 }) {
   const r = rng(seed), pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], color: number[] = [];
-  const v = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3(), n = new THREE.Vector3(), own = r() * (tone.length - 1);
+  const v = new THREE.Vector3(), q = new THREE.Quaternion(), p = new THREE.Vector3(), n = new THREE.Vector3(), own = r() * (tone.length - 1), bend = size < 0.6 ? 0.13 : 0;
   for (let i = 0; i < cards; i++) {
     do v.set(r() * 2 - 1, r() * 2 - 1, r() * 2 - 1); while (v.lengthSq() > 1);
     v.setLength(v.length() ** 0.5);
@@ -194,9 +248,11 @@ export function foliage(b: Builder, centre: V3, radius: V3, cards: number, size:
     const shade = (crown ? 0.3 + 0.7 * depth ** 1.6 : 0.55 + 0.45 * depth) * (0.8 + 0.4 * r());
     const [tu, tv] = [Math.floor(r() * 2) / 2, Math.floor(r() * 2) / 2];
     for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
-      p.set((x * s) / 2, (y * s) / 2, 0).applyQuaternion(q);
+      // Two corners bend up and two down, and the light turns across the spray: no card lies flat.
+      p.set((x * s) / 2, (y * s) / 2, x * y * s * bend).applyQuaternion(q);
       pos.push(v.x * radius[0] + p.x, v.y * radius[1] + p.y, v.z * radius[2] + p.z);
-      nor.push(n.x, n.y, n.z);
+      if (bend) p.multiplyScalar(0.55 / s).add(n).normalize(); else p.copy(n);
+      nor.push(p.x, p.y, p.z);
       uv.push(tu + (x + 1) / 4, tv + (y + 1) / 4);
       color.push(c[0] * shade, c[1] * shade, c[2] * shade);
     }
@@ -209,7 +265,7 @@ export const GREEN: V3[] = [[0.08, 0.14, 0.036], [0.12, 0.185, 0.045], [0.17, 0.
 export const AUTUMN: V3[] = [[0.35, 0.3, 0.06], [0.45, 0.33, 0.07], [0.55, 0.36, 0.08], [0.3, 0.28, 0.07]];
 export const SHRUB: V3[] = [[0.06, 0.12, 0.04], [0.1, 0.16, 0.05], [0.14, 0.2, 0.06]];
 
-export function tree(b: Builder, x: number, y: number, h: number, crown: number, { z = 0, cards = 1600, size = 0.5, seed = 1, crowns = 8, tone = GREEN, trunk = 0.5 } = {}) {
+export function tree(b: Builder, x: number, y: number, h: number, crown: number, { z = 0, cards = 1600, size = 0.5, seed = 1, crowns = 8, tone = GREEN, trunk = 0.5, twigs = 0 } = {}) {
   const r = rng(seed), u = (a: number, c: number) => a + (c - a) * r();
   const th = h * u(trunk - 0.05, trunk + 0.05), r0 = 0.013 * h + 0.08, bend: V3 = [u(-0.03, 0.03) * h, u(-0.03, 0.03) * h, 0];
   // The stem flares into its roots, sways a little on the way up and ends inside the crown.
@@ -221,11 +277,13 @@ export function tree(b: Builder, x: number, y: number, h: number, crown: number,
     const f = (k + 0.5) / crowns, a = k * 2.4 + u(-0.3, 0.3), rise = f * 1.7 - 0.72 + u(-0.12, 0.12), flat = Math.sqrt(Math.max(0.05, 1 - rise * rise)) * u(0.5, 0.74);
     const from = stem((th * (0.78 + 0.22 * f) + crown * 0.55 * f * f) / (th + crown * 0.7)), to: V3 = [centre[0] + Math.cos(a) * flat * radius[0], centre[1] + Math.sin(a) * flat * radius[1], centre[2] + rise * 0.72 * radius[2]];
     const elbow: V3 = [from[0] + (to[0] - from[0]) * 0.55, from[1] + (to[1] - from[1]) * 0.55, from[2] + (to[2] - from[2]) * 0.34];
-    tube(b, 'bark', [from, elbow, to], r0 * (0.42 - 0.16 * f), b.segs(7, 3), (t) => 1 - 0.78 * t);
+    tube(b, 'bark', [from, elbow, to], r0 * (0.42 - 0.16 * f), b.detail ? 3 : 7, (t) => 1 - 0.78 * t);
     for (let j = 0; j < 3; j++) {
       const q = a + (j - 1) * u(0.5, 0.9), away = j === 1 ? 0.24 : 0.3, cr = crown * u(0.27, 0.4);
       const at: V3 = [to[0] + Math.cos(q) * crown * away, to[1] + Math.sin(q) * crown * away, to[2] + crown * (j === 1 ? 0.12 : u(-0.2, 0.08))];
       tube(b, 'bark', [to, at], r0 * 0.09, 3, (t) => 1 - 0.7 * t);
+      // Twigs spread through the tuft; the leaves hide where they end.
+      for (let t = 0; t < twigs; t++) { const w = q + (t - (twigs - 1) / 2) * 1.5, l = cr * 0.95, root = [0, 1, 2].map((c) => to[c] + (at[c] - to[c]) * (0.45 + 0.25 * t)) as V3; b.trim(() => tube(b, 'bark', [root, [root[0] + Math.cos(w) * l * 0.5, root[1] + Math.sin(w) * l * 0.5, root[2] + l * 0.34], [root[0] + Math.cos(w + 0.3) * l, root[1] + Math.sin(w + 0.3) * l, root[2] + l * 0.45]], r0 * 0.045, 3, (s) => 1 - 0.8 * s)); }
       foliage(b, at, [cr * u(0.95, 1.25), cr * u(0.95, 1.25), cr * u(0.6, 0.85)], tuft, size, tone, seed * 40 + k * 3 + j, { centre, radius });
     }
   }

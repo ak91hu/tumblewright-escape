@@ -289,13 +289,6 @@
       "tag": "assets-20261222-27"
     },
     {
-      "name": "desk.glb",
-      "chapter": "room1",
-      "size": 1204464,
-      "sha256": "a673411b3eb5e57bb62622f06d5cd3e1479901cced96e2b34548c43ba9d483b4",
-      "tag": "assets-20261222-27"
-    },
-    {
       "name": "desk.keys.color.ktx2",
       "chapter": "room1",
       "size": 13502,
@@ -534,13 +527,6 @@
       "tag": "assets-20261222-27"
     },
     {
-      "name": "office.glb",
-      "chapter": "room1",
-      "size": 5467396,
-      "sha256": "933ffa2942aa0c5811cc0ed2bfd0b635da747d2a4bf9fc0c1d08c95e59837122",
-      "tag": "assets-20261222-27"
-    },
-    {
       "name": "office.light.ktx2",
       "chapter": "room1",
       "size": 832804,
@@ -646,13 +632,6 @@
       "tag": "assets-20261222-27"
     },
     {
-      "name": "robot.glb",
-      "chapter": "room2",
-      "size": 1459956,
-      "sha256": "22c91fa8d165fab8288490ac0d7e759ca44d96b7e48475b7dfba9477e6368cdf",
-      "tag": "assets-20261222-27"
-    },
-    {
       "name": "rooms.webm",
       "chapter": "room1",
       "size": 2045336,
@@ -709,13 +688,6 @@
       "tag": "assets-20261222-27"
     },
     {
-      "name": "sorting.glb",
-      "chapter": "room3",
-      "size": 680692,
-      "sha256": "efa1c979bcfba6fa917a161822098f51c5fbbe7fea352f59b4bd993265e4b61e",
-      "tag": "assets-20261222-27"
-    },
-    {
       "name": "sorting.light.ktx2",
       "chapter": "room3",
       "size": 192679,
@@ -744,13 +716,6 @@
       "tag": "audio-20261221-6"
     },
     {
-      "name": "stairs.glb",
-      "chapter": "prologue",
-      "size": 298600,
-      "sha256": "1e7a885b6dcc5409c286d21f9f56b26fcdaefe0667e6057e5a57c386400da217",
-      "tag": "assets-20261222-27"
-    },
-    {
       "name": "stairs.light.ktx2",
       "chapter": "prologue",
       "size": 231117,
@@ -769,13 +734,6 @@
       "chapter": "prologue",
       "size": 102431,
       "sha256": "37107008a36a73026c02ddf99aa34098b62f2d7d3b98ec9d10d1faf51ca61b7c",
-      "tag": "assets-20261222-27"
-    },
-    {
-      "name": "street.glb",
-      "chapter": "exit",
-      "size": 8373388,
-      "sha256": "3564bb29187782d06be673b4fa6994cd76705d4cbacd435f846a875d72a21934",
       "tag": "assets-20261222-27"
     },
     {
@@ -804,13 +762,6 @@
       "chapter": "room4",
       "size": 844280,
       "sha256": "e2245f603f9bd2173e246c525bc01a29d991cc356d9e1ba5080d273ee842a969",
-      "tag": "assets-20261222-27"
-    },
-    {
-      "name": "suite.glb",
-      "chapter": "room4",
-      "size": 744252,
-      "sha256": "b1c490b36fec4be01f4ee9dc6e4e3d27babe58fee807272dc840a760837b1b24",
       "tag": "assets-20261222-27"
     },
     {

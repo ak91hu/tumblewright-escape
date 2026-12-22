@@ -8,7 +8,7 @@ export interface Solid { center: V3; half: V3; yaw: number; /** Rotation around 
 /** A quad whose picture is drawn by the app (signs, notes, screens). Corners: top-left, top-right, bottom-left. */
 export interface Label { id: string; position: V3; quaternion: [number, number, number, number]; size: [number, number] }
 
-interface Opts { bevel?: number; rot?: V3; solid?: boolean }
+interface Opts { bevel?: number; /** Radius of truly round edges, for things that the player sees from close by. */ round?: number; steps?: number; rot?: V3; solid?: boolean }
 
 const UP = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
 /** Blender (z up) to three.js (y up). */
@@ -67,6 +67,26 @@ function dent(g: THREE.BufferGeometry, at: V3, size: V3) {
   }
 }
 
+/** Box whose edges and corners are round, `n` steps each. */
+function roundBox(size: V3, r: number, n: number): THREE.BufferGeometry {
+  const h = size.map((v) => v / 2), k = Math.min(r, ...h), pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [], p = new THREE.Vector3(), core = new THREE.Vector3();
+  const line = (v: number) => [...Array.from({ length: n + 1 }, (_, i) => -(v - k) - k * Math.tan(((n - i) / n) * (Math.PI / 4))), ...Array.from({ length: n + 1 }, (_, i) => v - k + k * Math.tan((i / n) * (Math.PI / 4)))];
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) {
+    const u = (a + 1) % 3, v = (a + 2) % 3, us = line(h[u]), vs = line(h[v]), first = pos.length / 3, row = us.length;
+    vs.forEach((y, j) => us.forEach((x, i) => {
+      p.setComponent(a, s * h[a]).setComponent(u, x).setComponent(v, y);
+      core.set(...(p.toArray().map((q, c) => Math.max(k - h[c], Math.min(h[c] - k, q))) as V3));
+      p.sub(core).normalize();
+      nor.push(p.x, p.y, p.z);
+      p.multiplyScalar(k).add(core);
+      pos.push(p.x, p.y, p.z);
+      uv.push(a === 0 ? p.y : p.x, a === 2 ? p.y : p.z);
+      if (i && j) { const q = first + j * row + i; if (s > 0) idx.push(q - row - 1, q - row, q, q - row - 1, q, q - 1); else idx.push(q - row - 1, q, q - row, q - row - 1, q - 1, q); }
+    }));
+  }
+  return geometry(pos, nor, uv, idx);
+}
+
 function geometry(pos: number[], nor: number[] | null, uv: number[], idx: number[]) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -109,6 +129,23 @@ export class Builder {
     this.#frame = saved;
   }
 
+  /** The same with a free turn; Euler angles in Blender axes. Not for colliders. */
+  pose(at: V3, rot: V3, work: () => void) {
+    const saved = this.#frame.clone();
+    this.#frame.multiply(rotation(rot).setPosition(...at));
+    work();
+    this.#frame = saved;
+  }
+
+  /** Small things that only show from close by: the simpler levels of a model leave them out. */
+  trim(work: () => void) {
+    const outer = this.#trim;
+    this.#trim = true;
+    work();
+    this.#trim = outer;
+  }
+  #trim = false;
+
   /** Marks everything that `work` builds as one object for the collision test. */
   item(name: string, work: () => void) {
     const outer = this.#item;
@@ -120,13 +157,14 @@ export class Builder {
   add(m: MaterialName, g: THREE.BufferGeometry, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0]) {
     g.applyMatrix4(rotation(rot).setPosition(...at)).applyMatrix4(this.#frame).applyMatrix4(UP);
     for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) g.deleteAttribute(name);
+    if (this.#trim) g.userData.trim = true;
     if (!this.parts.has(m)) this.parts.set(m, []);
     this.parts.get(m)!.push(g);
     if (this.items) { if (this.#item) this.#item.parts.push(g); else this.items.push({ name: `${m} @ ${at.map((v) => v.toFixed(2))}`, parts: [g] }); }
   }
 
-  box(m: MaterialName, at: V3, size: V3, { bevel = 0.004, rot = [0, 0, 0], solid = false }: Opts = {}) {
-    const g = bevelBox(size, this.detail ? 0 : bevel);
+  box(m: MaterialName, at: V3, size: V3, { bevel = 0.004, round = 0, steps = 2, rot = [0, 0, 0], solid = false }: Opts = {}) {
+    const g = round && !this.detail ? roundBox(size, round, steps) : bevelBox(size, this.detail ? 0 : bevel);
     if (m === 'cardboard' || m === 'boxWhite') dent(g, at, size);
     // Shift the texture per object, so that equal boxes do not look cloned.
     const uv = g.attributes.uv, du = at[0] + at[1] * 0.37, dv = at[2] + at[1];
@@ -149,9 +187,9 @@ export class Builder {
   }
 
   /** Horizontal quad facing up, or facing down when `down` is set. */
-  plane(m: MaterialName, [x, y, z]: V3, [w, d]: [number, number], down = false) {
+  plane(m: MaterialName, [x, y, z]: V3, [w, d]: [number, number], down = false, [du, dv] = [0, 0]) {
     const g = new THREE.PlaneGeometry(w, d), uv = g.attributes.uv, p = g.attributes.position;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) + x, p.getY(i) + y);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) + x - du, p.getY(i) + y - dv);
     this.add(m, g, [x, y, z], down ? [Math.PI, 0, 0] : [0, 0, 0]);
   }
 

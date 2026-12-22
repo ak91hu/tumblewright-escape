@@ -37,12 +37,7 @@ export class Sorter {
     // Low ribs across the belt show that it runs.
     this.#ridges = part((b) => { for (let x = BELT.x0; x < BELT.x1 - RIDGE; x += RIDGE) b.box('anthracite', [x, BELT.y, BELT.z - 0.0025], [0.012, BELT.w - 0.05, 0.005], { bevel: 0.0015 }); }, place);
     this.#plate = part((b) => { b.box('guardYellow', [0, 0, 0.1], [0.44, 0.022, 0.13], { bevel: 0.004 }); b.box('foam', [0, 0.014, 0.1], [0.42, 0.012, 0.11], { bevel: 0.003 }); for (const s of [-1, 1]) b.cyl('chrome', [s * 0.12, -0.36, 0.1], 0.011, 0.7, { segs: 14, rot: [Math.PI / 2, 0, 0] }); }, place);
-    this.group.add(this.#ridges, this.#plate, part((b) => {
-      const y = DIVERTER.y - 0.2;
-      b.box('anthracite', [DIVERTER.x, y, BELT.z + 0.1], [0.36, 0.26, 0.1], { bevel: 0.008 });
-      b.box('guardYellow', [DIVERTER.x, y, BELT.z + 0.156], [0.3, 0.2, 0.012], { bevel: 0.003 });
-      for (const s of [-1, 1]) b.box('anthracite', [DIVERTER.x + s * 0.14, y + 0.1, BELT.z - 0.03], [0.04, 0.05, 0.18], { bevel: 0.003 });
-    }, place));
+    this.group.add(this.#ridges, this.#plate);
     this.#lamps = [0, 1, 2].map((i) => {
       const m = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.055, 28), lit(new THREE.MeshStandardNodeMaterial({ roughness: 0.25 }), rooms.sorting));
       m.position.set(signal[0], signal[1] + (2 - i) * 0.06, signal[2]);

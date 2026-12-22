@@ -7,6 +7,7 @@ export * from './sky.ts';
 export * from './office.ts';
 export * from './stairs.ts';
 export * from './ruin.ts';
+export * from './fittings.ts';
 export * from './street.ts';
 export * from './sorting.ts';
 export * from './suite.ts';

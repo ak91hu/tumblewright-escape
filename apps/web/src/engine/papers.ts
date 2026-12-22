@@ -10,7 +10,7 @@ interface Sheet {
   /** Start and length of the flight, and the circle that the sheet draws in the air. */
   delay: number; seconds: number; angle: number; speed: number; radius: number; height: number; axis: THREE.Vector3; tumble: number;
   /** Lies on the floor and can be stirred up. */
-  floor: boolean; hop: number; drift: THREE.Vector3; turn: number;
+  floor: boolean; /** How far it curls. */ curl: number; hop: number; drift: THREE.Vector3; turn: number;
 }
 /** Length of the flight of all papers in seconds. */
 export const FLIGHT = 6.8;
@@ -24,11 +24,11 @@ function place({ at, rot }: Spot): [THREE.Vector3, THREE.Quaternion] {
 }
 function flights(list: Loose[], seed: number): Sheet[] {
   const r = rng(seed), u = (a: number, b: number) => a + (b - a) * r(), lowest = Math.min(...list.map((l) => l.to.at[2])), highest = Math.max(...list.map((l) => l.to.at[2]));
-  return list.map((l) => {
+  return list.map((l, i) => {
     const [from, fromTurn] = place(l.from), [to, toTurn] = place(l.to), level = (l.to.at[2] - lowest) / Math.max(0.001, highest - lowest);
     return {
       from, fromTurn, to, toTurn, delay: u(0, 1.1) + level * 1.1, seconds: u(3.4, 4.2), angle: Math.atan2(from.z - EYE.z, from.x - EYE.x), speed: u(3.4, 5), radius: u(0.7, 2.2), height: u(1.1, 2.5),
-      axis: new THREE.Vector3(u(-1, 1), u(-1, 1), u(-1, 1)).normalize(), tumble: u(3, 8), floor: l.from.at[2] < 0.04, hop: 0, drift: new THREE.Vector3(), turn: 0,
+      axis: new THREE.Vector3(u(-1, 1), u(-1, 1), u(-1, 1)).normalize(), tumble: u(3, 8), floor: l.from.at[2] < 0.04, curl: 0.4 + u(0, 1) ** 2 * (l.from.at[2] < 0.04 ? i / 30 : 1.5), hop: 0, drift: new THREE.Vector3(), turn: 0,
     };
   });
 }
@@ -42,7 +42,7 @@ class Swarm {
   #at = new THREE.Vector3();
   #turn = new THREE.Quaternion();
   #spin = new THREE.Quaternion();
-  static #one = new THREE.Vector3(1, 1, 1);
+  #size = new THREE.Vector3(1, 1, 1);
   constructor(geometry: THREE.BufferGeometry, material: THREE.Material, list: Loose[], seed: number) {
     this.sheets = flights(list, seed);
     this.mesh = new THREE.InstancedMesh(geometry, material, list.length);
@@ -63,7 +63,7 @@ class Swarm {
       this.#spin.setFromAxisAngle(s.axis, s.tumble * t * (1 - down));
       turn.slerp(this.#spin.multiply(s.fromTurn), up).slerp(s.toTurn, down);
     } else if (s.hop > 0) { at.y += Math.sin(Math.PI * s.hop) * 0.1; this.#spin.setFromAxisAngle(s.axis, Math.sin(Math.PI * s.hop) * 0.5); turn.premultiply(this.#spin); }
-    this.mesh.setMatrixAt(i, this.#matrix.compose(at, turn, Swarm.#one));
+    this.mesh.setMatrixAt(i, this.#matrix.compose(at, turn, this.#size.setZ(s.curl + (0.6 - s.curl) * smooth(0.52, 1, t))));
   }
   /** Somebody walks by: the papers next to the feet jump up and slide away. Returns whether anything moves. */
   stir(feet: THREE.Vector3, speed: number, dt: number): number {
@@ -96,9 +96,9 @@ export class Papers {
   #sheets: Swarm;
   #notes: Swarm;
   constructor() {
-    const list = loosePapers(), page = new THREE.PlaneGeometry(0.21, 0.297, 3, 5), p = page.attributes.position;
+    const list = loosePapers(), page = new THREE.PlaneGeometry(0.21, 0.297, 5, 7), p = page.attributes.position;
     // Paper never lies quite flat.
-    for (let i = 0; i < p.count; i++) p.setZ(i, 0.0025 * Math.cos(p.getX(i) * 15) ** 2 + 0.11 * Math.max(0, Math.abs(p.getX(i) + p.getY(i)) - 0.16) ** 2 + 0.001);
+    for (let i = 0; i < p.count; i++) p.setZ(i, 0.0025 * Math.cos(p.getX(i) * 15) ** 2 + (p.getX(i) + p.getY(i) > 0 ? 0.5 : 0.11) * Math.max(0, Math.abs(p.getX(i) + p.getY(i)) - 0.14) ** 2 + 0.001);
     page.computeVertexNormals();
     const cells = new Float32Array(list.length * 2);
     list.forEach((l, i) => cells.set([(l.page % 4) / 4, Math.floor(l.page / 4) / 2], i * 2));
