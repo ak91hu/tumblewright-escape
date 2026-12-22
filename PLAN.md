@@ -21,6 +21,7 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 12 | Új 3. szoba, finomabb mozgás, látvány | a csomagválogató a 2. és az igazgatói iroda között végigjátszható, a sütés és a képek a futtatókon készülnek |
 | 13 | 5. és 6. szoba az AI használatáról | az éjszakai ügyelet és a nyomdaműhely a lépcsőház alsó emeletein végigjátszható, egyik sem hagyható ki |
 | 14 | Magyar változat | mind a hat szoba magyarul is végigjátszható, az angol az alapértelmezett, a két nyelv szövegei hiánytalanok |
+| 15 | Játék telefonon | a játék ujjal irányítható, minden oldal és menü olvasható telefonos kijelzőn, mindkét nyelven |
 | 10 | Zárás | elfogadási kritériumok ellenőrizve, QA-kör lefutott |
 
 ## Állapot (2026-12-22)
@@ -29,6 +30,9 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 0–9 | kész; a CI, a végigjátszás, a lapteszt és a terheléses teszt a futtatókon zöld |
 | 11 | kész: helyben a teljes végigjátszás és a lapteszt hibátlan; a valódi modellel a telepítés `calibrate` lépése méri |
 | 12 | kész: a csomagválogató a 2. és az igazgatói iroda között van; a kép hat átnézési körön ment át (`qa/REVIEW.md`) |
+| 13 | kész: mindkét szoba végigjátszható, a kép saját sütött fénnyel átment a 8. átnézési körön |
+| 14 | kész: a böngészős próba minden szobát végigjátszik magyarul, és minden szöveg elfér |
+| 15 | részben: emulált telefonon kész, valódi telefonon senki sem próbálta (ADR-033) |
 | 10 | részben: lásd `qa/ACCEPTANCE.md` |
 
 A játék kint van: https://tumblewright-escape.pages.dev. Hiányzik még: mérés a célhardvereken, vakteszt, emberi légzéshang, és döntés a git korábbi történetéről (ADR-024).

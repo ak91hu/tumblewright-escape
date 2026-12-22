@@ -5,7 +5,7 @@
 | # | Kritérium | Állapot | Igazolás, megjegyzés |
 |---|---|---|---|
 | 1 | Az 1. szobában szabad séta, ütközés falakkal és bútorokkal, leülés a célszékre | igen | `pnpm e2e` |
-| 2 | A prológus 25 Mbps-on 5 mp-en belül játszható; első letöltés ≤ 50 MB (ADR-030, eredetileg 12), a teljes játék ≤ 70 MB, Lite-on ≤ 32 MB | részben | méret: 22,0, 49,1 és 28,1 MB (`pnpm size`, minden korlát teljesül). Az 5 mp a célhardveren nincs mérve; ezen a 2017-es laptopon Lite-on 7–13 mp |
+| 2 | A prológus 25 Mbps-on 5 mp-en belül játszható; első letöltés ≤ 50 MB (ADR-030, eredetileg 12), a teljes játék ≤ 70 MB, Lite-on ≤ 32 MB | részben | méret: 22,0, 50,6 és 28,2 MB (`pnpm size`, minden korlát teljesül). Az 5 mp a célhardveren nincs mérve; ezen a 2017-es laptopon Lite-on 7–13 mp |
 | 3 | Lebegés, úszás, ajtó nyomva tartással, áttörés, megmaradó tócsák | igen | `pnpm e2e`; tükröződés: képek |
 | 4 | Minden képernyő a HUD-rendszert követi, kontraszt ≥ 4,5:1, a „Reduce motion” minden animációt kikapcsol | részben | axe-core a DOM-képernyőkön hibátlan; a 3D fölötti szövegek kontrasztját axe nem tudja mérni, azokat képen néztük |
 | 5 | Nincs egymásba lógó tárgy; minden éles | részben | iroda és robotpálya: BVH-teszt; a lépcsőház és az utca csak képen nézve. Mélységélesség és elmosás nincs a láncban |
@@ -30,6 +30,7 @@
 | 26 | Telefonon ujjal játszható: a bal hüvelykujj jár vagy úszik, a jobb közben körülnéz, csak a működő gombok látszanak; egérrel semmi sem változik | részben | `pnpm test`, `pnpm e2e:phone --only=game` emulált telefonon: prológus, séta és körülnézés egyszerre, telefon, számítógép, cetli, jelszó, kódzár, elfordítás, háttérbe kerülés. A 2-6. szoba 3D-s része telefonon nincs végigjátszva; valódi telefon és Safari nincs kipróbálva |
 | 27 | Telefonon minden oldal és menü olvasható: betű ≥ 12, gomb ≥ 44 képpont, semmi sem lóg ki, egy gombot sem takar semmi | igen | `pnpm e2e:phone` 844 × 390, 740 × 360 és 390 × 844 méretben, harmadával megnyújtott szavakkal is; a képeket megnéztük |
 | 28 | Telefonon legalább 30 fps | nincs igazolva | a felbontás a sebességhez igazodik (egységteszt), de valódi telefonon nem mértük |
+| 29 | A játék magyarul is végigjátszható, az angol az alapértelmezett; minden szöveg le van fordítva és elfér | igen | `pnpm test` (a két nyelv szövegei hiánytalanok), `pnpm e2e:hungarian`: mind a hat szoba, menük, zárókép; telefonméretben `pnpm e2e:phone --only=hungarian` |
 | 22 | A megoldások nem olvashatók a repóból | részben | a HEAD-ben titkosítva (ADR-024); a git korábbi története még tartalmazza a régieket |
 | 19 | Vakteszt: 10 nézőből legalább 6 fotónak gondolja a képeket | nincs igazolva | emberek kellenek hozzá |
 
