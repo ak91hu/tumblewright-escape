@@ -225,6 +225,8 @@ export class Director {
     this.#released = s.sorting;
     this.#welcome = s.report;
     this.#opened.clear();
+    this.#entered.clear();
+    this.#robotFloor = undefined;
     set({ mode: 'walk', subtitle: undefined, hasKey: false, unlockedEntrance: false, place: 'office', soaked: 0, voicemail: -1, prompts: [] });
     if (chapter === 'street') {
       try { await this.#travel('street', [LOBBY_DOOR[0] + 0.7, LOBBY_DOOR[1], 0.02], -Math.PI / 2); } catch (e) { this.#toTitle(e as Error); return; }

@@ -1,22 +1,22 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Builder, buildOffice, buildSorting, buildSuite, FIRE_DOOR, SORTING_DOOR, SUITE_DOOR, type Solid } from '@tumblewright/scene';
+import { Builder, buildDispatch, buildOffice, buildSorting, buildStairs, buildStudio, buildSuite, CONSOLE_BELOW, DISPATCH, FIRE_DOOR, SORTING_DOOR, STUDIO, SUITE_DOOR, type Solid } from '@tumblewright/scene';
 import { route } from '../game/route';
 
 const b = new Builder();
 b.detail = 2;
-for (const build of [buildOffice, buildSorting, buildSuite]) build(b);
+for (const build of [buildOffice, buildStairs, buildSorting, buildSuite, buildDispatch, buildStudio]) build(b);
 type Place = [number, number];
 const wall = (x: number, y: number, w: number, d: number): Solid => ({ center: [x, 1.5, -y], half: [w / 2, 1.5, d / 2], yaw: 0 });
 /** Distance of a place to the nearest thing that blocks a person. */
-const room = (solids: Solid[], [x, y]: Place) => Math.min(...solids.filter((s) => !s.pitch && s.center[1] + s.half[1] > 0.3 && s.center[1] - s.half[1] < 1.6).map((s) => {
+const room = (solids: Solid[], [x, y]: Place, floor: number) => Math.min(...solids.filter((s) => !s.pitch && s.center[1] + s.half[1] > floor + 0.3 && s.center[1] - s.half[1] < floor + 1.6).map((s) => {
   const dx = x - s.center[0], dy = y + s.center[2], cos = Math.cos(s.yaw), sin = Math.sin(s.yaw);
   return Math.hypot(Math.max(0, Math.abs(dx * cos + dy * sin) - s.half[0]), Math.max(0, Math.abs(dy * cos - dx * sin) - s.half[2]));
 }));
-const walk = (solids: Solid[], from: Place, to: Place) => {
-  const way = route(solids, from, to);
+const walk = (solids: Solid[], from: Place, to: Place, floor = 0) => {
+  const way = route(solids, from, to, floor);
   assert.ok(way, `no way from ${from} to ${to}`);
-  for (let i = 0, a = way[0]; i < way.length; a = way[i++]) for (let k = 0; k <= 1; k += 0.05) { const p: Place = [a[0] + (way[i][0] - a[0]) * k, a[1] + (way[i][1] - a[1]) * k]; assert.ok(room(solids, p) > 0.12, `the way touches something at ${p.map((v) => v.toFixed(2))}`); }
+  for (let i = 0, a = way[0]; i < way.length; a = way[i++]) for (let k = 0; k <= 1; k += 0.05) { const p: Place = [a[0] + (way[i][0] - a[0]) * k, a[1] + (way[i][1] - a[1]) * k]; assert.ok(room(solids, p, floor) > 0.12, `the way touches something at ${p.map((v) => v.toFixed(2))}`); }
   return way.at(-1)!;
 };
 const near = (a: Place, c: Place, d: number) => assert.ok(Math.hypot(a[0] - c[0], a[1] - c[1]) < d, `${a} is not near ${c}`);
@@ -26,6 +26,14 @@ test('one click leads from the stairwell to the sorting room and on to the direc
   near(walk(b.solids, start, doorway), doorway, 0.4);
   near(walk(b.solids, doorway, console), console, 0.4);
   near(walk(b.solids, console, desk), desk, 0.4);
+});
+
+test('in the rooms below, one click leads from the landing to the console and back', () => {
+  const landing: Place = [FIRE_DOOR.x, FIRE_DOOR.y - 0.9], console: Place = [CONSOLE_BELOW.x, CONSOLE_BELOW.y - 0.8];
+  for (const { z } of [DISPATCH, STUDIO]) {
+    near(walk(b.solids, landing, console, z), console, 0.4);
+    near(walk(b.solids, console, landing, z), landing, 0.4);
+  }
 });
 
 test('a closed door ends the way, and a click on furniture stops in front of it', () => {

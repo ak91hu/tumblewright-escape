@@ -8,13 +8,13 @@ import { en } from '../i18n/en';
 import { helpsOf, listen, solvedTask, useSession, type Message } from '../session';
 import { useSettings } from '../settings';
 
-const STEPS = ['prologue', 'voicemail', 'unlock', 'pin', 'badge', 'badgePicked', 'door', 'robot', 'sorting', 'report', 'key'] as const;
+const STEPS = ['prologue', 'voicemail', 'unlock', 'pin', 'badge', 'badgePicked', 'door', 'robot', 'sorting', 'report', 'key', 'dispatch', 'studio'] as const;
 /** The state after the first steps of the story. */
 const after = (last?: (typeof STEPS)[number]) => ({ solved: Object.fromEntries([...STEPS, 'finished'].map((s) => [s, last ? STEPS.indexOf(s as never) >= 0 && STEPS.indexOf(s as never) <= STEPS.indexOf(last) : false])) }) as unknown as State;
 const at = (last: (typeof STEPS)[number] | undefined, place: Place, mode: Mode = 'walk', more: object = {}) => { useSession.setState({ state: after(last) }); set({ place, mode, hasKey: false, unlockedEntrance: false, ...more }); return goal(); };
 
 test('the player always has a goal, and it changes with every room', () => {
-  const goals = [at(undefined, 'prologue', 'float'), at('prologue', 'office'), at('unlock', 'office'), at('badge', 'office'), at('badgePicked', 'office'), at('door', 'meeting'), at('robot', 'sorting'), at('sorting', 'suite'), at('report', 'suite'), at('key', 'lobby', 'walk', { hasKey: true }), at('key', 'street')];
+  const goals = [at(undefined, 'prologue', 'float'), at('prologue', 'office'), at('unlock', 'office'), at('badge', 'office'), at('badgePicked', 'office'), at('door', 'meeting'), at('robot', 'sorting'), at('sorting', 'suite'), at('report', 'suite'), at('key', 'suite', 'walk', { hasKey: true }), at('key', 'stairs', 'walk', { hasKey: true }), at('key', 'dispatch', 'walk', { hasKey: true }), at('dispatch', 'dispatch', 'walk', { hasKey: true }), at('dispatch', 'studio', 'walk', { hasKey: true }), at('studio', 'studio', 'walk', { hasKey: true }), at('studio', 'lobby', 'walk', { hasKey: true }), at('studio', 'street')];
   assert.equal(new Set(goals.map((g) => g.title)).size, goals.length);
   for (const g of goals) {
     for (const key of [g.title, g.kicker, ...g.steps.map(([k]) => k)]) assert.ok(t(key).trim(), key);
@@ -23,9 +23,9 @@ test('the player always has a goal, and it changes with every room', () => {
   }
 });
 
-test('the way out goes key, stairwell, entrance', () => {
+test('the way out goes key, night desk, print studio, entrance', () => {
   const now = (g: ReturnType<typeof goal>) => g.steps.find(([, s]) => s === 'now')![0];
-  assert.deepEqual([now(at('report', 'suite')), now(at('key', 'suite', 'walk', { hasKey: true })), now(at('key', 'lobby')), now(at('key', 'lobby', 'walk', { unlockedEntrance: true }))], ['step.takeKey', 'step.stairwell', 'step.unlockDoor', 'step.outside']);
+  assert.deepEqual([now(at('report', 'suite')), now(at('key', 'suite', 'walk', { hasKey: true })), now(at('key', 'stairs', 'walk', { hasKey: true })), now(at('key', 'dispatch', 'walk', { hasKey: true })), now(at('dispatch', 'dispatch', 'walk', { hasKey: true })), now(at('dispatch', 'stairs', 'walk', { hasKey: true })), now(at('dispatch', 'studio', 'walk', { hasKey: true })), now(at('studio', 'studio', 'walk', { hasKey: true })), now(at('studio', 'stairs', 'walk', { hasKey: true })), now(at('studio', 'lobby')), now(at('studio', 'lobby', 'walk', { unlockedEntrance: true }))], ['step.takeKey', 'step.stairwell', 'step.enterDispatch', 'step.desk', 'step.stairwell', 'step.enterStudio', 'step.press', 'step.stairwell', 'step.down', 'step.unlockDoor', 'step.outside']);
   assert.equal(game().place, 'lobby');
 });
 
@@ -49,9 +49,9 @@ test('times read like times', () => {
 });
 
 test('helps are counted together for room 1, and a solved task needs none', () => {
-  const hints = Object.fromEntries(['unlock', 'helpdesk', 'email', 'door', 'robot', 'sorting', 'briefing'].map((k, i) => [k, { texts: Array(i % 2).fill('x'), total: 2 }])) as unknown as State['hints'];
+  const hints = Object.fromEntries(['unlock', 'helpdesk', 'email', 'door', 'robot', 'sorting', 'briefing', 'dispatch', 'studio'].map((k, i) => [k, { texts: Array(i % 2).fill('x'), total: 2 }])) as unknown as State['hints'];
   assert.deepEqual(helpsOf(hints), { total: 6, left: 5 });
-  assert.deepEqual([solvedTask(after('pin'), 'helpdesk'), solvedTask(after('pin'), 'email'), solvedTask(after('robot'), 'robot'), solvedTask(after('robot'), 'sorting')], [true, false, true, false]);
+  assert.deepEqual([solvedTask(after('pin'), 'helpdesk'), solvedTask(after('pin'), 'email'), solvedTask(after('robot'), 'robot'), solvedTask(after('robot'), 'sorting'), solvedTask(after('dispatch'), 'dispatch'), solvedTask(after('dispatch'), 'studio')], [true, false, true, false, true, false]);
 });
 
 test('messages of other sites and of a wrong shape are ignored', () => {
