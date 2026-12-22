@@ -324,10 +324,10 @@ export class World {
     }));
   }
   #cropped = new Set<THREE.Object3D>();
-  /** Leaves out what lies beside the doorways; without doorways everything is there again. */
-  #crop(group: THREE.Object3D | undefined, views?: THREE.Frustum[]) {
+  /** Leaves out what lies beside the doorways, and with `low` the small things on the desks. `wet` keeps what the water may mirror. Without doorways everything is there again. */
+  #crop(group: THREE.Object3D | undefined, views?: THREE.Frustum[], low = false, wet = false) {
     if (!group || (!views && !this.#cropped.has(group))) return;
-    for (const { mesh, box, layers } of this.#still.get(group) ?? []) mesh.layers.mask = !views || views.some((f) => f.intersectsBox(box)) ? layers : 0;
+    for (const { mesh, box, layers } of this.#still.get(group) ?? []) mesh.layers.mask = !views || (wet && layers === 1) || (!(low && layers === 1 << SMALL) && views.some((f) => f.intersectsBox(box))) ? layers : 0;
     if (views) this.#cropped.add(group); else this.#cropped.delete(group);
   }
 
@@ -341,37 +341,44 @@ export class World {
     const eye = camera.position, [x, y, z] = [eye.x, -eye.z, eye.y], stairs = this.stages.get('stairs'), office = this.stages.get('office');
     const well = y <= FIRE_DOOR.y - 0.1 && x > WELL.x0 && x < WELL.x1 && y > WELL.y0;
     let here: Lower | undefined;
-    this.#seen = undefined;
+    const open: Lower[] = [];
     for (const name of ['dispatch', 'studio'] as const) {
       const room = LOWER[name], level = z - room.z;
       if (!this.stages.has(name)) continue;
-      if (level > 0 && level < room.h && x > room.x0 && x < room.x1 && y > room.y0 - 0.1 && y < room.y1) this.#seen = here = name;
-      else if (well && stairs!.doors[name].open > 0 && level > -0.4 && level < 4.2) this.#seen = name;
+      if (level > 0 && level < room.h && x > room.x0 && x < room.x1 && y > room.y0 - 0.1 && y < room.y1) here = name;
+      else if (well && stairs!.doors[name].open > 0 && level > -0.4 && level < 4.2) open.push(name);
     }
-    if (this.#seen) this.shade(this.#seen);
     camera.updateMatrixWorld();
     this.#frustum.setFromProjectionMatrix(this.#matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
-    // High water mirrors what the picture itself does not show.
+    // On the flight between the two open rooms the sun shines in the one that the picture shows.
+    this.#seen = here ?? open.find((name) => this.#through(LOWER[name].z)) ?? open[0];
+    if (this.#seen) this.shade(this.#seen);
     const all = this.sun.shadow.needsUpdate, outward: THREE.Frustum[] = [];
     const place = (stage: LoadedStage | undefined, visible: boolean, door?: number) => {
       if (!stage) return;
       const view = visible && door !== undefined && !all ? this.#through(door) : undefined, shown = visible && (door === undefined || all || Boolean(view));
       if (shown && !stage.root.visible) stage.detail.look(eye);
       stage.root.visible = shown;
-      this.#crop(stage.root, view && [view]);
+      // From the flights below the office the eye is lower than its desks.
+      this.#crop(stage.root, view && [view], stage === office && z < 0.7);
       if (view && stage !== stairs) outward.push(view);
     };
-    for (const name of ['dispatch', 'studio'] as const) place(this.stages.get(name), name === this.#seen, name === here ? undefined : LOWER[name].z);
+    for (const name of ['dispatch', 'studio'] as const) place(this.stages.get(name), name === here || open.includes(name), name === here ? undefined : LOWER[name].z);
     if (here) {
       for (const s of ['office', 'sorting', 'suite'] as const) place(this.stages.get(s), false);
       place(stairs, true, LOWER[here].z);
     } else {
       this.#crop(stairs?.root);
-      const dry = !this.water || this.water.level < WATER_LEVEL.low - 0.1;
-      place(office, Boolean(office?.root.visible), well && dry ? 0 : undefined);
+      // High water mirrors what the picture itself does not show.
+      const wet = Boolean(this.water && this.water.level > WATER_LEVEL.low - 0.1);
+      if (well && wet && !all && office?.root.visible) {
+        const view = this.#through(0);
+        if (view) outward.push(view);
+        this.#crop(office.root, outward, false, true);
+      } else place(office, Boolean(office?.root.visible), well && !wet ? 0 : undefined);
     }
     if (this.outside) {
-      this.outside.visible = Boolean(office?.root.visible || (this.#seen && this.stages.get(this.#seen)!.root.visible));
+      this.outside.visible = Boolean(office?.root.visible || here || open.some((name) => this.stages.get(name)!.root.visible));
       this.#crop(this.outside, !all && !here && outward.length && (!office?.root.visible || well) ? outward : undefined);
     }
     return here;
