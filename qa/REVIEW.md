@@ -124,3 +124,4 @@ Súlyosság: **A** blokkoló · **B** látható · **C** apróság.
 | 87 | B | lépcsőház | a két nyitott szoba közötti lépcsőfordulóból csak az egyik szoba látszott | javítva |
 | 88 | C | 6. szoba ablakai | a fák alatt üres, egyenletes gyep látszik, a távolban köd | nyitott |
 | 89 | C | 5. szoba | a mennyezet alatti csövek széle távolról szaggatott vonal (#68) | nyitott |
+| 90 | A | minden szoba | a táblák, plakátok és cetlik mind az elsőnek betöltött szoba fényét kapták, ezért a 6. szoba üres keretei szürkének látszottak | javítva: a szoba része az anyag kulcsának |
