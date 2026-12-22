@@ -144,9 +144,9 @@
     {
       "name": "chapter.dispatch.avif",
       "chapter": "room1",
-      "size": 20593,
-      "sha256": "34b9aaddf28858425044687a3f11c59e86c0a8f1ed4cdb45bf0a595c9437416a",
-      "tag": "ui-20261222-15"
+      "size": 26939,
+      "sha256": "db93a3ab2ac7d8084c51f2a1ad542b2a6fc32fcfc371824904e8f7e07a2285d4",
+      "tag": "ui-20261222-17"
     },
     {
       "name": "chapter.meeting.avif",
@@ -186,9 +186,9 @@
     {
       "name": "chapter.studio.avif",
       "chapter": "room1",
-      "size": 12751,
-      "sha256": "796acc8b4c3daa9afde1f6b5b7dcc8b2c6709e9c3d0e147c737312b62ccfd7f7",
-      "tag": "ui-20261222-15"
+      "size": 14521,
+      "sha256": "b5f1d43fa35514735a8474810e5ae05d1a8b76753a55428610f0cb43ec0f0b68",
+      "tag": "ui-20261222-17"
     },
     {
       "name": "chapter.suite.avif",
