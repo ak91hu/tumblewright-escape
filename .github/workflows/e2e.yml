@@ -2,7 +2,7 @@ name: e2e
 on:
   workflow_dispatch:
     inputs:
-      part: { description: "One part only; empty for all", type: choice, default: "", options: ["", pages, game, descent, elsewhere, hungarian, phone, phone-pages, phone-hungarian, load] }
+      part: { description: "One part only; empty for all", type: choice, default: "", options: ["", pages, game, descent, elsewhere, hungarian, phone, phone-pages, phone-hungarian, phone-rooms, phone-descent, load] }
   push: { branches: [main], paths-ignore: ["**/*.md"] }
   pull_request: { paths-ignore: ["**/*.md"] }
 permissions: { contents: read }
@@ -14,7 +14,7 @@ jobs:
     env: { E2E_RUNTIME: pages }
     strategy:
       fail-fast: false
-      matrix: { part: "${{ fromJSON(inputs.part && format('[\"{0}\"]', inputs.part) || '[\"pages\",\"game\",\"descent\",\"elsewhere\",\"hungarian\",\"phone\",\"phone-pages\",\"phone-hungarian\",\"load\"]') }}" }
+      matrix: { part: "${{ fromJSON(inputs.part && format('[\"{0}\"]', inputs.part) || '[\"pages\",\"game\",\"descent\",\"elsewhere\",\"hungarian\",\"phone\",\"phone-pages\",\"phone-hungarian\",\"phone-rooms\",\"phone-descent\",\"load\"]') }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -55,6 +55,13 @@ jobs:
         env: { E2E_HEADLESS: "1" }
       - if: matrix.part == 'phone-hungarian'
         run: pnpm e2e:phone --only=hungarian
+        env: { E2E_HEADLESS: "1" }
+      # From room 2 to the last screen with fingers.
+      - if: matrix.part == 'phone-rooms'
+        run: pnpm e2e --touch --from=robot --to=exit
+        env: { E2E_HEADLESS: "1" }
+      - if: matrix.part == 'phone-descent'
+        run: pnpm e2e --touch --from=exit
         env: { E2E_HEADLESS: "1" }
       # The pictures show how the rooms are solved, so they are encrypted: node tools/vault.mjs unlock <file> <folder>
       - if: ${{ !cancelled() }}

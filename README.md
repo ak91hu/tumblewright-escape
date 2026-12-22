@@ -407,7 +407,7 @@ Steps whose input has not changed come from the cache, so the light is not baked
 - **The playthrough** goes from the title screen through all six rooms to the last screen in a real browser. It runs in two halves at the same time.
 - **The second device** solves rooms while the game is open. Every door has to follow, a broken download has to lead back to the title, and the epilogue has to stay outside.
 - **The Hungarian playthrough** solves the pages of all rooms with Hungarian messages. It looks at every screen and reports a text that has stayed English, is cut off or runs out of its button.
-- **The phone** walks, looks, types and pauses with emulated fingers. Every page and menu is measured in three screen sizes and in both languages: nothing may stick out at the side, buttons are at least 44 pixels in size, text at least 12.
+- **The phone** plays the prologue, a part of room 1 and everything from room 2 to the last screen with emulated fingers. Every page and menu is measured in three screen sizes and in both languages: nothing may stick out at the side, buttons are at least 44 pixels in size, text at least 12.
 - **The load test** sends 20 players through the server side at once.
 
 | Workflow | Runs | Does |
