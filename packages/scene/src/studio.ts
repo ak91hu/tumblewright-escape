@@ -39,8 +39,8 @@ function roof(b: Builder) {
   b.plane('wall', [3.2, -8.9, H], [8.06, 6.26], true);
   for (const x of [0.6, 3.1, 5.6]) for (const y of [-10.8, -8.6]) {
     lamp(b, x, y, 1.5, 0, H);
-    // The lamps shine at the ceiling too.
-    if (b.baking) b.plane('bakeSpot', [x, y, H - 0.128], [1.4, 0.12]);
+    // The lamps shine at the ceiling too. The strips lie beside them and low enough for the topmost probes to see them.
+    if (b.baking) for (const s of [-1, 1]) b.plane('bakeSpot', [x, y + s * 0.15, H - 0.34], [1.4, 0.06]);
   }
   const along = (m: MaterialName, y: number, z: number, r: number) => {
     b.cyl(m, [3.2, y, z], r, 7.98, { segs: 24, rot: [0, Math.PI / 2, 0] });
