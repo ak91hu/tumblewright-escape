@@ -1,0 +1,37 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Builder, buildOffice, buildSorting, buildSuite, FIRE_DOOR, SORTING_DOOR, SUITE_DOOR, type Solid } from '@tumblewright/scene';
+import { route } from '../game/route';
+
+const b = new Builder();
+b.detail = 2;
+for (const build of [buildOffice, buildSorting, buildSuite]) build(b);
+type Place = [number, number];
+const wall = (x: number, y: number, w: number, d: number): Solid => ({ center: [x, 1.5, -y], half: [w / 2, 1.5, d / 2], yaw: 0 });
+/** Distance of a place to the nearest thing that blocks a person. */
+const room = (solids: Solid[], [x, y]: Place) => Math.min(...solids.filter((s) => !s.pitch && s.center[1] + s.half[1] > 0.3 && s.center[1] - s.half[1] < 1.6).map((s) => {
+  const dx = x - s.center[0], dy = y + s.center[2], cos = Math.cos(s.yaw), sin = Math.sin(s.yaw);
+  return Math.hypot(Math.max(0, Math.abs(dx * cos + dy * sin) - s.half[0]), Math.max(0, Math.abs(dy * cos - dx * sin) - s.half[2]));
+}));
+const walk = (solids: Solid[], from: Place, to: Place) => {
+  const way = route(solids, from, to);
+  assert.ok(way, `no way from ${from} to ${to}`);
+  for (let i = 0, a = way[0]; i < way.length; a = way[i++]) for (let k = 0; k <= 1; k += 0.05) { const p: Place = [a[0] + (way[i][0] - a[0]) * k, a[1] + (way[i][1] - a[1]) * k]; assert.ok(room(solids, p) > 0.12, `the way touches something at ${p.map((v) => v.toFixed(2))}`); }
+  return way.at(-1)!;
+};
+const near = (a: Place, c: Place, d: number) => assert.ok(Math.hypot(a[0] - c[0], a[1] - c[1]) < d, `${a} is not near ${c}`);
+
+test('one click leads from the stairwell to the sorting room and on to the director', () => {
+  const start: Place = [FIRE_DOOR.x, FIRE_DOOR.y + 1.2], doorway: Place = [SORTING_DOOR.x, 13], console: Place = [2.35, 16.55], desk: Place = [SUITE_DOOR.x, 23];
+  near(walk(b.solids, start, doorway), doorway, 0.4);
+  near(walk(b.solids, doorway, console), console, 0.4);
+  near(walk(b.solids, console, desk), desk, 0.4);
+});
+
+test('a closed door ends the way, and a click on furniture stops in front of it', () => {
+  const box: Solid[] = [wall(0, 2, 12, 0.2), wall(0, -2, 12, 0.2), wall(-6, 0, 0.2, 4.2), wall(6, 0, 0.2, 4.2)];
+  assert.equal(route(box, [0, 0], [0, 6]), undefined);
+  const end = walk([...box, wall(3, 0, 1, 1)], [-4, 0], [3, 0]);
+  near(end, [3, 0], 1.2);
+  walk([...box, wall(0, 0.6, 0.4, 2.6)], [-3, 0.5], [3, 0.5]);
+});

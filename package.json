@@ -10,7 +10,7 @@
     "dev": "pnpm -r --parallel dev",
     "build": "pnpm --filter @tumblewright/api build && pnpm --filter @tumblewright/web build",
     "start": "node tools/start.mjs",
-    "test": "pnpm -r --workspace-concurrency=2 test",
+    "test": "node --test tools/*.test.mjs && pnpm -r --workspace-concurrency=2 test",
     "typecheck": "tsc --noEmit -p .",
     "bake": "node tools/bake.mjs",
     "e2e": "node packages/vault/src/checks/e2e.mjs",
