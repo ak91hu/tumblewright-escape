@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { abs, attribute, cameraPosition, dot, exp, float, floor, Fn, fract, length, max, min, mix, normalize, positionGeometry, positionWorld, pow, reflector, sin, smoothstep, step, texture, time, transformNormalToView, uniform, varying, vec2, vec3, vec4, normalView } from 'three/tsl';
 import { BURST, CARGO, DEBRIS, FIRE_DOOR, FLOATS, FLOOD, OFFICE, rng, toWorld, WATER_LEVEL, WATER_Z, WEIR, WELL, type Float, type V3 } from '@tumblewright/scene';
 import { Flotsam } from './flotsam';
+import { UNMIRRORED } from './models';
 import { glossy, lit, near, noise, ripples, rooms, skies, type Room } from './materials';
 import { PLACES } from './materials';
 
@@ -46,18 +47,20 @@ class Falls {
   flow = uniform(1);
   constructor() {
     const t: N = time;
-    for (const [n, { x, w, z }] of FALLS.entries()) for (const layer of [0, 1]) {
-      const g = new THREE.PlaneGeometry(1, 1, 14, 48), m: N = new THREE.MeshStandardNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 0.12 });
+    for (const [n, { x, w, z }] of FALLS.entries()) for (const layer of [0, 1, 2]) {
+      const mist = layer === 2, g = new THREE.PlaneGeometry(1, 1, 14, 48), m: N = new THREE.MeshStandardNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, roughness: 0.12 });
       const u: N = positionGeometry.x.add(0.5), k: N = positionGeometry.y.oneMinus().sub(0.5), end: N = max(0.01, float(z).sub(this.level)).mul(2 / 9.81).sqrt(), fall: N = k.mul(end).toVar();
       const sway: N = noise(vec2(u.mul(0.21).add(n * 0.3 + layer * 0.17), t.mul(0.35).sub(fall.mul(0.5)))).rg.sub(0.5).mul(fall).mul(0.34);
-      m.positionNode = vec3(u.sub(0.5).mul(fall.mul(-0.35).add(1)).mul(w).add(x + w / 2).add(sway.x), float(z - 0.004).sub(fall.mul(fall).mul(4.905)), float(-EDGE + 0.03 + layer * 0.025).add(fall.mul(STEP)).add(sway.y));
+      m.positionNode = vec3(u.sub(0.5).mul(fall.mul(-0.35).add(1)).mul(mist ? w * 1.7 : w).add(x + w / 2).add(sway.x), float(z - 0.004).sub(fall.mul(fall).mul(4.905)), float(-EDGE + 0.03 + layer * 0.025).add(fall.mul(STEP)).add(sway.y));
       const across: N = varying(u), time0: N = varying(fall), share: N = varying(k), rush: N = t.mul(1.9).add(layer * 0.4 + n * 0.7);
       // The pattern is carried along by the fall, so the strands stretch the faster they get.
-      const strand: N = noise(vec2(across.mul(w * 2.6).add(layer * 0.31), time0.sub(rush).mul(0.42))).g.mul(0.62).add(noise(vec2(across.mul(w * 8.5), time0.sub(rush).mul(1.35))).g.mul(0.38)).toVar();
-      const edge: N = smoothstep(0, 0.16, across).mul(smoothstep(1, 0.84, across)), torn: N = share.mul(0.17).add(0.4).add(this.flow.oneMinus().mul(0.22));
-      m.colorNode = mix(vec3(0.3, 0.33, 0.31), vec3(0.72, 0.75, 0.73), smoothstep(0.45, 0.7, strand));
-      m.opacityNode = smoothstep(torn, torn.add(0.16), strand).mul(edge).mul(0.72).mul(smoothstep(0, 0.02, this.flow));
-      m.normalNode = transformNormalToView(normalize(vec3(strand.sub(0.5).mul(2.4), 0.25, 1)));
+      const down: N = time0.sub(rush).toVar(), at = (wide: number, long: number): N => vec2(across.mul(w * wide).add(layer * 0.31), down.mul(long));
+      // A glassy sheet at the sill, streaks a finger wide below it, and threads as fine as rain where it has fallen for a storey.
+      const strand: N = noise(at(mist ? 1.6 : 7, 0.3)).g.mul(0.44).add(noise(at(19, 0.55)).g.mul(0.32)).add(noise(at(46, 1.1)).b.mul(0.24)).toVar();
+      const edge: N = smoothstep(0, mist ? 0.45 : 0.14, across).mul(smoothstep(1, mist ? 0.55 : 0.86, across)), torn: N = share.sqrt().mul(0.24).add(0.28).add(this.flow.oneMinus().mul(0.22));
+      m.colorNode = mix(vec3(0.17, 0.19, 0.175), vec3(0.95, 1, 0.97), smoothstep(0.42, 0.68, strand).mul(share.mul(0.6).add(0.4)));
+      m.opacityNode = (mist ? smoothstep(0.3, 0.75, strand).mul(share).mul(0.2) : smoothstep(torn, torn.add(0.27), strand).mul(share.mul(-0.2).add(1))).mul(edge).mul(smoothstep(0, 0.02, this.flow));
+      m.normalNode = transformNormalToView(normalize(vec3(strand.sub(0.5).mul(1.5), 0.2, 1)));
       const mesh = new THREE.Mesh(g, lit(m, rooms.stairs, undefined, 0.8));
       mesh.frustumCulled = false;
       mesh.renderOrder = 3;
@@ -73,7 +76,7 @@ class Falls {
     }
     drops.geometry.setAttribute('origin', new THREE.InstancedBufferAttribute(from, 4));
     drops.geometry.setAttribute('speed', new THREE.InstancedBufferAttribute(speed, 4));
-    const m: N = new THREE.MeshStandardNodeMaterial({ roughness: 0.05, color: 0x8a8f88 }), a: N = attribute('origin', 'vec4'), v: N = attribute('speed', 'vec4'), life: N = fract(t.mul(1.7).add(v.w)).mul(0.6);
+    const m: N = new THREE.MeshStandardNodeMaterial({ roughness: 0.05, color: 0xb4b9b2 }), a: N = attribute('origin', 'vec4'), v: N = attribute('speed', 'vec4'), life: N = fract(t.mul(1.7).add(v.w)).mul(0.6);
     const height: N = v.y.mul(life).sub(life.mul(life).mul(4.905));
     m.positionNode = positionGeometry.mul(vec3(1, 2.2, 1)).mul(a.w).mul(step(0, height)).mul(smoothstep(0, 0.3, this.flow)).add(vec3(a.x.add(v.x.mul(life)), this.level.add(height), a.z.add(v.z.mul(life))));
     drops.material = lit(m, rooms.stairs);
@@ -276,6 +279,7 @@ export class Surge {
   #edge = uniform(0);
   constructor(animation: THREE.Texture, tracks: Track[]) {
     this.#tracks = tracks;
+    this.cargo.traverse((o) => o.layers.set(UNMIRRORED));
     const { columns, rows, points: [w, h], x: x0, size, seconds, ease, height, slope } = BURST, last = columns * rows - 1, hinge = FIRE_DOOR.x, y0 = FIRE_DOOR.y - 0.2;
     const geometry = new THREE.PlaneGeometry(size[0], size[1], near ? 200 : 120, near ? 260 : 156).rotateX(-Math.PI / 2).translate(x0, 0, -(y0 + size[1] / 2));
     const m: N = new THREE.MeshStandardNodeMaterial({ transparent: true }), p: N = vec2(positionGeometry.x.sub(x0), positionGeometry.z.negate().sub(y0));
@@ -290,19 +294,22 @@ export class Surge {
     // In the door the flood continues the water of the stairwell, a finger lower, so that no gap opens between the two.
     const depth = (q: N, d: N): N => mix(max(0, this.#edge.sub(0.015)), d.mul(dry), smoothstep(0, 0.35, q.y).max(step(FIRE_DOOR.w, abs(q.x.add(x0 - hinge)))));
     // Deep and fast water heaves: lumps as large as a head run with it.
-    const heave = (q: N, d: N): N => noise(q.mul(0.36).sub(vec2(0, this.#t.mul(0.75)))).g.mul(0.6).add(noise(q.mul(0.83).add(vec2(this.#t.mul(0.21), this.#t.mul(-1.25)))).g.mul(0.4)).sub(0.5).mul(smoothstep(0.05, 0.4, d)).mul(0.34).mul(smoothstep(0.05, 0.6, q.y)).mul(dry);
+    const heave = (q: N, d: N): N => {
+      const w: N = noise(q.mul(0.045)).r.mul(11), run: N = this.#t, wave = (x: number, y: number, speed: number, bend: number): N => sin(q.x.mul(x).add(q.y.mul(y)).sub(run.mul(speed)).add(w.mul(bend)));
+      return wave(1.2, 3.6, 6.4, 1).mul(0.4).add(wave(-3.3, 5.1, 8.6, 1.4).mul(0.33)).add(wave(5.6, 6.4, 10.5, -1).mul(0.27)).mul(smoothstep(0.03, 0.4, d)).mul(0.085).mul(smoothstep(0.05, 0.6, q.y)).mul(dry);
+    };
     const tall: N = depth(p, body(p).x).toVar();
     m.positionNode = vec3(positionGeometry.x, tall.add(heave(p, tall)).sub(0.006), positionGeometry.z);
     const at: N = varying(p), c: N = body(at).toVar(), deep: N = depth(at, c.x).toVar(), along: N = normalize(at.add(vec2(x0 - hinge, 1.1)));
     const eddy: N = vec2(noise(at.mul(0.11)).r, noise(at.mul(0.11).add(0.37)).r).sub(0.5).mul(0.5).toVar();
     // Ripples run with the water, straight through the door and then apart. Two layers take turns, so that they never stretch.
     const layer = (phase: number): N => { const k: N = fract(this.#t.mul(0.9).add(phase)); const q: N = at.add(eddy).sub(along.mul(k.mul(2.2))).toVar(), streak: N = noise(q.mul(1.9).add(phase)).g.mul(0.5).add(noise(q.mul(4.3).add(phase)).g.mul(0.5)); return vec4(noise(q.mul(0.55).add(phase)).rg.sub(0.5), streak, abs(k.sub(0.5)).mul(2).oneMinus()); };
-    const one: N = layer(0).toVar(), two: N = layer(0.5).toVar(), chop: N = one.xy.mul(one.w).add(two.xy.mul(two.w)).mul(smoothstep(0, 0.12, c.x).mul(0.95)).toVar();
+    const one: N = layer(0).toVar(), two: N = layer(0.5).toVar(), chop: N = one.xy.mul(one.w).add(two.xy.mul(two.w)).mul(smoothstep(0, 0.12, c.x).mul(smoothstep(12, 2, length(cameraPosition.sub(positionWorld))).mul(0.3).add(0.1))).toVar();
     const bump: N = heave(at, deep).toVar(), lean: N = c.yz.mul(smoothstep(0, 0.35, at.y)).add(vec2(heave(at.add(vec2(0.06, 0)), deep), heave(at.add(vec2(0, 0.06)), deep)).sub(bump).div(0.06)).toVar();
     m.normalNode = transformNormalToView(normalize(vec3(lean.x.add(chop.x).negate(), 1, lean.y.add(chop.y))));
-    const froth: N = silt(m, c.w.mul(0.62).add(bump.max(0).mul(2.2)).add(smoothstep(0.16, 0.42, abs(chop.x).add(abs(chop.y))).mul(0.08)).add(smoothstep(0.035, 0.012, c.x).mul(0.2)).mul(dry.mul(0.6).add(0.4)), [0.055, 0.046, 0.027], [0.36, 0.345, 0.3], one.z.mul(one.w).add(two.z.mul(two.w)));
+    const froth: N = silt(m, c.w.mul(0.62).add(bump.max(0).mul(4.5)).add(smoothstep(0.3, 0.75, length(c.yz)).mul(0.17)).add(smoothstep(0.035, 0.012, c.x).mul(0.2)).mul(dry.mul(0.6).add(0.4)), [0.055, 0.046, 0.027], [0.36, 0.345, 0.3], one.z.mul(one.w).add(two.z.mul(two.w)));
     // Churned water breaks the sun into a broad shine, not into single sparks.
-    m.roughnessNode = max(m.roughnessNode, 0.16);
+    m.roughnessNode = max(m.roughnessNode, 0.2);
     // Silty water hides the floor from a hand's breadth on; the last film disappears into the carpet. The wall beside the door stays dry.
     const beside: N = abs(at.x.add(x0 - hinge)), opening: N = max(step(0.2, at.y), step(beside, FIRE_DOOR.w / 2)).mul(max(smoothstep(0.2, 0.9, at.y), step(beside, 2.3)));
     m.opacityNode = smoothstep(0.003, 0.014, deep).mul(max(exp(deep.mul(-38)).oneMinus(), froth)).mul(opening);
@@ -320,7 +327,7 @@ export class Surge {
     }
     drops.geometry.setAttribute('origin', new THREE.InstancedBufferAttribute(from, 4));
     drops.geometry.setAttribute('speed', new THREE.InstancedBufferAttribute(speed, 4));
-    const dm: N = new THREE.MeshStandardNodeMaterial({ roughness: 0.04, color: 0x4a4b40 }), a: N = attribute('origin', 'vec4'), v: N = attribute('speed', 'vec4');
+    const dm: N = new THREE.MeshStandardNodeMaterial({ roughness: 0.04, color: 0xa9aca2 }), a: N = attribute('origin', 'vec4'), v: N = attribute('speed', 'vec4');
     const since: N = this.#t.sub(v.w), life: N = since.mul(1.15).add(a.w.mul(91)).fract().mul(0.85), alive: N = smoothstep(0, 0.05, since).mul(smoothstep(8.2, 3.4, this.#t.add(a.w.mul(400).fract().mul(2))));
     const fly: N = v.xyz.sub(vec3(0, life.mul(9.8), 0)), dir: N = normalize(fly);
     dm.positionNode = positionGeometry.add(dir.mul(dot(positionGeometry, dir)).mul(length(fly).mul(0.75))).mul(a.w).mul(alive).add(a.xyz).add(v.xyz.mul(life)).sub(vec3(0, life.mul(life).mul(4.9), 0)).max(vec3(-99, 0.002, -99));

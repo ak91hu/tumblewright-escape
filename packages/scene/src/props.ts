@@ -8,11 +8,11 @@ import { tube } from './ruin.ts';
 const rad = THREE.MathUtils.degToRad;
 
 /** Upholstery: a pad with a rounded outline and swelling faces. `bend` lifts it, -1 to 1 along both sides. */
-export function cushion(b: Builder, m: MaterialName, at: V3, [w, d, t]: V3, bend: (x: number, y: number) => number, rot: V3 = [0, 0, 0], { n: fine = 8, corner = 5 } = {}) {
+export function cushion(b: Builder, m: MaterialName, at: V3, [w, d, t]: V3, bend: (x: number, y: number) => number, rot: V3 = [0, 0, 0], { n: fine = 8, corner = 5, edge = 6 } = {}) {
   const n = [b.lean ? Math.min(fine, 10) : fine, 4, 3][b.detail], row = n + 1, pos: number[] = [], uv: number[] = [], idx: number[] = [], rim = (i: number, j: number) => i === 0 || j === 0 || i === n || j === n;
   for (const side of [1, -1]) for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
     const u = Math.sin((i / n - 0.5) * Math.PI), v = Math.sin((j / n - 0.5) * Math.PI), r = Math.max(Math.abs(u), Math.abs(v)), k = r ? r / (Math.abs(u) ** corner + Math.abs(v) ** corner) ** (1 / corner) : 1, x = u * k, y = v * k;
-    pos.push((x * w) / 2, (y * d) / 2, (side * t * (1 - r ** 6) ** 0.45) / 2 + bend(x, y));
+    pos.push((x * w) / 2, (y * d) / 2, (side * t * (1 - r ** edge) ** (edge < 4 ? 0.62 : 0.45)) / 2 + bend(x, y));
     uv.push((x * w) / 2 + at[0] + at[1], (y * d) / 2);
   }
   // Both faces share the vertices of the rim, so the light runs around it.
@@ -44,10 +44,10 @@ export function chair(b: Builder, x: number, y: number, yaw: number, { fabric = 
     b.in([x, y, 0], yaw, () => {
       // The seat falls off at the front edge; the back holds the loins and closes in around the sides.
       const seat = (x: number, y: number) => 0.014 * x * x - 0.03 * Math.max(0, y - 0.45) ** 2 / 0.3, back = (x: number, y: number) => 0.05 * x * x + 0.022 * Math.exp(-(((y - 0.35) / 0.4) ** 2)) - 0.03 * Math.max(0, -y - 0.3) ** 2;
-      cushion(b, fabric, [0, 0, 0.482], [0.49, 0.47, 0.075], seat);
+      cushion(b, fabric, [0, 0, 0.482], [0.49, 0.47, 0.075], seat, [0, 0, 0], { n: 12 });
       b.box('plastic', [0, -0.01, 0.436], [0.4, 0.38, 0.024], { bevel: 0.01 });
-      cushion(b, fabric, [0, -0.262, 0.87], [0.46, 0.57, 0.055], back, [rad(-82), 0, 0]);
-      cushion(b, 'plastic', [0, -0.29, 0.866], [0.44, 0.545, 0.03], back, [rad(-82), 0, 0]);
+      cushion(b, fabric, [0, -0.262, 0.87], [0.46, 0.57, 0.055], back, [rad(-82), 0, 0], { n: 12 });
+      cushion(b, 'plastic', [0, -0.29, 0.866], [0.44, 0.545, 0.03], back, [rad(-82), 0, 0], { n: 12 });
       b.box('anthracite', [0, -0.29, 0.6], [0.075, 0.018, 0.34], { bevel: 0.006, rot: [rad(8), 0, 0] });
       b.box('anthracite', [0, -0.15, 0.43], [0.075, 0.25, 0.02], { bevel: 0.006 });
       b.trim(() => {

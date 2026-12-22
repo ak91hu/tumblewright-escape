@@ -304,9 +304,9 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   if (name === 'stairPaint') {
     // Oil paint up to the yellow line, chalky distemper above it. Water ran down from the line and from the ceiling; here and there the paint has come off.
     const wall: N = smoothstep(0.5, 0.2, abs(normalWorldGeometry.y)), storey: N = fract(positionWorld.y.div(3.3)).mul(3.3).toVar(), oil: N = smoothstep(1.224, 1.216, storey).mul(wall).toVar();
-    const along: N = positionWorld.x.add(positionWorld.z).toVar(), run: N = smoothstep(0.52, 0.86, noise(vec2(along.mul(1.3), positionWorld.y.mul(0.035))).g).mul(wall), chips: N = noise(vec2(along, positionWorld.y).mul(0.42)).r.add(noise(vec2(along, positionWorld.y).mul(2.7)).b.sub(0.5).mul(0.22)).toVar();
-    const gone: N = smoothstep(0.735, 0.745, chips).mul(wall).toVar(), rim: N = smoothstep(0.715, 0.735, chips).mul(gone.oneMinus()).mul(wall);
-    color = mix(color, color.mul(vec3(0.44, 0.56, 0.53)), oil).mul(run.mul(-0.24).add(1)).mul(rim.mul(0.22).add(1));
+    const along: N = positionWorld.x.add(positionWorld.z).toVar(), run: N = smoothstep(0.5, 0.74, noise(vec2(along.mul(0.17), 0.3)).r).mul(smoothstep(0.44, 0.8, noise(vec2(along.mul(0.83), positionWorld.y.mul(0.045))).g)).mul(smoothstep(-0.2, 1.9, storey.sub(noise(vec2(along.mul(0.61), 0.7)).g.mul(1.6)))).mul(wall), chips: N = noise(vec2(along, positionWorld.y).mul(0.42)).r.add(noise(vec2(along, positionWorld.y).mul(1.1)).g.sub(0.5).mul(0.16)).toVar();
+    const gone: N = smoothstep(0.73, 0.75, chips).mul(wall).toVar(), rim: N = smoothstep(0.715, 0.735, chips).mul(gone.oneMinus()).mul(wall);
+    color = mix(color, color.mul(vec3(0.44, 0.56, 0.53)), oil).mul(run.mul(-0.3).add(1)).mul(rim.mul(0.22).add(1));
     color = mix(color, vec3(0.36, 0.345, 0.32).mul(noise(vec2(along, positionWorld.y).mul(3.3)).b.mul(0.5).add(0.72)), gone);
     rough = mix(rough, 0.34, oil.mul(gone.oneMinus())).add(run.mul(0.08));
   }

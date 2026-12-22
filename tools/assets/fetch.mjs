@@ -63,6 +63,8 @@ for (const name of [...['rules', 'role', 'filter', 'secret', 'voice', 'tool'].ma
   if (!existsSync(cache + name)) throw new Error(`${name} is neither in assets.lock.json nor in assets-cache/. The workflow "assets" makes it.`);
   place(name, cache + name, sha(readFileSync(cache + name)));
 }
+// Finer pictures are extras of some rooms and surfaces; a trial run may bring its own.
+for (const name of readdirSync(cache)) if (/^[A-Za-z]+\.fine\.\w+\.ktx2$/.test(name) && !names[name]) place(name, cache + name, sha(readFileSync(cache + name)));
 for (const [name, data] of [['basis_transcoder.js', transcoder.script()], ['basis_transcoder.wasm', transcoder.wasm()]]) {
   writeFileSync(cache + name, data);
   place(name, cache + name, sha(data));

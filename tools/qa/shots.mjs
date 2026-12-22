@@ -22,14 +22,16 @@ const ROOMS = { meeting: 'robot', sorting: 'sorting', belt: 'sorting', chaos: 's
 const BELOW = ['dispatch', 'dispatchDesk', 'dispatchBack', 'dispatchRun', 'dispatchConsole', 'studio', 'studioTable', 'studioBack', 'studioPrint', 'studioPosters', 'studioConsole', 'landing'];
 /** Every photo point prepares the page and returns when the picture is worth taking. */
 const CAMS = ['camP1', 'camP2', 'camP3', 'camP4', 'camP5', 'camP6', 'camP7', 'camP8', 'camA', 'camD', 'sofa', 'partition', 'neighbour', 'entry', 'innerDoor'];
+/** An asset that is missing or a shader that fails ends the wait at once. */
+const READY = () => { const said = document.body?.textContent.match(/Cannot start: [^.]+/); if (said) throw new Error(said[0]); return window.game?.get().ready; };
 const settle = (page, frames = 12) => page.evaluate((n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), frames);
 const shown = (p) => p.waitForFunction(() => performance.getEntriesByName('tw:shown').length, null, { timeout: limit });
 const points = {
-  title: { path: '/?', run: async (p) => { await p.waitForFunction(() => window.game?.get().ready, null, { timeout: limit }); } },
+  title: { path: '/?', run: async (p) => { await p.waitForFunction(READY, null, { timeout: limit }); } },
   ...Object.fromEntries(CAMS.map((id) => [id, {
     path: `/?qa=1&shot=${id}`,
     run: async (p) => {
-      await p.waitForFunction(() => window.game?.get().ready, null, { timeout: limit });
+      await p.waitForFunction(READY, null, { timeout: limit });
       await p.evaluate(async (street) => {
         const d = window.director;
         if (street) { await d.world.load('street'); d.world.activate('street'); d.robot.place(11.2, -19.6, 0, (-62 * Math.PI) / 180); d.world.storm.strike(1); d.world.storm.update(0.05, 1); await d.post.compile(); }
@@ -41,7 +43,7 @@ const points = {
     path: `/?qa=1&shot=${id}`,
     run: async (p) => {
       const { progress } = await import('../../packages/vault/src/checks/progress.mjs');
-      await p.waitForFunction(() => window.game?.get().ready, null, { timeout: limit });
+      await p.waitForFunction(READY, null, { timeout: limit });
       await progress(p.context().request, base, to);
       if (to === 'sorting') await p.context().request.post(`${base}/v1/sorting/start`, { data: {} });
       if (id === 'belt') { const { sorting } = (await (await p.context().request.get(`${base}/v1/state`)).json()).state; await p.context().request.post(`${base}/v1/sorting/exam`, { data: { photos: sorting.photos.map((x) => x.id) } }); }
@@ -63,7 +65,7 @@ const points = {
   ...Object.fromEntries(BELOW.map((id) => [id, {
     path: `/?qa=1&shot=${id}`,
     run: async (p) => {
-      await p.waitForFunction(() => window.game?.get().ready, null, { timeout: limit });
+      await p.waitForFunction(READY, null, { timeout: limit });
       await p.evaluate(async (shot) => {
         const d = window.director, { world } = d, room = shot.startsWith('studio') ? 'studio' : 'dispatch';
         await world.load(room);
@@ -83,7 +85,7 @@ const points = {
   tour: {
     path: '/?qa=1&shot=landing',
     run: async (p) => {
-      await p.waitForFunction(() => window.game?.get().ready, null, { timeout: limit });
+      await p.waitForFunction(READY, null, { timeout: limit });
       const rows = await p.evaluate(async () => {
         const d = window.director, { world } = d, pose = window.__poses.landing, stairs = world.stages.get('stairs');
         for (const room of ['dispatch', 'studio']) { await world.load(room); await world.prepare(room, d.post); }

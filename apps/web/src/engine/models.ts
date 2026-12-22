@@ -70,6 +70,7 @@ export async function loadModel(stage: StageName, place: Place, skip: number, fi
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
       if (stage === 'office' && !MIRRORED.has(name)) mesh.layers.set(small ? SMALL : UNMIRRORED);
+      if (stage === 'stairs' && small) mesh.layers.set(UNMIRRORED);
       (beyond ? outside : group).add(prepare(mesh, name, m));
     }
   }

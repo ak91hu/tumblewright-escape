@@ -69,7 +69,7 @@ export function sofa(b: Builder, m: MaterialName = 'felt2') {
     // Two loose cushions, one of them slumped against the arm.
     for (const [at, rot, c] of [[[-0.66, 0.1, 0.645], [turn - 0.42, 0.16, 0.5], 'matTeal'], [[0.6, 0.12, 0.64], [turn - 0.5, -0.22, -0.32], 'accent']] as const) b.pose([...at] as V3, [...rot] as V3, () => {
       const z = (x: number, y: number) => 0.012 * x * y - 0.01 * Math.exp(-(x * x + (y - 0.6) ** 2) * 6);
-      cushion(b, c, [0, 0, 0], [0.42, 0.42, 0.15], z, [0, 0, 0], { n: 16, corner: 4 });
+      cushion(b, c, [0, 0, 0], [0.42, 0.42, 0.17], z, [0, 0, 0], { n: 16, corner: 4, edge: 2.4 });
       b.trim(() => tube(b, c, welt(0.424, 0.424, z, 4), 0.004, 6));
     });
   });
