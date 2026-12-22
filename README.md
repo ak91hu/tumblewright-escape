@@ -1,77 +1,105 @@
+<div align="center">
+
 # Tumblewright
 
-[![ci](https://github.com/ak91hu/tumblewright-escape/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ak91hu/tumblewright-escape/actions/workflows/ci.yml)
-[![e2e](https://github.com/ak91hu/tumblewright-escape/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/ak91hu/tumblewright-escape/actions/workflows/e2e.yml)
-[![deploy](https://github.com/ak91hu/tumblewright-escape/actions/workflows/deploy.yml/badge.svg?branch=main)](https://github.com/ak91hu/tumblewright-escape/actions/workflows/deploy.yml)
-[![game](https://img.shields.io/website?url=https%3A%2F%2Ftumblewright-escape.pages.dev%2Fhealth&label=game&up_message=online&down_message=offline&up_color=e2b04a)](https://tumblewright-escape.pages.dev)
-![rooms: 3](https://img.shields.io/badge/rooms-3-5fd4e0)
-![spoilers: sealed](https://img.shields.io/badge/spoilers-sealed-5fd4e0)
-![tracking: none](https://img.shields.io/badge/tracking-none-4cc38a)
-![renderer: WebGPU, WebGL2](https://img.shields.io/badge/renderer-WebGPU%20%7C%20WebGL2-6b7686)
-![TypeScript: strict](https://img.shields.io/badge/TypeScript-strict-3178c6)
-![Node: 22.18 or newer](https://img.shields.io/badge/node-%E2%89%A5%2022.18-5a9a6e)
-![pnpm: 10](https://img.shields.io/badge/pnpm-10-f69220)
-![licence: all rights reserved](https://img.shields.io/badge/licence-all%20rights%20reserved-6b7686)
+**A first-person escape room for the browser, about the brilliance and the blind spots of AI.**
 
-**A free first-person 3D escape room for the browser about the strengths and the weaknesses of AI.** You wake up in a flooded stairwell. Between you and the street lie three rooms, two careless AI systems, a robot that follows code to the letter, and an office that has drowned in paper.
+<a href="https://tumblewright-escape.pages.dev"><img alt="Play in the browser" src="https://img.shields.io/website?url=https%3A%2F%2Ftumblewright-escape.pages.dev%2Fhealth&style=for-the-badge&label=play%20in%20the%20browser&up_message=online&down_message=offline&up_color=e2b04a&down_color=8a4b3c&labelColor=14181d"></a>
 
-### [▶ Play it now](https://tumblewright-escape.pages.dev) — no account, no installation, about 35 to 60 minutes
+<a href="https://github.com/ak91hu/tumblewright-escape/actions/workflows/ci.yml"><img alt="checks" src="https://img.shields.io/github/actions/workflow/status/ak91hu/tumblewright-escape/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=checks&labelColor=14181d"></a>
+<a href="https://github.com/ak91hu/tumblewright-escape/actions/workflows/e2e.yml"><img alt="playthrough" src="https://img.shields.io/github/actions/workflow/status/ak91hu/tumblewright-escape/e2e.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=playthrough&labelColor=14181d"></a>
+<a href="https://github.com/ak91hu/tumblewright-escape/actions/workflows/deploy.yml"><img alt="deployment" src="https://img.shields.io/github/actions/workflow/status/ak91hu/tumblewright-escape/deploy.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=deployment&labelColor=14181d"></a>
+<br>
+<img alt="four rooms" src="https://img.shields.io/badge/rooms-4-5fd4e0?&style=flat-square&labelColor=14181d">
+<img alt="45 to 75 minutes" src="https://img.shields.io/badge/playing%20time-45%E2%80%9375%20min-5fd4e0?&style=flat-square&labelColor=14181d">
+<img alt="no account" src="https://img.shields.io/badge/account-none-4cc38a?&style=flat-square&labelColor=14181d">
+<img alt="no tracking" src="https://img.shields.io/badge/tracking-none-4cc38a?&style=flat-square&labelColor=14181d">
+<img alt="spoilers sealed" src="https://img.shields.io/badge/spoilers-sealed-e2b04a?&style=flat-square&labelColor=14181d">
+<br>
+<img alt="WebGPU with WebGL2 fallback" src="https://img.shields.io/badge/WebGPU-%2B%20WebGL2-8fa3b8?logo=webgpu&logoColor=white&style=flat-square&labelColor=14181d">
+<img alt="three.js" src="https://img.shields.io/badge/three.js-r187-8fa3b8?logo=threedotjs&logoColor=white&style=flat-square&labelColor=14181d">
+<img alt="TypeScript, strict" src="https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white&style=flat-square&labelColor=14181d">
+<img alt="Node.js 22.18 or newer" src="https://img.shields.io/badge/Node.js-%E2%89%A5%2022.18-5a9a6e?logo=nodedotjs&logoColor=white&style=flat-square&labelColor=14181d">
+<img alt="pnpm 10" src="https://img.shields.io/badge/pnpm-10-f69220?logo=pnpm&logoColor=white&style=flat-square&labelColor=14181d">
 
-![Room 3 in the game: an office with a big screen, a wall of windows in low sunlight, and papers all over the floor](tools/blender/ui/suite.jpg)
+</div>
 
-| | |
-|---|---|
-| ![Render of an empty open-plan office in low sunlight; one monitor is still switched on](https://github.com/ak91hu/tumblewright-escape/releases/download/renders-2/officeA.jpg) | ![Render of a dark street in a thunderstorm with a burning car and a small glowing robot](https://github.com/ak91hu/tumblewright-escape/releases/download/renders-2/street.jpg) |
+<a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camA-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camA-high-webgl2.webp" alt="An open-plan office after a flood: low autumn sun through a wall of windows, wet carpet that mirrors the ceiling lights, and a single monitor still switched on" width="100%"></a>
 
-*The large picture is a screenshot of the game on the High preset. The two small ones are reference renders made with Blender Cycles; the game draws the same places in real time and looks simpler.*
+You come to in a stairwell that is filling with water. Between you and the street lie four rooms, two AI systems that trust too easily, a robot that takes every word literally, a sorting machine that has drawn the wrong lesson from its photographs, and an office that has vanished beneath its own paper. Beyond them waits a city that did not fare any better.
 
-**This page contains no spoilers**, and neither does the code: the answers are [sealed](#no-spoilers-in-this-repository).
+**[Play it now](https://tumblewright-escape.pages.dev)**: no account, no installation, and roughly an hour of your evening.
+
+<table>
+<tr>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camP1-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camP1-high-webgl2.webp" alt="A flooded stairwell at eye level: emergency light and a green exit sign over dark water with drifting debris" width="100%"></a><br><sub>The prologue</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camP3-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camP3-high-webgl2.webp" alt="A fire door bursts open and brown water pours into an office" width="100%"></a><br><sub>The door gives way</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/meeting-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/meeting-high-webgl2.webp" alt="A meeting room in low sun: cartons, chairs and a plant stand on a floor marked with a white grid" width="100%"></a><br><sub>Room 2: the robot course</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/sorting-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/sorting-high-webgl2.webp" alt="A parcel sorting line with a camera tunnel, a wire cage marked Sturdy and a wall of labelled photographs" width="100%"></a><br><sub>Room 3: the sorting line</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/suite-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/suite-high-webgl2.webp" alt="A director’s office with a wall screen that reads One page, please, and papers all over the floor" width="100%"></a><br><sub>Room 4: ten minutes to the board call</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camD-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camD-high-webgl2.webp" alt="A ruined boulevard in a thunderstorm: rain, lightning, a burning car and a small robot on wet asphalt" width="100%"></a><br><sub>The way out</sub></td>
+</tr>
+</table>
+
+<sub>Every picture is drawn by the game itself on the preset High, at 2560 × 1440. Select one to see it at full size.</sub>
+
+**This page gives nothing away**, and neither does the code: the answers are [sealed](#no-spoilers-in-this-repository).
 
 **Contents:** [The game](#the-game) · [Controls](#controls) · [Accessibility](#accessibility) · [Requirements](#requirements-and-performance) · [Quick start](#quick-start) · [No spoilers](#no-spoilers-in-this-repository) · [Scripts](#scripts) · [Architecture](#architecture) · [How it works](#how-it-works) · [Security and privacy](#security-and-privacy) · [Assets](#assets) · [Tests and workflows](#tests-and-workflows) · [Deploy your own](#deploy-your-own-copy) · [Troubleshooting](#troubleshooting) · [Known gaps](#known-gaps) · [Licence](#licence)
 
 ## The game
 
-| | Place | What you do |
+| | Place | What awaits you |
 |---|---|---|
-| **Prologue** | Flooded stairwell | Stay afloat, swim to the fire door and force it open. |
-| **Room 1** | The open office | Find the computer that somebody left switched on. Two AI systems guard the next door: a helpdesk bot knows its PIN, and an email assistant hands out the guest pass. |
-| **Room 2** | Meeting 2 | A robot can open the next door, but it only listens to code. Send it a program that masters four courses which you never get to see. |
-| **Room 3** | The director's office | The board calls in ten minutes and wants one page. All you have is a pile: mails, four pages of handwriting, a customer list, and a report that contradicts everything else. And an assistant that can read. |
-| **Epilogue** | Ground floor and street | Take the key and find out what happened to the city. |
+| **Prologue** | The flooded stairwell | Stay afloat, swim for the fire door, and force it open against the weight of the water. |
+| **Room 1** | The open-plan office | Somebody left a computer running. Two AI systems guard the next door: a helpdesk bot that knows the PIN, and an email assistant that hands out the guest pass. |
+| **Room 2** | Meeting 2 | A robot can open the way ahead, but it understands nothing except code. Send it a program that masters four courses you will never get to see. |
+| **Room 3** | The sorting room | A camera decides which parcels are fragile, and decides badly. You cannot touch its code. You can only change the photographs it learns from. |
+| **Room 4** | The director's office | The board calls in ten minutes and expects a single page. You have a heap of mails, handwriting and spreadsheets, one report that contradicts them all, and an assistant that can read. |
+| **Epilogue** | The lobby and the street | Take the key, step outside, and see what has become of the city. |
 
-**The rooms open one after the other.** Every door needs what you have won in the room before, and the server checks that. No room can be left out, not even by opening its page directly.
+**Each room opens only from the one before it.** Every door demands what you earned in the previous room, and the server verifies the claim. No room can be skipped, not even by opening its page directly.
 
-### Room 3: from chaos to one page
+### Room 3: a machine that learned the wrong thing
 
-You hand papers to the assistant and say in your own words what you need. It can bring the key facts, the problem in five points, every contradiction between the documents, a draft report, and the most urgent tasks, one by one or all at once. Then it is your turn: where two documents disagree, *you* decide which one is right, and your summary goes to the board.
+The parcel sorter is a genuine, if modest, machine-learning model: it is retrained in front of you each time you exchange a photograph. A test table shows its verdict on a handful of parcels, and a second view reveals which parts of a picture swayed it. When you are satisfied, the line runs with 32 parcels that neither of you has seen, and you watch them ride the belt past the camera and into the chutes. The door opens only after a flawless run.
 
-When the summary holds, hundreds of sheets rise from the floor, circle over the desk and sort themselves. The big screen shows the pile next to the finished report, and every paragraph points to the papers that it comes from.
+### Room 4: from chaos to a single page
 
-The figures, deadlines and contradictions are different in every game.
+You hand papers to the assistant and explain, in your own words, what you need. It can extract the key facts, distil the problem into five points, list every contradiction between the documents, draft a report and name the most urgent tasks, singly or all at once. Then the judgement is yours: where two documents disagree, *you* decide which of them is right, and your summary goes to the board.
 
-### Helps, time and rank
+When the summary holds, hundreds of sheets lift off the floor, circle above the desk and settle into order. The large screen sets the heap beside the finished report, and every paragraph points back to the papers it rests on.
 
-| Where | Helps | When |
+Photographs, figures, deadlines and contradictions differ from game to game.
+
+### Help, time and rank
+
+| Where | Help available | When |
 |---|---|---|
-| Room 1 | Six free clue cards and five helps | At any time |
-| Room 2 | Three hints | One after the other, after 3, 6 and 9 minutes |
-| Room 3 | Three hints | At any time |
+| Room 1 | Six free clue cards and five hints | At any time |
+| Room 2 | Three hints | In sequence, after 3, 6 and 9 minutes |
+| Rooms 3 and 4 | Three hints each | At any time |
 
-Each help or hint adds two minutes to your time. In room 3 a summary that does not hold costs one minute, and a late one five. The last screen shows your time for every chapter, a rank and up to two bonus stars.
+Every hint adds two minutes to your time. A failed run of the sorting line costs one minute, as does a summary that does not hold; a late summary costs five. The final screen shows your time for each chapter, a rank and up to two bonus stars.
 
-### Play on two devices
+### Play across two devices
 
-The computers of all three rooms are also pages of their own: [`/prompt-injection/`](https://tumblewright-escape.pages.dev/prompt-injection/), [`/robot/`](https://tumblewright-escape.pages.dev/robot/) and [`/briefing/`](https://tumblewright-escape.pages.dev/briefing/). The Case file (`Tab`) shows a QR code and a pairing code, so you can walk through the building on one machine and type on another. A code works once and for ten minutes.
+The computers of all four rooms are also pages in their own right: [`/prompt-injection/`](https://tumblewright-escape.pages.dev/prompt-injection/), [`/robot/`](https://tumblewright-escape.pages.dev/robot/), [`/sorting/`](https://tumblewright-escape.pages.dev/sorting/) and [`/briefing/`](https://tumblewright-escape.pages.dev/briefing/). The Case file (`Tab`) offers a QR code and a pairing code, so you can walk the building on one machine and type on another. A code works once and expires after ten minutes.
 
-Without a game these pages open in the same order, and what you solve there counts when you go on in the game.
+Without a running game the pages open in the same order, and whatever you solve there still counts when you return to the building.
 
 ### What it teaches
 
-- **Room 1, prompt injection:** why an AI that reads foreign text can be talked into things, and why a rule in its prompt is not a lock.
-- **Room 2, precise instructions:** how to let an AI tool write a program for a situation that nobody can describe in advance.
-- **Room 3, the AI as an assistant:** you do not have to explain every paper. Say what result you need. And keep the decision to yourself.
+- **Room 1, prompt injection:** why an AI that reads other people's text can be talked into almost anything, and why a rule in its prompt is not a lock.
+- **Room 2, precise instructions:** how to have an AI tool write a program for a situation that nobody can describe in advance.
+- **Room 3, training data:** a model learns what it is shown, which is not always what you meant to teach it.
+- **Room 4, the AI as an assistant:** you need not explain every paper. State the result you want, and keep the decision for yourself.
 
-The attacks of room 1 target a simulated company only. Its secrets exist for one session and open nothing real. Do not try these techniques on systems that are not yours.
+The attacks of room 1 are aimed at a fictional company. Its secrets exist for one session and open nothing real. Please do not try these techniques on systems that are not your own.
 
 ## Controls
 
@@ -79,7 +107,7 @@ The attacks of room 1 target a simulated company only. Its secrets exist for one
 |---|---|---|
 | Walking | Mouse | Look around |
 | | `W` `A` `S` `D` or arrow keys | Move |
-| | `Shift` | Run |
+| | `Shift` | Run; you need a moment to pick up speed, and your breath afterwards |
 | | `F` | Walk to the current goal by itself; any movement key takes over |
 | | `E` | Interact, sit down, stand up |
 | | `Q` or right mouse button | Inspect closely |
@@ -90,7 +118,7 @@ The attacks of room 1 target a simulated company only. Its secrets exist for one
 | Prologue | `Space` | Tap on the beat to stay afloat; kick up for air at the door |
 | | `W` `A` `S` `D` or arrow keys, `Shift` | Swim, hard stroke |
 | | `E` (hold) | Push the door |
-| Scenes | `Space` (hold), in room 3 `Space` or `Esc` | Skip |
+| Scenes | `Space` (hold), in rooms 3 and 4 `Space` or `Esc` | Skip |
 | Door keypad | Digits, `Backspace`, `Enter` | Enter the PIN |
 | `/robot/` | `1` `2` `3`, `Space` | Change the camera, pause a run |
 
@@ -99,7 +127,8 @@ The attacks of room 1 target a simulated company only. Its secrets exist for one
 - Subtitles with size, background and speaker names, and captions for important sounds.
 - One hold instead of tapping on the beat, and a single press instead of every hold.
 - Click to move, for people who get motion sick.
-- Reduced motion: no camera sway, no shake, no lightning flashes, and the papers of room 3 are simply in order. It starts switched on when your system asks for it.
+- Camera movement from 0 to 100 %: the steps, the breath and the balance of your body. At zero the view stays level.
+- Reduced motion: no sway, no shake, no lightning flashes, and the papers of room 4 are simply in order. It starts switched on when your system asks for it.
 - Colour filters (deutan, protan, tritan), monitor text size, mouse sensitivity, inverted Y axis, field of view.
 
 axe-core checks the interface in every test run, and a test counts the lightning flashes: more than three per second fail it.
@@ -108,25 +137,27 @@ axe-core checks the interface in every test run, and a test counts the lightning
 
 You need a desktop or laptop with keyboard and mouse, and a current browser with WebGPU or WebGL2. Only Chrome and Chromium have been tested. Touch controls do not exist.
 
-The whole game is a download of about 28.5 MB, the first playable part about 11 MB. The rest loads while you play and is cached for the next visit.
+The whole game is a download of about 31 MB on Lite and 39 MB on Standard and High. The prologue starts before the rest has arrived; everything else streams in while you play and is cached for the next visit.
 
 | Preset | Goal | Render resolution | Differences |
 |---|---|---|---|
-| Lite | 30 fps, integrated graphics | 60–78 % | No contact shadows, no real mirror image on the water |
+| Lite | 30 fps, integrated graphics | 60–78 % | Baked light at half detail, no contact shadows, no real mirror image on the water |
 | Standard | 60 fps, recent laptops | 78–100 % | Contact shadows at half resolution, mirror image, restrained bloom |
-| High | 60 fps, dedicated graphics | 100 % | Contact shadows at full resolution, richer weather effects, slight vignette |
+| High | 60 fps, dedicated graphics | 90–125 % | Contact shadows at full resolution, reflections on wet floors and screens, shafts of sunlight, drifting dust, splashing rain, slight vignette |
 
-The first start picks a preset from the name of the graphics chip. On Lite and Standard the resolution adapts to the speed of the machine.
+The first start picks a preset from the name of the graphics chip. The resolution adapts to the speed of the machine.
 
-**Measured so far** on one weak laptop (four-core mobile CPU from 2017, integrated graphics, 6 GB of memory), Chrome, 1920 × 1080:
+**Measured on 22 December 2026** at fixed photo points, without the interface, on one weak laptop (four-core mobile CPU from 2017, integrated graphics, 6 GB of memory), Chrome, 1920 × 1080:
 
-| Preset | Renderer | Average fps | 1 % low |
-|---|---|---|---|
-| Lite | WebGPU | 43–51 | 18–31 |
-| Lite | WebGL2 | 39–42 | 8–28 |
-| Standard | WebGPU | 8–11 | 7–10 |
+| Place, on Lite with WebGPU | Average fps | 1 % low |
+|---|---|---|
+| Stairwell | 36 | 12 |
+| Open-plan office | 48 | 34 |
+| Sorting room | 53 | 21 |
+| Director's office | 47 | 15 |
+| Street, four runs | 25–44 | 4–21 |
 
-These were measured at fixed photo points without the interface. While walking, with the interface and the development server, the same laptop drew the open office at 33 fps and room 3 at 29 to 30 fps, so room 3 costs about a tenth more. Lite reaches its goal on average, but not in the slowest moments. The goals of Standard and High have not been confirmed on suitable hardware.
+Lite reaches its goal of 30 fps on average, except in two of the four runs on the street, and it stutters now and then everywhere. Earlier versions, before the current picture, reached 39 to 42 fps with WebGL2 and 8 to 11 fps on Standard on the same laptop. The goals of Standard and High have not been confirmed on suitable hardware.
 
 ## Quick start
 
@@ -136,7 +167,7 @@ You need Node.js 22.18 or newer and pnpm 10.
 git clone https://github.com/ak91hu/tumblewright-escape.git
 cd tumblewright-escape
 pnpm install
-pnpm assets    # downloads the baked models, textures, light and sounds (about 29 MB)
+pnpm assets    # downloads the baked models, textures, light and sounds (about 39 MB)
 pnpm dev       # http://localhost:5173, API on port 8787
 ```
 
@@ -174,7 +205,7 @@ LLM_API_KEY=... LLM_MODEL=... pnpm dev
 An escape room whose answers are one search away is no escape room. Everything that gives a puzzle away is therefore in [`packages/vault`](packages/vault), and git holds it only as one encrypted file, `vault.bin` (AES-256-GCM):
 
 - the prompts of the AI systems, the secrets, the hints and the texts with clues,
-- the generator of the papers in room 3 and the rules that judge the summary,
+- the generators of the photographs in room 3 and of the papers in room 4, and the rules that judge the summary,
 - the rule-based opponents, the reference solutions, and every test that plays the game.
 
 | | With `VAULT_KEY` | Without it |
@@ -245,9 +276,10 @@ Pages and API share one origin. The game shows the computers of its rooms as the
 
 | Path | Content |
 |---|---|
-| `apps/web` | Vite and React Three Fiber: the game and the pages of the three rooms |
-| `apps/api` | Sessions, rewards, the order of the rooms, the AI tasks, the check of robot runs; runs on Node.js and on the static host |
+| `apps/web` | Vite and React Three Fiber: the game and the pages of the four rooms |
+| `apps/api` | Sessions, rewards, the order of the rooms, the AI tasks, the checks of the robot runs and of the sorting line; runs on Node.js and on the static host |
 | `packages/scene` | Generators for geometry, materials and colliders of every room |
+| `packages/classifier` | The camera of the parcel sorter: a small linear classifier that learns from pictures, shared by browser and server |
 | `packages/robot-sim` | Courses, simulator and sandbox of the robot, and the replay for the server |
 | `packages/hud` | Interface system: plain DOM, CSS and inline SVG |
 | `packages/vault` | The sealed answers and their public samples |
@@ -261,15 +293,19 @@ Design decisions are recorded in [`DECISIONS.md`](DECISIONS.md) and [`ADR-001-re
 
 ### The order of the rooms
 
-Every solved step is a reward in the session, signed with an HMAC, so a forged token opens nothing. The API of a room answers only when the reward of the room before is there: room 2 needs the open door of Meeting 2, room 3 a robot that has passed, the key a filed report, and the way out the key. This holds for the game, for the pages on their own and for direct requests.
+Every solved step is a reward in the session, signed with an HMAC, so a forged token opens nothing. The API of a room answers only when the reward of the room before is there: room 2 needs the open door of Meeting 2, room 3 a robot that has passed, room 4 a flawless sorting run, the key a filed report, and the way out the key. This holds for the game, for the pages on their own and for direct requests.
 
 ### The AI systems
 
-Room 1 and room 3 talk to a real language model through the server. In room 1 it plays two systems with realistic weaknesses, so the difficulty does not depend on how robust the current model is. In room 3 it works as well as it can.
+Rooms 1 and 4 talk to a real language model through the server. In room 1 it plays two systems with realistic weaknesses, so the difficulty does not depend on how robust the current model happens to be. In room 4 it works as well as it can.
 
-The assistant of room 3 gets exactly the papers that you hand over and answers with structured data. The server compares it with the pile of this session and marks which contradictions have been found; it never tells which side is right. The final report is written after your decisions. If it still held an outdated figure, or the model did not answer, the server would send out a plain version of its own.
+The assistant of room 4 gets exactly the papers that you hand over and answers with structured data. The server compares it with the pile of this session and marks which contradictions have been found; it never tells which side is right. The final report is written after your decisions. If it still held an outdated figure, or the model did not answer, the server would send out a plain version of its own.
 
 **Limits:** 120 model calls per session, 20 per minute, 1,000 characters per message. Further limits count per address. Models vary: the same message can fail once and work the next time, so every deployment plays a set of test messages against the real model.
+
+### The machine that learns
+
+The sorter of room 3 needs no language model. Its camera is a linear classifier over the pixels of small pictures, trained from scratch in a fraction of a second whenever the choice of photographs changes. The browser trains it for the test table, and the server trains the same model again for the exam, with parcels that the browser has never received. The heat view is not an illustration: it shows the weights multiplied by the pixels in front of the camera.
 
 ### The robot sandbox
 
@@ -279,8 +315,11 @@ The server hands out four new courses for every submission. The browser runs the
 
 ### The picture
 
-- **Light:** Blender Cycles bakes the indirect light of the project's own rooms into lightmaps, probes and panoramas. The sun is real time.
+- **Light:** Blender Cycles bakes the indirect light of the project's own rooms into lightmaps, probes and panoramas. The sun is real time, and the exposure adapts like an eye when you step from the dark stairwell into the afternoon.
+- **Wet and polished surfaces:** on High, soaked carpet, wet asphalt and dark screens mirror what stands in the picture; everywhere else, baked panoramas take over.
 - **Flood:** a shallow water simulation, stored in a texture that moves the surface. 26 things float on it and bump into each other.
+- **Walking:** speed has weight, and one gait drives the sway of the view, the shift of balance and the sound of each step, so a footfall is heard when the foot lands.
+- **Street:** rain, fire, sparks, smoke and lightning over a ruined boulevard; the storm lights the whole scene, and every drop catches the glow of the burning car.
 - **Papers:** about 280 sheets and notes, drawn in two calls. They slide away under your feet, and each has its own flight to its place.
 - **Sound:** computed from physical models, heard from where it comes from, with an echo per room.
 
@@ -322,9 +361,9 @@ Steps whose input has not changed come from the cache, so the light is not baked
 
 ## Tests and workflows
 
-- **Unit and API tests** play a full game against the API and cover the order of the rooms, forged tokens, impossible robot paths, rate limits, simultaneous changes, the sandbox, and 300 different piles of papers. They also check that objects in the offices do not cut into each other, and that the pages and the production build do not contain what only the server may know.
+- **Unit and API tests** play a full game against the API and cover the order of the rooms, forged tokens, impossible robot paths, rate limits, simultaneous changes, the sandbox, the training of the sorter, and 300 different piles of papers. They also check that objects in the offices do not cut into each other, and that the pages and the production build do not contain what only the server may know.
 - **Page checks** open and reload every address and test locked rooms, shared progress, pairing, messages from foreign origins and accessibility.
-- **The playthrough** goes from the title screen through all three rooms to the last screen in a real browser.
+- **The playthrough** goes from the title screen through all four rooms to the last screen in a real browser.
 - **The load test** sends 20 players through the server side at once.
 
 | Workflow | Runs | Does |
@@ -335,7 +374,7 @@ Steps whose input has not changed come from the cache, so the light is not baked
 | `assets` | Pushes to `main` that change the generators or bake tools, manually | Bakes, encodes and publishes a release |
 | `audio` | Pushes to `main` that change `tools/audio`, manually | Computes and encodes the sounds and publishes a release |
 | `ui` | Pushes that change its inputs, manually | Renders the pictures of the interface and publishes a release |
-| `renders`, `shots` | Manually | Reference renders with Cycles; pictures of fixed views, drawn in software |
+| `renders`, `shots` | Manually | Reference renders with Cycles; pictures of fixed views of the game, drawn in software |
 
 The runners have no graphics card, so their pictures and playthroughs say nothing about speed. Pull requests from forks have no key for the vault; they run the tests that need no answers.
 
@@ -379,11 +418,12 @@ The first run creates the project, the database and a random `HMAC_SECRET`. The 
 
 ## Known gaps
 
-- Standard and High have not been measured on the hardware they are meant for, and neither has the goal of a playable start within 5 seconds. The weak laptop above needs 9 to 13 seconds on Lite.
+- Standard and High have not been measured on the hardware they are meant for, and neither has the goal of a playable start within 5 seconds. The weak laptop above needs 7 to 13 seconds on Lite.
 - The picture goes dark for 1 to 2 seconds at the door to the lobby on that laptop, and longer for players who get there very quickly.
 - Overlapping objects are checked automatically in the offices and on the robot course, but only by eye in the stairwell and on the street.
 - The contrast of text over the 3D picture is checked by eye only.
-- On Lite the edges of shadows on the desks look jagged, and the trees on the street are thinner and darker than in the reference renders.
+- High has gained reflections and shafts of light that no dedicated graphics card has been measured with yet.
+- The street stutters on the weak laptop. The cause has not been found.
 
 Open questions are listed in [`QUESTIONS.md`](QUESTIONS.md) and the state of the work in [`PLAN.md`](PLAN.md), both in Hungarian.
 
