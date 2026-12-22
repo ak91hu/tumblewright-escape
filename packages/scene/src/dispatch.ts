@@ -48,7 +48,7 @@ export const buildDispatch = (b: Builder) => b.in([0, 0, DISPATCH.z], 0, () => {
   sender(b);
   blower(b);
   pigeonholes(b);
-  b.item('console', () => consoleDesk(b, CONSOLE_BELOW, { id: 'dispatchConsole', anchor: 'console', paint: 'panelGreen', cup: 'ceramicBlue' }));
+  b.item('console', () => consoleDesk(b, CONSOLE_BELOW.dispatch, { id: 'dispatchConsole', anchor: 'console', paint: 'panelGreen', cup: 'ceramicBlue' }));
   sortingDesk(b);
   stool(b, 3.75, -9.52, 'leather', 'stairSteel', 0.4);
   stool(b, 4.72, -9.6, 'leather', 'stairSteel', 0.9);
@@ -56,7 +56,7 @@ export const buildDispatch = (b: Builder) => b.in([0, 0, DISPATCH.z], 0, () => {
   corner(b);
   lamps(b);
   b.anchor('stations', [STATION.x[1], STATION.y - STATION.d / 2, 1.2]);
-  b.anchor('robot', [0.45, -7.1, 0]);
+  b.anchor('robot', [0.1, -6.7, 0]);
 });
 
 /** Painted boards up to the height of the hip with a brass rail, and beams under the ceiling. */
@@ -90,6 +90,10 @@ function station(b: Builder, k: number) {
     b.box('felt', [0, -0.012, floor - 0.012], [w - 0.15, d - 0.05, 0.024], { bevel: 0.002 });
     b.box('brass', [0, front + 0.012, floor + 0.035], [w - 0.142, 0.012, 0.09], { bevel: 0.004 });
     b.lathe('brass', [0, 0, 1.2], [[0.064, 0.27], [0.064, 0.05], [0.085, 0], [0.092, 0.002], [0.071, 0.054], [0.071, 0.27]], 36);
+    // A lamp under the lintel shows what lies in the basket.
+    b.box('stairSteel', [0, front + 0.035, h - 0.272], [w - 0.2, 0.05, 0.024], { bevel: 0.003 });
+    b.box('bulbWarm', [0, front + 0.035, h - 0.2855], [w - 0.24, 0.022, 0.004], { bevel: 0 });
+    if (b.baking) b.plane('bakeLamp', [0, front + 0.06, h - 0.3], [w - 0.24, 0.07], true);
     // Collar on top, where the tube comes in.
     b.lathe(paint, [0, 0, h], [[0.13, 0], [0.13, 0.02], [0.105, 0.026], [0.1, 0.08], [0.088, 0.094], [R + 0.004, 0.096]], 40);
     b.lathe('brass', [0, 0, h + 0.092], [[0.09, 0], [0.09, 0.012], [R + 0.003, 0.016]], 36);
@@ -128,7 +132,7 @@ function counter(b: Builder) {
 
 /** A run of the post: glass where it is straight, brass where it bends, rings at every joint. */
 function post(b: Builder, corners: V3[], bend = 0.17) {
-  const pts = bent(corners, bend), ring = (p: V3, q: V3) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d); b.cyl('brass', p, R + 0.008, 0.045, { segs: 24, rot: [0, Math.acos(d[2] / l), Math.atan2(d[1], d[0])] }); };
+  const pts = bent(corners, bend), ring = (p: V3, q: V3, half = 0.0225, over = 0.008) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d), r = R + over; b.lathe('brass', p, [[R - 0.001, -half], [r - 0.003, -half], [r, 0.003 - half], [r, half - 0.003], [r - 0.003, half], [R - 0.001, half]], 24, [0, Math.acos(d[2] / l), Math.atan2(d[1], d[0])]); };
   let arc: V3[] = [];
   const flush = () => { if (arc.length > 2) tube(b, 'brass', arc, R, b.segs(20, 8)); arc = []; };
   for (let i = 1; i < pts.length; i++) {
@@ -142,7 +146,7 @@ function post(b: Builder, corners: V3[], bend = 0.17) {
       ring(on(k === 0 ? 0.03 / l : k === n ? 1 - 0.03 / l : k / n), q);
       // Hangers under the ceiling.
       const at = on((k + 0.5) / n);
-      if (k < n && p[2] === q[2] && p[2] > 2.3) b.trim(() => { b.cyl('brass', [at[0], at[1], (at[2] + H) / 2 + R / 2], 0.004, H - at[2] - R, { segs: 8 }); b.cyl('brass', at, R + 0.004, 0.02, { segs: 24, rot: p[0] === q[0] ? [Math.PI / 2, 0, 0] : [0, Math.PI / 2, 0] }); });
+      if (k < n && p[2] === q[2] && p[2] > 2.3) b.trim(() => { b.cyl('brass', [at[0], at[1], (at[2] + H) / 2 + R / 2], 0.004, H - at[2] - R, { segs: 8 }); ring(at, q, 0.01, 0.004); });
     }
   }
   flush();
@@ -314,7 +318,7 @@ function bankersLamp(b: Builder, x: number, y: number, z: number) {
   const arc = (r: number): [number, number][] => Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI * 0.92 + 0.12; return [Math.cos(a) * r, Math.sin(a) * r]; });
   for (const [m, r, side] of [['lampGreen', 0.075, 1], ['lampWhite', 0.0725, -1]] as const) {
     const pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
-    arc(r).forEach(([u, v], i) => { for (const e of [-0.135, 0.135]) { pos.push(e, u, v); nor.push(0, (u / r) * side, (v / r) * side); uv.push(e, i * 0.02); } if (i) { const q = i * 2; if (side > 0) idx.push(q - 2, q - 1, q + 1, q - 2, q + 1, q); else idx.push(q - 2, q + 1, q - 1, q - 2, q, q + 1); } });
+    arc(r).forEach(([u, v], i) => { for (const e of [-0.135, 0.135]) { pos.push(e, u, v); nor.push(0, (u / r) * side, (v / r) * side); uv.push(e, i * 0.02); } if (i) { const q = i * 2; if (side < 0) idx.push(q - 2, q - 1, q + 1, q - 2, q + 1, q); else idx.push(q - 2, q + 1, q - 1, q - 2, q, q + 1); } });
     b.mesh(m, pos, uv, idx, [x, y - 0.02, z + 0.29], [0.18, 0, 0], nor);
   }
   for (const s of [-1, 1]) b.cyl('brass', [x + s * 0.137, y - 0.02, z + 0.326], 0.012, 0.012, { segs: 16, rot: [0, Math.PI / 2, 0] });
@@ -373,5 +377,5 @@ function pendant(b: Builder, x: number, y: number, z: number, r = 0.17) {
   if (b.baking) b.plane('bakeLamp', [x, y, z - 0.004], [r * 1.75, r * 1.75], true);
 }
 function lamps(b: Builder) {
-  for (const [x, y, z] of [[1.9, -10.45, 2.2], [3.85, -8.95, 2.06], [4.72, -8.95, 2.06], [2.2, -7.05, 2.14], [3.62, -7.05, 2.14], [5, -7.05, 2.14], [6.35, -9.3, 2.14], [0.3, -9.2, 2.2]] as const) pendant(b, x, y, z);
+  for (const [x, y, z] of [[1.35, -8.45, 2.3], [3.85, -8.95, 2.06], [4.72, -8.95, 2.06], [2.2, -7.05, 2.14], [3.62, -7.05, 2.14], [5, -7.05, 2.14], [6.35, -9.3, 2.14], [0.9, -10.6, 2.2]] as const) pendant(b, x, y, z);
 }

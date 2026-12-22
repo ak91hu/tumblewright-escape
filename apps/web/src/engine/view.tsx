@@ -39,19 +39,19 @@ export const POSES = {
   board: { at: [BOARD.x, BOARD.y - 2.15, BOARD.z], look: [BOARD.x, BOARD.y, BOARD.z], fov: 44 },
   suite: { at: [6.2, SUITE.y0 + 0.55, 1.72], look: [2.2, SUITE.y0 + 5.2, 0.95], fov: lens(21) },
   // Rooms 5 and 6 below the office: console, the machine at work, the look from the door and from the middle.
-  dispatchConsole: { at: [CONSOLE_BELOW.x, CONSOLE_BELOW.y - 0.98, DISPATCH.z + 1.45], look: [CONSOLE_BELOW.x, CONSOLE_BELOW.y, DISPATCH.z + 1.43], fov: 38 },
-  dispatchRun: { at: [2.75, -11.1, DISPATCH.z + 1.95], look: [4.35, -6.1, DISPATCH.z + 1.5], fov: 62 },
+  dispatchConsole: { at: [CONSOLE_BELOW.dispatch.x, CONSOLE_BELOW.dispatch.y - 0.98, DISPATCH.z + 1.45], look: [CONSOLE_BELOW.dispatch.x, CONSOLE_BELOW.dispatch.y, DISPATCH.z + 1.43], fov: 38 },
+  dispatchRun: { at: [2.7, -9.6, DISPATCH.z + 1.95], look: [4.35, -6.1, DISPATCH.z + 1.6], fov: 64 },
   dispatch: { at: [0.35, -11.35, DISPATCH.z + 1.68], look: [3.35, -7.4, DISPATCH.z + 1.3], fov: lens(20) },
   dispatchDesk: { at: [3.1, -9.75, DISPATCH.z + 1.62], look: [4.75, -7.2, DISPATCH.z + 1.1], fov: lens(24) },
-  dispatchBack: { at: [2.6, -6.9, DISPATCH.z + 1.65], look: [3.6, -11.6, DISPATCH.z + 1.25], fov: lens(20) },
-  studioConsole: { at: [CONSOLE_BELOW.x, CONSOLE_BELOW.y - 0.98, STUDIO.z + 1.45], look: [CONSOLE_BELOW.x, CONSOLE_BELOW.y, STUDIO.z + 1.43], fov: 38 },
+  dispatchBack: { at: [2.9, -7.3, DISPATCH.z + 1.65], look: [1.2, -11.2, DISPATCH.z + 1.3], fov: lens(20) },
+  studioConsole: { at: [CONSOLE_BELOW.studio.x, CONSOLE_BELOW.studio.y - 0.98, STUDIO.z + 1.45], look: [CONSOLE_BELOW.studio.x, CONSOLE_BELOW.studio.y, STUDIO.z + 1.43], fov: 38 },
   studioPrint: { at: [1.75, PRINTER.y - 0.35, STUDIO.z + 1.68], look: [0.12, PRINTER.y, STUDIO.z + 0.82], fov: 52 },
   studioPosters: { at: [POSTERS.x[1], BELOW.y1 - 2.35, STUDIO.z + 1.6], look: [POSTERS.x[1], BELOW.y1, STUDIO.z + POSTERS.z - 0.03], fov: 50 },
   studio: { at: [0.35, -11.35, STUDIO.z + 1.68], look: [2.75, -7.3, STUDIO.z + 1.2], fov: lens(20) },
   studioTable: { at: [2.95, -10.35, STUDIO.z + 1.62], look: [4.55, -8.2, STUDIO.z + 0.95], fov: lens(24) },
-  studioBack: { at: [2.5, -6.7, STUDIO.z + 1.65], look: [3.6, -11.6, STUDIO.z + 1.2], fov: lens(20) },
+  studioBack: { at: [4.6, -6.7, STUDIO.z + 1.65], look: [1.4, -11.2, STUDIO.z + 1.15], fov: lens(20) },
   /** The landing with its door and the grille over the way down. */
-  landing: { at: [1.65, -16.1, DISPATCH.z + 2.6], look: [-0.1, -12.6, DISPATCH.z + 1], fov: lens(20) },
+  landing: { at: [1.75, -15.4, DISPATCH.z + 2.25], look: [-0.15, -12.4, DISPATCH.z + 1.05], fov: lens(20) },
   chaos: { at: [-0.35, SUITE.y0 + 0.55, 2.5], look: [3.7, SUITE.y0 + 5.1, 0.85], fov: lens(20) },
 } satisfies Record<string, Pose>;
 

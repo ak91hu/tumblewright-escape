@@ -74,7 +74,7 @@ const points = {
         if (shot === 'dispatchRun') { void world.tubes.play([0, 1, 2, 1, 0, 2, 2, 1, 0, 1].map((lane, i) => ({ lane, ok: i % 4 !== 2 }))); step(world.tubes, 4.3); world.tubes.speed = 0; }
         if (shot === 'studioPrint') { void world.press.print(); step(world.press, 2.75); world.press.speed = 0; }
         if (shot === 'studio') world.press.finished();
-        if (shot === 'landing') { const { doors } = world.stages.get('stairs'); doors.dispatch.set(true, true); }
+        if (shot === 'landing') { const { stages, water } = world; stages.get('stairs').doors.dispatch.set(true, true); water.level = -9.86; water.update(4, new water.group.position.constructor(), 0, 0); }
         world.updateShadows();
       }, id);
     },
