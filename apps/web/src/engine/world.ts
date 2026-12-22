@@ -4,7 +4,7 @@ import { BELOW, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buil
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
 import { closeUp, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
-import { loadModel, SMALL, type Detail } from './models';
+import { loadModel, SHADE, SMALL, type Detail } from './models';
 import { Papers } from './papers';
 import { part, signs } from './parts';
 import { GRADES, PRESETS, type Grade, type Post } from './post';
@@ -327,15 +327,15 @@ export class World {
   /** Leaves out what lies beside the doorways, and with `low` the small things on the desks. `wet` keeps what the water may mirror. Without doorways everything is there again. */
   #crop(group: THREE.Object3D | undefined, views?: THREE.Frustum[], low = false, wet = false) {
     if (!group || (!views && !this.#cropped.has(group))) return;
-    for (const { mesh, box, layers } of this.#still.get(group) ?? []) mesh.layers.mask = !views || (wet && layers === 1) || (!(low && layers === 1 << SMALL) && views.some((f) => f.intersectsBox(box))) ? layers : 0;
+    for (const { mesh, box, layers } of this.#still.get(group) ?? []) mesh.layers.mask = !views || (wet && layers === 1) || (!(low && layers === 1 << SMALL) && views.some((f) => f.intersectsBox(box))) ? layers : 1 << SHADE;
     if (views) this.#cropped.add(group); else this.#cropped.delete(group);
   }
 
   /**
    * Called once per frame, after the game has decided what else is drawn. Rooms, stairwell and office see each other only
    * through the doorways of the landings, so only what lies behind a doorway in the picture is drawn. The sun shines in the
-   * room below that the eye is in or can look into. When the map of the sun is drawn again, everything takes part that
-   * shades the place. Returns the room that the eye is in.
+   * room below that the eye is in or can look into. What lies beside the doorways still
+   * shades the place when the map of the sun is drawn again. Returns the room that the eye is in.
    */
   below(camera: THREE.Camera): Lower | undefined {
     const eye = camera.position, [x, y, z] = [eye.x, -eye.z, eye.y], stairs = this.stages.get('stairs'), office = this.stages.get('office');
@@ -353,14 +353,15 @@ export class World {
     // On the flight between the two open rooms the sun shines in the one that the picture shows.
     this.#seen = here ?? open.find((name) => this.#through(LOWER[name].z)) ?? open[0];
     if (this.#seen) this.shade(this.#seen);
+    this.sun.shadow.camera.layers.mask = camera.layers.mask | (1 << SHADE);
     const all = this.sun.shadow.needsUpdate, outward: THREE.Frustum[] = [];
     const place = (stage: LoadedStage | undefined, visible: boolean, door?: number) => {
       if (!stage) return;
-      const view = visible && door !== undefined && !all ? this.#through(door) : undefined, shown = visible && (door === undefined || all || Boolean(view));
+      const view = visible && door !== undefined ? this.#through(door) : undefined, shown = visible && (door === undefined || all || Boolean(view));
       if (shown && !stage.root.visible) stage.detail.look(eye);
       stage.root.visible = shown;
       // From the flights below the office the eye is lower than its desks.
-      this.#crop(stage.root, view && [view], stage === office && z < 0.7);
+      this.#crop(stage.root, shown && door !== undefined ? (view ? [view] : []) : undefined, stage === office && z < 0.7);
       if (view && stage !== stairs) outward.push(view);
     };
     for (const name of ['dispatch', 'studio'] as const) place(this.stages.get(name), name === here || open.includes(name), name === here ? undefined : LOWER[name].z);
@@ -371,7 +372,7 @@ export class World {
       this.#crop(stairs?.root);
       // High water mirrors what the picture itself does not show.
       const wet = Boolean(this.water && this.water.level > WATER_LEVEL.low - 0.1);
-      if (well && wet && !all && office?.root.visible) {
+      if (well && wet && office?.root.visible) {
         const view = this.#through(0);
         if (view) outward.push(view);
         this.#crop(office.root, outward, false, true);
@@ -379,7 +380,7 @@ export class World {
     }
     if (this.outside) {
       this.outside.visible = Boolean(office?.root.visible || here || open.some((name) => this.stages.get(name)!.root.visible));
-      this.#crop(this.outside, !all && !here && outward.length && (!office?.root.visible || well) ? outward : undefined);
+      this.#crop(this.outside, well ? outward : undefined);
     }
     return here;
   }

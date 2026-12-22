@@ -313,6 +313,8 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   }
   // Fibres that stand up catch the light along the outline.
   if (s.tex?.kind === 'weave') color = color.mul(pow(abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry)).oneMinus().max(0), 2.5).mul(2.2).add(1));
+  // A tube of clear glass shows what it mirrors and little of its own.
+  if (name === 'tubeGlass') color = color.mul(0.3);
   m.colorNode = mirror ? glossy(color, mirror, over) : color;
   m.roughnessNode = rough;
   if (s.glass) {
