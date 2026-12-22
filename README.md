@@ -389,7 +389,7 @@ Steps whose input has not changed come from the cache, so the light is not baked
 |---|---|---|
 | `ci` | Pull requests, pushes to `main` | Secret scan, lint, types, names, tests, build, download budgets |
 | `e2e` | Same, except for changes to Markdown only | Page checks, playthrough and load test on the host's own runtime |
-| `deploy` | Pushes to `main` except Markdown only, manually | Puts the game online, then plays the test messages against the real model |
+| `deploy` | Pushes to `main` except Markdown only, manually | Plays the test messages and the poster orders against the real model, and puts the game online only if they hold |
 | `assets` | Pushes to `main` that change the generators or bake tools, manually | Bakes, encodes and publishes a release |
 | `audio` | Pushes to `main` that change `tools/audio`, manually | Computes and encodes the sounds and publishes a release |
 | `ui` | Pushes that change its inputs, manually | Renders the pictures of the interface and publishes a release |

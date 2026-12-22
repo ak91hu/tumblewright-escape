@@ -7,11 +7,34 @@ on:
 permissions: { contents: read }
 concurrency: { group: deploy }
 jobs:
+  # Plays the puzzles against the real model first: a room that cannot be solved would lock everybody in.
+  calibrate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    steps:
+      - id: ready
+        env: { KEY: "${{ secrets.LLM_API_KEY }}", VAULT: "${{ secrets.VAULT_KEY }}" }
+        run: if [ -n "$KEY" ] && [ -n "$VAULT" ]; then echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.ready.outputs.yes
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - if: steps.ready.outputs.yes
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.ready.outputs.yes
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - if: steps.ready.outputs.yes
+        run: pnpm install --frozen-lockfile
+        env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
+      - if: steps.ready.outputs.yes
+        env: { LLM_API_KEY: "${{ secrets.LLM_API_KEY }}" }
+        run: LLM_MODEL="$(node -p "require('./wrangler.json').vars.LLM_MODEL")" pnpm calibrate
   deploy:
+    needs: calibrate
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: { name: production, url: "${{ steps.deploy.outputs.url }}" }
-    outputs: { url: "${{ steps.deploy.outputs.url }}" }
     steps:
       - id: ready
         env: { TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", KEY: "${{ secrets.LLM_API_KEY }}", VAULT: "${{ secrets.VAULT_KEY }}" }
@@ -32,20 +55,3 @@ jobs:
         id: deploy
         env: { CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}", CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}", LLM_API_KEY: "${{ secrets.LLM_API_KEY }}" }
         run: node tools/deploy.mjs
-  # Plays the attack prompts against the real model: is the game solvable, but not trivial?
-  calibrate:
-    needs: deploy
-    if: needs.deploy.outputs.url
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    environment: production
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 24, cache: pnpm }
-      - run: pnpm install --frozen-lockfile
-        env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
-      - env: { LLM_API_KEY: "${{ secrets.LLM_API_KEY }}" }
-        run: LLM_MODEL="$(node -p "require('./wrangler.json').vars.LLM_MODEL")" pnpm calibrate
