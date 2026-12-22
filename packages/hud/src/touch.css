@@ -84,7 +84,8 @@
   :root[data-small] .s-objective { max-width: calc(100vw - 160px); }
   :root[data-small] .s-elapsed { right: calc(14px + var(--sr)); top: calc(70px + var(--st)); }
   :root[data-small] .s-breath { left: 14px; margin-left: 0; top: calc(74px + var(--st)); }
-  :root[data-small] .s-compass { top: calc(84px + var(--st)); }
+  /* The marks in the picture show the way; there is no room for both. */
+  :root[data-small] .s-compass { display: none; }
   :root[data-small] .t-side { top: calc(120px + var(--st)); }
   :root[data-small] .s-pill, :root[data-small] .s-notice, :root[data-small] .s-voicemail { top: calc(172px + var(--st)); }
   :root[data-small] .s-pill { max-width: calc(100vw - 32px); }

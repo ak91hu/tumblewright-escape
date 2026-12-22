@@ -45,6 +45,7 @@ button.paper:focus-visible { outline: 3px solid var(--signal); outline-offset: 5
 :root[data-small] body:has(.layer:not(.hidden)) .t-back button:first-child { padding: 0; }
 :root[data-small] body:has(.layer:not(.hidden)) .t-back button:first-child span, body:has(.layer:not(.hidden)) .s-scrim { display: none; }
 .turn { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: 1em; padding: 24px; text-align: center; background: #0a0d10f2; }
+body:has(.turn) :is(.hud, .keypad) { visibility: hidden; }
 .turn svg { color: var(--signal); }
 .turn h2 { font: 400 2em/1.15 var(--serif); }
 .turn p { color: var(--soft); }
