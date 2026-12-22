@@ -54,6 +54,8 @@ export const POSES = {
   landing: { at: [1.75, -15.4, DISPATCH.z + 2.25], look: [-0.15, -12.4, DISPATCH.z + 1.05], fov: lens(20) },
   chaos: { at: [-0.35, SUITE.y0 + 0.55, 2.5], look: [3.7, SUITE.y0 + 5.1, 0.85], fov: lens(20) },
 } satisfies Record<string, Pose>;
+// The photo tool moves the camera to places of its own.
+if (qa.on) Object.assign(window, { __poses: POSES });
 
 export class CameraRig {
   #position = new THREE.Vector3();
@@ -156,7 +158,7 @@ function Scene({ stages, page = 'game', onReady, onFrame, onError, running = tru
     const { world, post } = made, step = qa.on ? 1 / 60 : Math.min(dt, 0.1);
     world.update(step, camera, world.shut(camera.position));
     onFrame(frame(world, post, step));
-    world.below(camera.position);
+    world.below(camera);
     // Shaders may be compiling for another target right now; that work leaves its target behind whenever it pauses.
     renderer.setRenderTarget(null);
     post.render();

@@ -17,7 +17,7 @@ import { qa } from '../qa';
 import { useSettings, type Quality } from '../settings';
 
 /** Places whose baked light also comes in twice the detail, see tools/assets/lightmap.mjs. */
-const FINE: StageName[] = ['office', 'sorting', 'suite'];
+const FINE: StageName[] = ['office', 'sorting', 'suite', 'dispatch', 'studio'];
 /** The two rooms below the office, behind the landings of the stairwell. */
 export type Lower = 'dispatch' | 'studio';
 const LOWER = { dispatch: DISPATCH, studio: STUDIO };
@@ -293,25 +293,49 @@ export class World {
   }
 
   #seen?: Lower;
+  #frustum = new THREE.Frustum();
+  #matrix = new THREE.Matrix4();
+  #doorway = new THREE.Box3();
+  /** Whether the doorway on the landing at height `z` lies in the picture. */
+  #through(z: number) {
+    const { x, y, w, h } = FIRE_DOOR;
+    this.#doorway.min.set(x - w / 2 - 0.1, z, -y - 0.1);
+    this.#doorway.max.set(x + w / 2 + 0.1, z + h + 0.1, 0.35 - y);
+    return this.#frustum.intersectsBox(this.#doorway);
+  }
   /**
-   * Called once per frame, after the game has decided what else is drawn. A room below the office is drawn only while the
-   * eye is in it or can look through its open door, and then the sun shines there. Returns the room that the eye is in.
+   * Called once per frame, after the game has decided what else is drawn. Rooms, stairwell and office see each other only
+   * through the doorways of the landings, so each is drawn only while its doorway is in the picture. The sun shines in the
+   * room below that the eye is in or can look into. When the map of the sun is drawn again, everything takes part that
+   * shades the place. Returns the room that the eye is in.
    */
-  below(eye: THREE.Vector3): Lower | undefined {
-    const [x, y, z] = [eye.x, -eye.z, eye.y], stairs = this.stages.get('stairs'), office = this.stages.get('office');
+  below(camera: THREE.Camera): Lower | undefined {
+    const eye = camera.position, [x, y, z] = [eye.x, -eye.z, eye.y], stairs = this.stages.get('stairs'), office = this.stages.get('office');
+    const well = y < FIRE_DOOR.y - 0.1 && x > WELL.x0 && x < WELL.x1 && y > WELL.y0;
     let here: Lower | undefined;
     this.#seen = undefined;
     for (const name of ['dispatch', 'studio'] as const) {
-      const stage = this.stages.get(name), room = LOWER[name], level = z - room.z;
-      if (!stage) continue;
-      const inside = level > 0 && level < room.h && x > room.x0 && x < room.x1 && y > room.y0 - 0.1 && y < room.y1;
-      stage.root.visible = inside || (stairs!.doors[name].open > 0 && level > -0.4 && level < 4.2 && y < room.y0 && x > WELL.x0 && x < WELL.x1 && y > WELL.y0);
-      if (stage.root.visible) this.#seen = name;
-      if (inside) here = name;
+      const room = LOWER[name], level = z - room.z;
+      if (!this.stages.has(name)) continue;
+      if (level > 0 && level < room.h && x > room.x0 && x < room.x1 && y > room.y0 - 0.1 && y < room.y1) this.#seen = here = name;
+      else if (well && stairs!.doors[name].open > 0 && level > -0.4 && level < 4.2) this.#seen = name;
     }
-    if (here && stairs && office) { office.root.visible = false; for (const s of ['sorting', 'suite'] as const) { const other = this.stages.get(s); if (other) other.root.visible = false; } stairs.root.visible = true; }
     if (this.#seen) this.shade(this.#seen);
-    if (this.outside) this.outside.visible = Boolean(this.#seen || office?.root.visible);
+    camera.updateMatrixWorld();
+    this.#frustum.setFromProjectionMatrix(this.#matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
+    const all = this.sun.shadow.needsUpdate;
+    for (const name of ['dispatch', 'studio'] as const) {
+      const stage = this.stages.get(name);
+      if (!stage) continue;
+      const visible = name === here || (name === this.#seen && (all || this.#through(LOWER[name].z)));
+      if (visible && !stage.root.visible) stage.detail.look(eye);
+      stage.root.visible = visible;
+    }
+    if (here) {
+      for (const s of ['office', 'sorting', 'suite'] as const) { const other = this.stages.get(s); if (other) other.root.visible = false; }
+      stairs!.root.visible = all || this.#through(LOWER[here].z);
+    } else if (well && office && !all && !this.#through(0)) office.root.visible = false;
+    if (this.outside) this.outside.visible = Boolean(office?.root.visible || (this.#seen && this.stages.get(this.#seen)!.root.visible));
     return here;
   }
 

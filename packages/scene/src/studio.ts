@@ -37,7 +37,7 @@ export const buildStudio = (b: Builder) => b.in([0, 0, STUDIO.z], 0, () => {
 /** White slab with pipes, lamps over the work and spots on the frames. */
 function roof(b: Builder) {
   b.plane('wall', [3.2, -8.9, H], [8.06, 6.26], true);
-  for (const x of [1.4, 4.4]) for (const y of [-10.9, -8.6]) lamp(b, x, y, 1.5, 0, H);
+  for (const x of [0.6, 3.1, 5.6]) for (const y of [-10.8, -8.6]) lamp(b, x, y, 1.5, 0, H);
   const along = (m: MaterialName, y: number, z: number, r: number) => {
     b.cyl(m, [3.2, y, z], r, 7.98, { segs: 24, rot: [0, Math.PI / 2, 0] });
     b.trim(() => { for (let k = 0; k < 6; k++) { const x = -0.2 + k * 1.35; b.cyl('alu', [x, y, z], r + 0.004, 0.022, { segs: 24, rot: [0, Math.PI / 2, 0] }); b.cyl('alu', [x, y, (z + H) / 2], 0.004, H - z, { segs: 8 }); } });
