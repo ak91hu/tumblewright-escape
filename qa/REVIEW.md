@@ -64,3 +64,21 @@ Súlyosság: **A** blokkoló · **B** látható · **C** apróság.
 | 39 | B | 3. szoba, tárgyaló | szaggatott napfénycsík a falak tetején | javítva: láthatatlan, csak árnyékot vető tető |
 | 40 | B | 3. szoba | a sárga padlójelek pereme szaggatott fekete vonal | javítva: sík jelek |
 | 41 | B | P2, P3 | az úszó palackok nyitott csövek | javítva: talp, bordák, nyak |
+
+## 6. kör – fény, tükröződés, formák (a futtatón készült képekkel, High; WebGL2, ellenőrzésül szoftveres WebGPU)
+| # | Súly | Hely | Hiba | Állapot |
+|---|---|---|---|---|
+| 42 | A | minden szoba | szaggatott fehér képpontok falak sarkában, lécek és asztalok peremén: az árnyéktérkép a tárgyak hátoldalát vette, ezért a falhoz érő felületekre átszivárgott a nap | javítva: a nap felőli oldal vet árnyékot |
+| 43 | A | iroda, utca | a vizes padló elmosódott foltokat mutatott a bútorok tükörképe helyett | javítva Highon: tükröződés magából a képből, a pocsolyán, az epoxin és a parkettán is |
+| 44 | A | iroda, tárgyaló | a székek és a dobozok sima hasábok | javítva: párnázott, ívelt ülés és háttámla; fedőlapok, ragasztószalag, jelzés, benyomódott sarkok |
+| 45 | B | tárgyaló | sötét udvar a padló fehér rácsa körül, mert a sütés a szalag alatti sötétet is a padlóra mosta | javítva: a jelek kimaradnak a sütésből |
+| 46 | B | P1, P2 | a tűzgátló ajtó drótüvege vonalkákra esett szét | javítva: a képpontnál vékonyabb drót árnyalattá válik |
+| 47 | B | iroda, 3. szoba | nem látszott, hogy a levegőben süt a nap | javítva Highon: fénypászma és lassan szálló por; csökkentett mozgásnál a por áll |
+| 48 | B | 07 utca | az eső egyforma fehér vonalakból állt, a lomb fekete kivágat, a tűz tükörképe kiégett | javítva: halványabb, változó cseppek a tűz fényével, becsapódások, világosabb lomb, korlátozott ragyogás |
+| 49 | B | 07 utca | a virágláda és a pollerek sima testek | javítva: kétrészes láda peremmel és lábbal, poller talppal, sapkával, sávval |
+| 50 | B | minden szoba | elmosódott sütött fény és padlóminta közelről | javítva Standardon és Highon: kétszeres felbontás, a játék indulása után töltődik |
+| 51 | B | átmenetek | a szem egy képkocka alatt váltott a lépcsőház és az iroda között | javítva: a kép fokozatosan alkalmazkodik |
+| 52 | B | P3 | a köd szigetszerű foltokat vágott a tükröződésbe (e kör saját hibája) | javítva: a köd, az eső és az üveg csak gyengíti a mögötte lévő tükröt |
+| 53 | C | iroda, High | a tükörkép ferde élein apró lépcsők, a takart részeken szemcse | enyhítve, nyitott |
+| 54 | C | 07 utca | a bal oldali fal és a lomb belseje közelről még mindig nagyon sötét | nyitott |
+| 55 | C | minden szoba | a távoli lomb lapokból áll, közelről nézve felismerhető | nyitott |
