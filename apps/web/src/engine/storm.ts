@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, cameraPosition, cameraViewMatrix, dot, Fn, fract, length, Loop, max, min, mix, modelWorldMatrixInverse, mod, normalize, positionGeometry, positionLocal, positionWorld, sin, smoothstep, texture3D, time, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { BEACON, boltPaths, FIRE, OFFICE_SUN, rng, toWorld } from '@tumblewright/scene';
+import { useSettings } from '../settings';
 import { noise, rooms, skies } from './materials';
 
 type N = any;
@@ -42,7 +43,8 @@ function flames(steps: number) {
       glow.addAssign(mix(vec3(1, 0.2, 0.02), vec3(1, 0.6, 0.18), f).mul(f).mul(stride).mul(7));
       at.addAssign(stride);
     });
-    return vec4(glow, 1);
+    // Below 1: the pass for reflections takes only what is fully opaque for a surface.
+    return vec4(glow, 0.99);
   })();
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(size.x, size.y, size.z), m);
   mesh.position.set(...toWorld([FIRE[0], FIRE[1], FIRE[2] + size.y / 2 - 0.25]));
@@ -167,7 +169,7 @@ export class Storm {
   #bolt = 0;
   #random = rng(901);
   onThunder?: (delay: number, strength: number) => void;
-  /** Reduced motion replaces the flash with a slow, dim glow. */
+  /** Reduced motion replaces the flash with a slow, dim glow, and the beacon shines steadily. */
   gentle = false;
 
   constructor(sky: THREE.DirectionalLight, level: 0 | 1 | 2, beaconLens?: THREE.MeshStandardNodeMaterial) {
@@ -190,7 +192,10 @@ export class Storm {
   /** The first strike comes as the player steps outside. */
   strike(strong = 1) { this.#flash = 0; this.#strong = strong; this.#bolt = (this.#bolt + 1) % this.#bolts.length; this.onThunder?.(strong > 1 ? 2 : 2.4 + this.#random() * 2.5, strong); this.#next = 8 + this.#random() * 12; }
 
-  update(dt: number, t: number) {
+  /** `inside`: the player is still in the lobby. The strike at the door must not follow another one, or there would be more than three flashes in a second. */
+  update(dt: number, t: number, inside: boolean) {
+    this.gentle = useSettings.getState().reduceMotion;
+    if (inside) this.#next = Math.max(this.#next, 2);
     if ((this.#next -= dt) < 0) this.strike(0.6 + 0.4 * this.#random());
     let f = 0;
     if (this.#flash >= 0) {
@@ -208,7 +213,7 @@ export class Storm {
     this.#sky.intensity = 0.12 + f * 1.2;
     const flicker = 0.82 + 0.1 * Math.sin(t * 11.3) + 0.08 * Math.sin(t * 7.1 + 1.3) + 0.06 * Math.sin(t * 23.7);
     this.fire.intensity = 74 * flicker;
-    const on = (t % 1.3) / 1.3 < 0.45 ? 1 : 0.04;
+    const on = this.gentle ? 0.47 : (t % 1.3) / 1.3 < 0.45 ? 1 : 0.04;
     this.beacon.intensity = 22 * on;
     if (this.#beaconLens) this.#beaconLens.emissiveIntensity = 9 * on;
   }

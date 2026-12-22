@@ -228,7 +228,7 @@ export class World {
     root.visible = true;
     detail.all();
     root.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
-    try { compiled = post.compile(); } finally { for (const o of culled) o.frustumCulled = true; root.visible = before; this.renderer.setRenderTarget(null); this.renderer.setMRT(null); }
+    try { compiled = post.compile(); } finally { for (const o of culled) o.frustumCulled = true; root.visible = before; detail.look(this.#eye, true); this.renderer.setRenderTarget(null); this.renderer.setMRT(null); }
     await compiled;
   }
 
@@ -259,6 +259,7 @@ export class World {
     finally {
       for (const o of culled) o.frustumCulled = true;
       root.visible = before;
+      this.stages.get('street')!.detail.look(this.#eye, true);
       this.#lamps(this.current?.name === 'street');
       renderer.setRenderTarget(null);
       renderer.setMRT(null);
@@ -279,15 +280,18 @@ export class World {
   /** Something moved. The shadow map holds the whole scene, so slow machines redraw it only in every fourth frame. */
   updateShadows() { this.#dirty = true; }
 
+  /** Where the last picture was taken from. */
+  #eye = new THREE.Vector3();
+
   update(dt: number, camera: THREE.Camera, shut = false) {
     this.time += dt;
     if (!useSettings.getState().reduceMotion) this.#drift.value += dt;
-    const eye = camera.position;
+    const eye = this.#eye.copy(camera.position);
     if (camera.layers.isEnabled(SMALL) === shut) { if (shut) camera.layers.disable(SMALL); else camera.layers.enable(SMALL); this.updateShadows(); }
     for (const s of this.stages.values()) if (s.root.visible && s.detail.look(eye)) this.updateShadows();
     if (this.#dirty && (dt < 1 / 40 || ++this.#skipped >= 4)) { this.sun.shadow.needsUpdate = true; this.#dirty = false; this.#skipped = 0; }
     for (const s of this.stages.values()) for (const d of Object.values(s.doors)) if (d.update(dt)) this.updateShadows();
-    if (this.current?.name === 'street') this.storm?.update(dt, this.time);
+    if (this.current?.name === 'street') this.storm?.update(dt, this.time, eye.x < 0.2);
   }
 }
 
