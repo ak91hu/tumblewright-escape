@@ -111,7 +111,7 @@ function mirrored(color: N, depth: N, normals: N, camera: THREE.Camera): N {
     const out: N = base.toVar(), at: N = screenUV, n: N = normals.sample(at).rgb.toVar(), share: N = length(n).sub(1).clamp(0, 1).toVar();
     If(share.greaterThan(0.1), () => {
       const p: N = place(at).toVar(), view: N = normalize(p).toVar(), normal: N = normalize(n).toVar(), ray: N = reflect(view, normal).toVar(), shift: N = interleavedGradientNoise(screenCoordinate).mul(0.2).add(0.4).toVar();
-      const before: N = float(0).toVar(), found: N = float(0).toVar(), far: N = float(0).toVar(), s: N = vec2(0).toVar();
+      const before: N = float(0).toVar(), found: N = float(0).toVar(), s: N = vec2(0).toVar();
       const gap = (t: N): N => { const q: N = p.add(ray.mul(t)).toVar(); s.assign(getScreenPosition(q, proj)); return place(s).z.sub(q.z); };
       Loop(32, ({ i }: N) => {
         const k: N = float(i).add(shift).add(0.4).div(32).toVar(), t: N = k.mul(k).mul(22).toVar(), g: N = gap(t).toVar();
@@ -127,15 +127,14 @@ function mirrored(color: N, depth: N, normals: N, camera: THREE.Camera): N {
             gap(mix(lo, hi, under.negate().div(over.sub(under).max(1e-4)).clamp(0, 1)));
             // A hit that only just counts, at the rim of something, fades out; full or nothing would leave a row of teeth.
             found.assign(smoothstep(1, 0.4, loose));
-            far.assign(hi);
             Break();
           });
         });
         before.assign(t);
       });
       const edge: N = min(min(s.x, s.y), min(s.x.oneMinus(), s.y.oneMinus())), fresnel: N = pow(dot(view, normal).negate().clamp(0, 1).oneMinus(), 5).mul(0.96).add(0.04);
-      // Four taps hide the rows of the depth picture, which show as steps along slanted edges. A film of water blurs what is far from it.
-      const px: N = vec2(far.mul(0.6).add(1.6).min(6)).div(screenSize), tap = (x: number, y: number): N => min(color.sample(s.add(px.mul(vec2(x, y))).clamp(0.001, 0.999)).rgb, 12), seen: N = tap(-1, -0.4).add(tap(0.4, -1)).add(tap(1, 0.4)).add(tap(-0.4, 1)).mul(0.25).mul(fresnel);
+      // Four taps hide the rows of the depth picture, which show as steps along slanted edges.
+      const px: N = vec2(1.6).div(screenSize), tap = (x: number, y: number): N => min(color.sample(s.add(px.mul(vec2(x, y))).clamp(0.001, 0.999)).rgb, 12), seen: N = tap(-1, -0.4).add(tap(0.4, -1)).add(tap(1, 0.4)).add(tap(-0.4, 1)).mul(0.25).mul(fresnel);
       const k: N = found.mul(smoothstep(0, 0.07, edge)).mul(share).toVar();
       out.assign(base.mul(k.mul(share).mul(0.75).oneMinus()).add(seen.mul(k)));
     });
