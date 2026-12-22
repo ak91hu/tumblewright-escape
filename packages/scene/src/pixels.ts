@@ -74,6 +74,20 @@ export function surfacePixels(s: Surface, size = N) {
       const grain = grainField[((y * 2 + shift) % size) * size + (((x + shift) % size) >> 4)], rings = 0.5 + 0.5 * Math.sin((fract(v) * 5 + large[((y + shift) % size) * size + (((x >> 2) + shift) % size)] * 3.2) * Math.PI * 2);
       mix[i] = 0.42 * hash(board, 5, 1) + 0.36 * grain + 0.22 * rings;
       height[i] = (1 - joint[i]) * 0.9 + grain * 0.35;
+    } else if (kind === 'bricks') {
+      // Running bond, three courses to the width of a brick, under a thick coat of paint.
+      const row = Math.floor((y / size) * 3 * n), v = fract((y / size) * 3 * n), u = (x / size) * n + (row % 2) / 2, brick = Math.floor(u) % n + row * n, wide = m / n, high = m / n / 3;
+      const edge = Math.min(Math.min(v, 1 - v) * high, Math.min(fract(u), 1 - fract(u)) * wide) + (fine[i] - 0.5) * 0.0028;
+      joint[i] = 1 - smoothstep(edge, 0.0036, 0.0085);
+      mix[i] = 0.4 * hash(brick, 2, 5) + 0.3 * fine[i] + 0.3 * large[i];
+      height[i] = (1 - joint[i]) * (0.72 + 0.28 * hash(brick, 7, 3)) + fine[i] * 0.22;
+    } else if (kind === 'checker') {
+      const u = (x / size) * n, v = (y / size) * n, edge = Math.min(fract(u), fract(v), 1 - fract(u), 1 - fract(v)) * (m / n), tone = hash(Math.floor(u), Math.floor(v), 4);
+      joint[i] = 1 - smoothstep(edge, 0.0006, 0.0014 + m / size);
+      // Worn tiles: the light ones have veins and grime, the dark ones lighter flecks.
+      const vein = smoothstep(Math.abs(large[((y + Math.floor(tone * size)) % size) * size + x] - 0.5), 0.03, 0) * 0.07;
+      mix[i] = (Math.floor(u) + Math.floor(v)) % 2 ? 0.93 + 0.05 * tone - 0.07 * fine[i] : 0.03 + 0.1 * tone + 0.12 * fine[i] + vein;
+      height[i] = (1 - joint[i]) * 0.8 + fine[i] * 0.2;
     } else if (kind === 'tiles' || kind === 'keys') {
       const u = fract((x / size) * n), v = fract((y / size) * n), edge = Math.min(u, v, 1 - u, 1 - v) * (m / n);
       const gap = kind === 'keys' ? 0.0016 : 0.0022;

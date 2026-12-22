@@ -33,7 +33,11 @@ export function buildSorting(b: Builder) {
   belt(b);
   tunnel(b);
   chutes(b);
-  consoleDesk(b);
+  consoleDesk(b, CONSOLE, { id: 'sorter' }, () => {
+    b.label('consoleNote', [CONSOLE.x - 0.36, CONSOLE.y - 0.1745, 0.7], [0.15, 0.15], 0, 0.05);
+    // Cable duct from the console to the machine.
+    b.box('alu', [CONSOLE.x, (CONSOLE.y + 0.25 + BELT.y - 0.42) / 2, 0.02], [0.1, BELT.y - 0.42 - CONSOLE.y - 0.25, 0.04], { bevel: 0.012 });
+  });
   bench(b);
   overhead(b);
 }
@@ -384,21 +388,22 @@ function chutes(b: Builder) {
   b.label('binSturdy', [s.x1 + 0.36, y - 0.4255, 0.5], [0.34, 0.17]);
 }
 
-function consoleDesk(b: Builder) {
-  const { x, y, z, w, h } = CONSOLE;
+/** Standing desk with a large screen, where somebody runs a machine. The front looks to -y; `extras` belong to one room only. */
+export function consoleDesk(b: Builder, { x, y }: { x: number; y: number }, { id, anchor = id, paint = 'cabinetGrey', cup = 'ceramic' }: { id: string; anchor?: string; paint?: MaterialName; cup?: MaterialName }, extras?: () => void) {
+  const { z, w, h } = CONSOLE;
   b.item('desk', () => {
     b.box('anthracite', [x, y + 0.045, 0.44], [0.872, 0.386, 0.83], { bevel: 0.002 });
     b.box('anthracite', [x, y + 0.04, 0.015], [0.84, 0.36, 0.03], { bevel: 0.002 });
     b.box('anthracite', [x, y - 0.06, 0.875], [1.12, 0.62, 0.03], { round: 0.008 });
     // Sides and back: folded sheets on a dark frame.
     for (const s of [-1, 1]) {
-      sheet(b, 'cabinetGrey', [x + s * 0.437, y + 0.042, 0.44], [0.4, 0.836], (s * Math.PI) / 2, { t: 0.014, along: 1 });
-      b.in([x + s * 0.451, y + 0.042, 0.44], (s * Math.PI) / 2, () => { vent(b, 'cabinetGrey', [0, 0, -0.26], 0.24, 6); b.trim(() => b.box('brushed', [0, -0.0008, -0.375], [0.36, 0.0016, 0.06], { bevel: 0.0004 })); });
+      sheet(b, paint, [x + s * 0.437, y + 0.042, 0.44], [0.4, 0.836], (s * Math.PI) / 2, { t: 0.014, along: 1 });
+      b.in([x + s * 0.451, y + 0.042, 0.44], (s * Math.PI) / 2, () => { vent(b, paint, [0, 0, -0.26], 0.24, 6); b.trim(() => b.box('brushed', [0, -0.0008, -0.375], [0.36, 0.0016, 0.06], { bevel: 0.0004 })); });
     }
-    sheet(b, 'cabinetGrey', [x, y + 0.238, 0.44], [0.88, 0.836], Math.PI, { t: 0.012, along: 2 });
+    sheet(b, paint, [x, y + 0.238, 0.44], [0.88, 0.836], Math.PI, { t: 0.012, along: 2 });
     for (const s of [-1, 1]) {
       const cx = x + s * 0.2195;
-      b.box('cabinetGrey', [cx, y - 0.1655, 0.445], [0.433, 0.016, 0.81], { bevel: 0.0035 });
+      b.box(paint, [cx, y - 0.1655, 0.445], [0.433, 0.016, 0.81], { bevel: 0.0035 });
       b.in([cx, y - 0.1735, 0.445], 0, () => {
         pull(b, [s * -0.165, 0, 0.12], 0.17, { upright: true });
         b.cyl('steel', [s * -0.165, -0.001, -0.02], 0.009, 0.004, { segs: 18, rot: [Math.PI / 2, 0, 0] });
@@ -408,7 +413,7 @@ function consoleDesk(b: Builder) {
         screws(b, [[-0.185, -0.36], [0.185, -0.36]], { y: -0.0016, r: 0.0035 });
       });
     }
-    b.in([x + 0.215, y - 0.1735, 0.27], 0, () => vent(b, 'cabinetGrey', [0, 0, 0], 0.26, 7));
+    b.in([x + 0.215, y - 0.1735, 0.27], 0, () => vent(b, paint, [0, 0, 0], 0.26, 7));
     b.solid([x, y - 0.04, 0.5], [1.12, 0.62, 1]);
   });
   b.box('anthracite', [x, y + 0.12, 1.02], [0.1, 0.05, 0.26], { bevel: 0.006 });
@@ -419,19 +424,17 @@ function consoleDesk(b: Builder) {
   b.in([x, y + 0.123, z], Math.PI, () => { vent(b, 'plastic', [0, 0, 0.06], w * 0.5, 7, 0.02); screws(b, around(w * 0.6, h * 0.56, 0.02).map(([p, q]) => [p, q - 0.03]), { r: 0.004 }); });
   bezel(b, [x, y + 0.0517, z], [w, h], { rim: 0.0255, chin: 0.0255, lip: 0.003 });
   b.box('led', [x + w / 2 - 0.02, y + 0.0484, z - h / 2 - 0.014], [0.008, 0.0012, 0.003], { bevel: 0 });
-  b.label('sorter', [x, y + 0.0517, z], [w, h]);
-  b.anchor('sorter', [x, y + 0.05, z]);
+  b.label(id, [x, y + 0.0517, z], [w, h]);
+  b.anchor(anchor, [x, y + 0.05, z]);
   // Cables sag from the screen into the desk.
   for (const [k, dx] of [-0.07, 0.06].entries()) cable(b, [[x + dx, y + 0.118, z - h * 0.32], [x + dx * 1.2, y + 0.16, z - h * 0.45], [x + dx * 1.7, y + 0.185, 1 - k * 0.02], [x + 0.2 + k * 0.012, y + 0.17, 0.93], [x + 0.2 + k * 0.012, y + 0.16, 0.888]], 0.0042);
   b.lathe('plastic', [x + 0.206, y + 0.16, 0.89], [[0.03, 0], [0.031, 0.002], [0.029, 0.0035], [0.021, 0.0035], [0.021, 0.0005], [0, 0.0005]], 24);
   // The keyboard of the office, raised to standing height.
-  b.in([0, 0, 0.1425], 0, () => { keyboard(b, x - 0.05, y - 0.2, 0.01); mouse(b, x + 0.27, y - 0.2, 0.75, 0.1); mug(b, x - 0.44, y - 0.08, 0.748, 'ceramic', 0.7); });
+  b.in([0, 0, 0.1425], 0, () => { keyboard(b, x - 0.05, y - 0.2, 0.01); mouse(b, x + 0.27, y - 0.2, 0.75, 0.1); mug(b, x - 0.44, y - 0.08, 0.748, cup, 0.7); });
   b.box('guardYellow', [x + 0.44, y - 0.12, 0.905], [0.11, 0.11, 0.03], { bevel: 0.005 });
   b.cyl('anthracite', [x + 0.44, y - 0.12, 0.923], 0.022, 0.008, { segs: 24 });
   b.lathe('drumRed', [x + 0.44, y - 0.12, 0.926], [[0.028, 0], [0.033, 0.005], [0.033, 0.02], [0.027, 0.028], [0, 0.03]], 28);
-  b.label('consoleNote', [x - 0.36, y - 0.1745, 0.7], [0.15, 0.15], 0, 0.05);
-  // Cable duct from the console to the machine.
-  b.box('alu', [x, (y + 0.25 + BELT.y - 0.42) / 2, 0.02], [0.1, BELT.y - 0.42 - y - 0.25, 0.04], { bevel: 0.012 });
+  extras?.();
   // A mat for tired feet.
   b.box('rubber', [x, y - 0.78, 0.006], [1.2, 0.72, 0.012], { bevel: 0.005 });
   b.trim(() => { for (let k = 0; k < 11; k++) b.box('rubber', [x - 0.5 + k * 0.1, y - 0.78, 0.0125], [0.05, 0.64, 0.003], { bevel: 0.0014 }); });
@@ -492,8 +495,8 @@ function overhead(b: Builder) {
   b.cyl('alu', [cx, ty, (H - 0.3 + roof) / 2], 0.022, H - 0.3 - roof, { segs: 18 });
   b.cyl('anthracite', [cx, ty, roof + 0.02], 0.034, 0.04, { segs: 20 });
 }
-function lamp(b: Builder, x: number, y: number, length: number, yaw: number) {
-  b.in([x, y, H], yaw, () => {
+export function lamp(b: Builder, x: number, y: number, length: number, yaw: number, h = H) {
+  b.in([x, y, h], yaw, () => {
     b.box('alu', [0, 0, -0.16], [length, 0.15, 0.05], { bevel: 0.006 });
     b.plane('panel', [0, 0, -0.1862], [length - 0.05, 0.11], true);
     for (const s of [-1, 1]) b.cyl('alu', [s * (length / 2 - 0.2), 0, -0.068], 0.003, 0.136, { segs: 6 });

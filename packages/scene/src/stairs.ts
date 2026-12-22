@@ -34,7 +34,13 @@ export function buildStairs(b: Builder) {
   b.box('stairPaint', [(x0 + dl) / 2, y1 + 0.05, top / 2], [dl - x0, 0.1, top], { bevel: 0, solid: true });
   b.box('stairPaint', [(dr + x1) / 2, y1 + 0.05, top / 2], [x1 - dr, 0.1, top], { bevel: 0, solid: true });
   b.box('stairPaint', [DX, y1 + 0.05, (FIRE_DOOR.h + top) / 2], [FIRE_DOOR.w, 0.1, top - FIRE_DOOR.h], { bevel: 0 });
-  b.box('stairPaint', [cx, y1 + 0.05, bottom / 2], [w, 0.1, -bottom], { bevel: 0, solid: true });
+  // Below the office the wall has openings to the two rooms behind it.
+  b.box('stairPaint', [(x0 + dl) / 2, y1 + 0.05, bottom / 2], [dl - x0, 0.1, -bottom], { bevel: 0, solid: true });
+  b.box('stairPaint', [(dr + x1) / 2, y1 + 0.05, bottom / 2], [x1 - dr, 0.1, -bottom], { bevel: 0, solid: true });
+  for (let f = 0; f < floors; f++) {
+    const upper = -f * storey - 0.25, lower = -(f + 1) * storey + (f + 1 < floors ? FIRE_DOOR.h : 0);
+    b.box('stairPaint', [DX, y1 + 0.05, (upper + lower) / 2], [FIRE_DOOR.w, 0.1, upper - lower], { bevel: 0, solid: true });
+  }
   // Wider than the shaft, so that no light falls in along the edge.
   b.plane('stairPaint', [cx, cy, top - 0.002], [w + 0.19, d + 0.19], true);
   for (let f = 0; f <= floors; f++) {
@@ -61,7 +67,8 @@ export function buildStairs(b: Builder) {
     b.label(f === 0 ? 'floor3' : f === floors ? 'floor0' : `floor${3 - f}`, [DX + 1.05, y1 - 0.0165, z + 1.62], [0.34, 0.46], 0);
     b.box('signPlate', [DX + 1.05, y1 - 0.008, z + 1.62], [0.36, 0.016, 0.48], { bevel: 0.004 });
     lamps(b, z, f === 0);
-    if (f) door(b, z, f === floors);
+    if (f === floors) lobbyDoor(b, z); else fireDoorFrame(b, z);
+    if (f && f < floors) gateFrame(b, z);
   }
   for (let z = bottom + HALF; z < 0; z += storey / 2) b.solid([DX, (LY + MY) / 2, z], [0.12, LY - MY, storey]);
   b.solid([DX, (LY + MY) / 2, 1.2], [0.12, LY - MY, 2.6]);
@@ -88,7 +95,6 @@ export function buildStairs(b: Builder) {
     for (const [x, y, s, yaw, z] of [[-0.35, y0 + 0.5, 0.5, 0.2, HALF], [-1.1, y0 + 0.6, 0.55, -0.3, HALF], [-0.72, y0 + 1.25, 0.45, 0.6, HALF]] as const) b.box('wetCard', [x, y, z + s * 0.4], [s, s * 0.8, s * 0.8], { bevel: 0.012, rot: [0, 0, yaw] });
   });
   b.solid([(x0 + DX) / 2, y0 + 0.9, HALF + 0.6], [2.1, 1.8, 1.2]);
-  fireDoorFrame(b);
   b.anchor('lobbyDoor', [DX, y1 - 0.05, bottom + 1.1]);
   b.anchor('waterEdge', [(x0 + DX) / 2, LY - 1, -0.4]);
 }
@@ -142,32 +148,47 @@ function lamps(b: Builder, z: number, upper: boolean) {
   if (upper) b.wall('bakeDusk', [WELL.x0 + 0.03, y - 3.05, 2.2], [1.3, 1.5], Math.PI / 2);
 }
 
-/** Closed doors of the other floors; the one at the bottom leads to the lobby. */
-function door(b: Builder, z: number, lobby: boolean) {
+/** Guides and box of the roller grille that closes the flight down; the grille itself moves and belongs to the game. */
+function gateFrame(b: Builder, z: number) {
+  const y = LY + 0.16;
+  b.box('stairSteel', [(WELL.x0 + DX) / 2 - 0.025, y, z + 2.68], [DX - WELL.x0 - 0.05, 0.27, 0.27], { bevel: 0.02 });
+  for (const x of [WELL.x0 + 0.022, DX - 0.072]) b.box('stairSteel', [x, y, z + 1.275], [0.044, 0.07, 2.55], { bevel: 0.004 });
+  b.trim(() => {
+    for (const x of [WELL.x0 + 0.1, WELL.x0 + 0.8, DX - 0.8, DX - 0.15]) for (const e of [-0.1, 0.1]) b.cyl('steel', [x, y + e, z + 2.543], 0.008, 0.006, { segs: 6 });
+    for (const h of [0.3, 1.2, 2.1]) b.cyl('steel', [DX - 0.072, y + 0.037, z + h], 0.007, 0.005, { segs: 6, rot: [Math.PI / 2, 0, 0] });
+  });
+}
+
+/** The closed door at the bottom leads to the lobby. */
+function lobbyDoor(b: Builder, z: number) {
   const y = WELL.y1;
   b.box('fireDoor', [DX, y - 0.02, z + 1.05], [0.98, 0.04, 2.09], { bevel: 0.003 });
   for (const s of [-1, 1]) b.box('fireDoor', [DX + s * 0.53, y - 0.03, z + 1.08], [0.06, 0.06, 2.16]);
   b.box('fireDoor', [DX, y - 0.03, z + 2.13], [1.12, 0.06, 0.06]);
-  if (lobby) { b.box('alu', [DX + 0.02, y - 0.09, z + 1], [0.74, 0.03, 0.034]); for (const s of [-1, 1]) b.box('stairSteel', [DX + 0.02 + s * 0.4, y - 0.07, z + 1], [0.07, 0.06, 0.09]); }
-  else b.box('alu', [DX + 0.4, y - 0.06, z + 1.05], [0.12, 0.02, 0.02]);
+  b.box('alu', [DX + 0.02, y - 0.09, z + 1], [0.74, 0.03, 0.034]);
+  for (const s of [-1, 1]) b.box('stairSteel', [DX + 0.02 + s * 0.4, y - 0.07, z + 1], [0.07, 0.06, 0.09]);
 }
 
-function fireDoorFrame(b: Builder) {
+function fireDoorFrame(b: Builder, z: number) {
   const y = YW - 0.1;
-  for (const s of [-1, 1]) b.box('fireDoor', [DX + s * (FIRE_DOOR.w / 2 + 0.024), y, 1.08], [0.06, 0.24, 2.16]);
-  b.box('fireDoor', [DX, y, FIRE_DOOR.h + 0.024], [1.12, 0.24, 0.06]);
-  b.box('stairConcrete', [DX, y, -0.125], [FIRE_DOOR.w, 0.2, 0.25], { bevel: 0.003, solid: true });
+  for (const s of [-1, 1]) b.box('fireDoor', [DX + s * (FIRE_DOOR.w / 2 + 0.024), y, z + 1.08], [0.06, 0.24, 2.16]);
+  b.box('fireDoor', [DX, y, z + FIRE_DOOR.h + 0.024], [1.12, 0.24, 0.06]);
+  b.box('stairConcrete', [DX, y, z - 0.125], [FIRE_DOOR.w, 0.2, 0.25], { bevel: 0.003, solid: true });
+  // In the bake the doors are shut.
+  if (b.baking && z) b.box('fireDoor', [DX, y, z + FIRE_DOOR.h / 2], [FIRE_DOOR.w, 0.05, FIRE_DOOR.h], { bevel: 0 });
 }
 
-/** Door leaf with its origin on the hinge axis; the push bar is on the stairwell side (-y). */
-export function buildFireDoor(b: Builder) {
+/** Door leaf with its origin on the hinge axis; the push bar is on the stairwell side (-y). The doors of the lower rooms have no pane. */
+export function buildFireDoor(b: Builder, pane = true) {
   const W = FIRE_DOOR.w - 0.02, vx0 = W / 2 + 0.12, vx1 = W / 2 + 0.3, vz0 = 1.2, vz1 = 1.85, top = FIRE_DOOR.h - 0.01;
   const leaf = (x: number, z: number, sx: number, sz: number) => b.box('fireDoor', [x, 0, z], [sx, 0.05, sz], { bevel: 0.003 });
-  leaf(W / 2, (0.01 + vz0) / 2, W, vz0 - 0.01);
-  leaf(W / 2, (vz1 + top) / 2, W, top - vz1);
-  leaf(vx0 / 2, (vz0 + vz1) / 2, vx0, vz1 - vz0);
-  leaf((vx1 + W) / 2, (vz0 + vz1) / 2, W - vx1, vz1 - vz0);
-  b.wall('wireGlass', [(vx0 + vx1) / 2, 0, (vz0 + vz1) / 2], [vx1 - vx0, vz1 - vz0]);
+  if (pane) {
+    leaf(W / 2, (0.01 + vz0) / 2, W, vz0 - 0.01);
+    leaf(W / 2, (vz1 + top) / 2, W, top - vz1);
+    leaf(vx0 / 2, (vz0 + vz1) / 2, vx0, vz1 - vz0);
+    leaf((vx1 + W) / 2, (vz0 + vz1) / 2, W - vx1, vz1 - vz0);
+    b.wall('wireGlass', [(vx0 + vx1) / 2, 0, (vz0 + vz1) / 2], [vx1 - vx0, vz1 - vz0]);
+  } else leaf(W / 2, (0.01 + top) / 2, W, top - 0.01);
   for (const x of [0.1, W - 0.06]) b.box('stairSteel', [x, -0.058, 1], [0.07, 0.066, 0.09], { bevel: 0.006 });
   b.box('brushed', [W / 2, -0.0265, 0.16], [W - 0.06, 0.003, 0.28], { bevel: 0.001 });
   b.box('alu', [W - 0.1, 0.05, 1.05], [0.12, 0.02, 0.02]);
@@ -176,7 +197,7 @@ export function buildFireDoor(b: Builder) {
   b.trim(() => {
     // Kick plate and pane are held by screws; a frame of steel holds the wired glass, on both sides.
     b.in([W / 2, -0.028, 0.16], 0, () => screws(b, around(W - 0.06, 0.28, 0.016, 3)));
-    for (const y of [-0.03, 0.03]) {
+    if (pane) for (const y of [-0.03, 0.03]) {
       for (const x of [vx0, vx1]) b.box('stairSteel', [x, y, (vz0 + vz1) / 2], [0.026, 0.014, vz1 - vz0 + 0.026], { bevel: 0.003 });
       for (const z of [vz0, vz1]) b.box('stairSteel', [(vx0 + vx1) / 2, y, z], [vx1 - vx0, 0.014, 0.026], { bevel: 0.003 });
     }
@@ -185,6 +206,15 @@ export function buildFireDoor(b: Builder) {
 }
 /** The moving bar of the panic hardware, same origin as the leaf. */
 export const buildPushBar = (b: Builder) => b.box('brushed', [(FIRE_DOOR.w - 0.02) / 2 + 0.02, -0.09, 1], [FIRE_DOOR.w - 0.26, 0.03, 0.034], { bevel: 0.006 });
+
+/** Roller grille with its origin at the lower edge of its box: tubes on chains and a heavy rail at the foot. */
+export function buildGate(b: Builder, w: number, h: number) {
+  const n = 23, step = (h - 0.05) / n;
+  for (let k = 0; k < n; k++) b.cyl('stairSteel', [0, 0, -(k + 0.5) * step], 0.0085, w - 0.02, { segs: 12, rot: [0, Math.PI / 2, 0] });
+  for (let i = 0; i < 9; i++) for (let k = 0; k < n; k++) b.box('steel', [-w / 2 + 0.1 + (i * (w - 0.2)) / 8 + (k % 2 ? 0.012 : 0), 0, -(k + 1) * step + 0.004], [0.007, 0.022, step * 0.98], { bevel: 0 });
+  b.box('stairSteel', [0, 0, 0.032 - h], [w - 0.004, 0.045, 0.056], { bevel: 0.006 });
+  b.box('safetyYellow', [0, -0.0232, 0.032 - h], [w - 0.03, 0.001, 0.02], { bevel: 0 });
+}
 
 /** Level of the water in the stairwell, seconds after the door has burst open. */
 export const floodLevel = (t: number) => { const k = Math.min(1, Math.max(0, (t - 0.5) / 10.5)); return WATER_LEVEL.high + (WATER_LEVEL.low - WATER_LEVEL.high) * k * k * (3 - 2 * k); };
