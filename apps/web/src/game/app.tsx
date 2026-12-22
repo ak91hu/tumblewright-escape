@@ -21,7 +21,7 @@ export function play(chapter?: Chapter) {
   if (!director) return;
   sound.start();
   sound.pause(false);
-  set({ started: true, menu: '' });
+  set({ started: true, menu: '', error: '' });
   void director.spawn(chapter);
   lock();
 }

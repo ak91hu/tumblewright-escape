@@ -139,6 +139,7 @@ export class Director {
     const idle = () => ['seat', 'tv', 'sorter', 'desk'].includes(game().mode);
     if (!idle()) await new Promise<void>((done) => { const stop = useGame.subscribe(() => { if (idle()) { stop(); done(); } }); });
     qa.mark('warm');
+    if (!this.world.stages.has('street')) return;
     await this.world.warm(this.post);
     qa.mark('warm-done');
   }
@@ -194,19 +195,23 @@ export class Director {
     const s = solved(), put = (at: V3, yaw: number) => this.player.enter('building', v3(at), yaw);
     this.player.eye = EYE_HEIGHT;
     this.#streetTime = -1;
+    this.#handOverStarted = s.robot;
+    this.#released = s.sorting;
+    this.#welcome = s.report;
     set({ mode: 'walk', subtitle: undefined, hasKey: false, unlockedEntrance: false, place: 'office', soaked: 0, voicemail: -1, prompts: [] });
     if (chapter === 'street') {
-      await this.#travel('street', [LOBBY_DOOR[0] + 0.7, LOBBY_DOOR[1], 0.02], -Math.PI / 2);
+      try { await this.#travel('street', [LOBBY_DOOR[0] + 0.7, LOBBY_DOOR[1], 0.02], -Math.PI / 2); } catch (e) { this.#toTitle(e as Error); return; }
       this.#enterLobby();
       return;
     }
     if (this.world.current!.name === 'street') this.world.activate('office');
     const { meeting, sorting } = this.world.stages.get('office')!.doors;
     // A door that stands open needs its room behind it.
-    if (s.robot) { set({ fade: 1 }); await this.#room(s.sorting ? 'suite' : 'sorting'); set({ fade: 0 }); }
-    this.#handOverStarted = s.robot;
-    this.#released = s.sorting;
-    this.#welcome = s.report;
+    if (s.robot) {
+      set({ fade: 1 });
+      try { await this.#room(s.sorting ? 'suite' : 'sorting'); } catch (e) { this.#toTitle(e as Error); return; }
+      set({ fade: 0 });
+    }
     meeting.set(s.door, true);
     sorting.set(s.robot, true);
     this.world.stages.get('sorting')?.doors.suite.set(s.sorting, true);
@@ -241,6 +246,11 @@ export class Director {
     else { put([0.25, -9.2, 0], -0.52); set({ soaked: 120 }); }
     if (!s.voicemail && !s.unlock) this.#ring();
   }
+  /** A room did not arrive: the title tells why, and Continue tries again. */
+  #toTitle({ message }: Error) {
+    if (document.pointerLockElement) document.exitPointerLock();
+    set({ fade: 0, started: false, menu: 'title', error: message });
+  }
   #ring() { sound.ring(true, back(this.world.stages.get('office')!.anchors.phone)); }
   onPrologue?: () => void;
 
@@ -252,6 +262,7 @@ export class Director {
     set({ mode: 'walk', place: 'office', soaked: 120, subtitle: undefined });
     sound.ambience('office');
     void send('/prologue').catch(() => {});
+    this.#lead();
     setTimeout(() => { if (solved().voicemail) return; this.#ring(); if (game().mode === 'walk') say('say.washed', 'say.phoneRings'); }, 1600);
   }
 
@@ -290,11 +301,15 @@ export class Director {
     this.#syncSuite();
     this.world.stages.get('office')!.pictures.get('whiteboardRobot')!.redraw((c, w, h) => drawRobotBoard(c, w, h, this.#boardHint()));
     // At the display and at the console the runs are shown first; leaving them leads on as well.
-    if (!game().started) return;
-    if (!['sorter', 'line'].includes(game().mode)) this.#syncSorting();
-    if (solved().robot && !['tv', 'watch'].includes(game().mode)) void this.#handOver();
-    if (solved().sorting && !['sorter', 'line'].includes(game().mode)) void this.#release();
+    const { started, mode } = game();
+    if (!started) return;
+    // The code may have been typed on another device.
+    if (solved().door) this.world.stages.get('office')!.doors.meeting.set(true);
+    if (!['sorter', 'line'].includes(mode)) this.#syncSorting();
+    if (!['tv', 'watch', 'sorter', 'line', 'cutscene', ...PROLOGUE].includes(mode)) this.#lead();
   }
+  /** Goes on to the last room that the server has opened. */
+  #lead() { if (solved().sorting) void this.#release(); else if (solved().robot) void this.#handOver(); }
 
   // ---------------------------------------------------------------- interactions
   #interact() {
@@ -316,7 +331,7 @@ export class Director {
     add({ at: back(a.tv), reach: 3.6, cone: 22, label: () => 'act.tv', when: () => solved().door && !solved().robot, act: () => this.setMode('tv') });
     add({ at: back(a.whiteboard), reach: 3, key: 'Q', cone: 26, label: () => 'act.inspect', detail: 'act.whiteboard', act: () => { const p = back(a.whiteboard); this.#zoom({ at: [p[0] + 1.35, p[1], p[2]], look: p, fov: 52 }); } });
     add({ at: [0, 0, 0], reach: 1.7, cone: 34, label: () => 'act.robot', when: () => !this.course.running, act: () => this.#robotUse() });
-    add({ at: back(a.sortingDoor), reach: 1.7, label: () => 'act.entranceLocked', when: () => !solved().robot, act: () => { sound.locked(DOORS.sorting); say('say.sortingLocked'); } });
+    add({ at: back(a.sortingDoor), reach: 1.7, label: () => 'act.entranceLocked', when: () => !this.#handOverStarted, act: () => { if (solved().robot) { this.#lead(); return; } sound.locked(DOORS.sorting); say('say.sortingLocked'); } });
     add({ at: [(WELL.x0 + FIRE_DOOR.x) / 2, WELL.y1 - 2.9, -0.2], reach: 2, cone: 40, label: () => 'act.water', when: () => this.#tide.target === 0, act: () => { sound.splash(0.4); say('say.water'); } });
     add({ at: [LOBBY_LANDING[0], LOBBY_LANDING[1], LOBBY_LANDING[2] + 1.1], reach: 1.9, label: () => 'act.lobby', act: () => void this.#lobby() });
     add({ stage: 'street', at: [ENTRANCE.x, ENTRANCE.y, 1.2], reach: 2.2, cone: 35, label: () => 'act.unlockDoor', when: () => !game().unlockedEntrance, act: () => void this.#leave() });
@@ -326,7 +341,7 @@ export class Director {
     add({ at: back(a.sorter), reach: 2.2, cone: 30, label: () => 'act.sorter', detail: 'act.sorterDetail', when: inside, act: () => this.setMode('sorter') });
     add({ at: photos, reach: 3, key: 'Q', cone: 26, label: () => 'act.inspect', detail: 'act.photos', when: inside, act: () => this.#zoom({ at: [photos[0] + 1.75, photos[1], photos[2]], look: photos, fov: 50 }) });
     add({ at: posters, reach: 3, key: 'Q', cone: 24, label: () => 'act.inspect', detail: 'act.posters', when: inside, act: () => this.#zoom({ at: [posters[0], posters[1] - 1.5, posters[2]], look: posters, fov: 48 }) });
-    add({ at: back(a.suiteDoor), reach: 1.7, label: () => 'act.entranceLocked', when: () => inside() && !solved().sorting, act: () => { sound.locked(DOORS.suite); say('say.suiteLocked'); } });
+    add({ at: back(a.suiteDoor), reach: 1.7, label: () => 'act.entranceLocked', when: () => inside() && !this.#released, act: () => { if (solved().sorting) { this.#lead(); return; } sound.locked(DOORS.suite); say('say.suiteLocked'); } });
   }
   #interactSuite(a: Record<string, V3>) {
     const add = (i: Omit<Interaction, 'stage'>) => this.#interactions.push({ stage: 'building', ...i }), inside = () => game().place === 'suite';
@@ -389,8 +404,7 @@ export class Director {
     if (mode === 'walk' && before !== 'walk') this.player.glideFrom(this.camera!);
     set({ mode, prompts: [], inspected: mode === 'note' ? 'note' : mode === 'zoom' ? game().inspected : undefined });
     if (mode !== 'walk' && mode !== 'rest' && document.pointerLockElement) document.exitPointerLock();
-    if (mode === 'walk' && before === 'tv' && solved().robot) void this.#handOver();
-    if (mode === 'walk' && before === 'sorter' && solved().sorting) void this.#release();
+    if (mode === 'walk' && ['tv', 'sorter'].includes(before)) this.#lead();
   }
   sit() { this.setMode('seat'); }
   #zoom(pose: Pose, what: 'decoy' | 'object' = 'object') { this.#zoomPose = pose; set({ inspected: what }); this.setMode('zoom'); }
@@ -461,7 +475,7 @@ export class Director {
     }
     set({ watching: '' });
     await refresh();
-    if (kind === 'submission' && solved().robot) { void this.#handOver(); return; }
+    if (kind === 'submission' && solved().robot) { this.#lead(); return; }
     this.course.setCourse(PREVIEW);
     this.course.home();
     this.robot.show('wait', 'Waiting');
@@ -504,6 +518,15 @@ export class Director {
     if (this.#released) return;
     this.#released = true;
     const suite = this.#room('suite');
+    try { await this.#room('sorting'); } catch { this.#released = false; sound.bad(); return; }
+    // Solved on another device: the robot may still stand in Meeting 2, or be on its way to the door.
+    if (-this.robot.root.position.z < SORTING.y0) {
+      this.#handOverStarted = this.#runsStopped = true;
+      this.course.stop();
+      this.course.setCourse({ id: 'empty', obstacles: [] }, true);
+      this.robot.place(...WAITS.sorting, 0.5);
+    }
+    this.world.stages.get('office')!.doors.sorting.set(true);
     this.#syncSorting();
     // From here the green lamp and the door are in view.
     this.player.enter('building', v3([4.95, SORTING.y0 + 1.9, 0]), -0.5);
@@ -538,6 +561,7 @@ export class Director {
     await this.#drive([cellCentre(9, 5), [SORTING_DOOR.x, 14.1, 0]], 1.3);
     sound.robot('goal', this.#robotAt());
     try { await room; } catch { this.#handOverStarted = false; sound.bad(); return; }
+    if (this.#released) return;
     sound.unlock(DOORS.sorting);
     await wait(500);
     this.world.shade('floor');
@@ -545,13 +569,14 @@ export class Director {
     sound.door('heavy', DOORS.sorting);
     say('say.robotDoor');
     await wait(1500);
+    if (this.#released) return;
     await this.#drive([[SORTING_DOOR.x, SORTING.y0 + 0.9, 0], WAITS.sorting], 0.9);
     this.robot.show('wait', 'After you');
   }
 
   #robotUse() {
     const s = solved();
-    if (s.robot && !this.#handOverStarted) void this.#handOver();
+    if (s.sorting ? !this.#released : s.robot && !this.#handOverStarted) this.#lead();
     else say(game().hasKey ? 'say.robotFollow' : s.report ? 'say.robotSafe' : s.sorting ? 'say.robotPaper' : s.robot ? 'say.robotSorting' : 'say.robotWait');
   }
   async #pickupKey() {
@@ -645,9 +670,9 @@ export class Director {
   async #travel(name: StageName, at: V3, yaw: number) {
     set({ fade: 1 });
     qa.mark('travel');
-    try { await Promise.all([this.#ensure(name), wait(320)]); }
-    catch (e) { set({ fade: 0, error: (e as Error).message }); return; }
-    if (name === 'street') await this.world.warm(this.post);
+    await Promise.all([this.#ensure(name), wait(320)]);
+    // Without it the first look outside is only less smooth.
+    if (name === 'street') await this.world.warm(this.post).catch(() => {});
     this.world.activate(name);
     qa.mark('travel-loaded');
     this.player.enter(name === 'street' ? 'street' : 'building', v3(at), yaw);
@@ -659,7 +684,7 @@ export class Director {
   }
   async #lobby() {
     sound.door('heavy');
-    await this.#travel('street', [LOBBY_DOOR[0] + 0.7, LOBBY_DOOR[1], 0.02], -Math.PI / 2);
+    try { await this.#travel('street', [LOBBY_DOOR[0] + 0.7, LOBBY_DOOR[1], 0.02], -Math.PI / 2); } catch { set({ fade: 0 }); sound.bad(); return; }
     this.#enterLobby();
   }
   #enterLobby() {

@@ -237,7 +237,7 @@ export class World {
    * Compiles the street while the player is still inside. A scene of its own lends the compiler the lights and the fog
    * of the street, so the visible scene keeps its state and the finished shaders are found again at the door.
    */
-  warm(post: Post): Promise<void> { return (this.#warm ??= this.#compileStreet(post)); }
+  warm(post: Post): Promise<void> { return (this.#warm ??= this.#compileStreet(post).catch((e) => { this.#warm = undefined; throw e; })); }
   async #compileStreet(post: Post) {
     const { renderer } = this, root = this.stages.get('street')!.root, inside = (['office', 'stairs', 'sorting', 'suite'] as const).map((n) => this.stages.get(n)?.root);
     const scene = new THREE.Scene();
