@@ -79,9 +79,9 @@ Súlyosság: **A** blokkoló · **B** látható · **C** apróság.
 | 50 | B | minden szoba | elmosódott sütött fény és padlóminta közelről | javítva Standardon és Highon: kétszeres felbontás, a játék indulása után töltődik |
 | 51 | B | átmenetek | a szem egy képkocka alatt váltott a lépcsőház és az iroda között | javítva: a kép fokozatosan alkalmazkodik |
 | 52 | B | P3 | a köd szigetszerű foltokat vágott a tükröződésbe (e kör saját hibája) | javítva: a köd, az eső és az üveg csak gyengíti a mögötte lévő tükröt |
-| 53 | C | iroda, High | a tükörkép ferde élein apró lépcsők, a takart részeken szemcse | enyhítve, nyitott |
-| 54 | C | 07 utca | a bal oldali fal és a lomb belseje közelről még mindig nagyon sötét | nyitott |
-| 55 | C | minden szoba | a távoli lomb lapokból áll, közelről nézve felismerhető | nyitott |
+| 53 | C | iroda, High | a tükörkép ferde élein apró lépcsők, a takart részeken szemcse | tovább enyhítve (#65), nyitott |
+| 54 | C | 07 utca | a bal oldali fal és a lomb belseje közelről még mindig nagyon sötét | a lomb kissé világosabb, nyitott (#67) |
+| 55 | C | minden szoba | a távoli lomb lapokból áll, közelről nézve felismerhető | az ablakok mögött enyhítve (#63), nyitott |
 
 ## 7. kör – részletek karnyújtásnyira (a futtatón készült képekkel, High, WebGL2)
 | # | Súly | Hely | Hiba | Állapot |

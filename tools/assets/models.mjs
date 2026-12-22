@@ -71,6 +71,9 @@ function plants(g, { vertices, indices, grow, every }, level, size) {
   return cells;
 }
 
+/** Triangles below which a cell is not worth a draw call of its own. */
+const SPARSE = 260;
+
 /** All parts of one material, as cells with up to three levels: [{ levels: [geometry], far: [metres] }]. */
 function chunks(name, lists, size, kinds) {
   const plant = kinds[name], total = lists[0].reduce((n, g) => n + trianglesOf(g), 0), cut = total > HEAVY ? size : 1e6, cells = new Map();
@@ -85,6 +88,15 @@ function chunks(name, lists, size, kinds) {
     if (!cells.has(key)) cells.set(key, [[], [], []]);
     lists.forEach((list, level) => { if (!level || !g.userData.trim) cells.get(key)[level].push(list[i]); });
   });
+  // A cell with next to nothing in it joins its neighbour: a draw call costs more than its few triangles.
+  const sphere = (list) => { const box = new THREE.Box3(); for (const g of list) { g.computeBoundingBox(); box.union(g.boundingBox); } return box.getBoundingSphere(new THREE.Sphere()); };
+  for (const [key, parts] of cells) {
+    if (!parts[1].length || parts[1].reduce((n, g) => n + trianglesOf(g), 0) > SPARSE) continue;
+    const near = [...cells].filter(([k, p]) => k !== key && p[1].length).map(([, p]) => ({ p, r: sphere([...p[0], ...parts[0]]).radius })).sort((a, b) => a.r - b.r)[0];
+    if (!near || near.r > size) continue;
+    near.p.forEach((list, level) => list.push(...parts[level]));
+    cells.delete(key);
+  }
   return [...cells.values()].map((parts) => {
     const trim = !parts[1].length, levels = parts.map((list, level) => mergeGeometries(list.length ? list : [parts[level - 1][0] ?? parts[0][0]])), n = levels.map(trianglesOf);
     // A level that saves little, or a chunk that surrounds the player, is not worth a second copy.
