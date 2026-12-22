@@ -1,5 +1,5 @@
 // Takes pictures of the photo points in a real browser against the e2e build.
-// Usage: node tools/qa/shots.mjs [--only=camA,title] [--quality=lite,standard] [--webgl] [--size=1440x810] [--perf]
+// Usage: node tools/qa/shots.mjs [--only=camA,title] [--quality=lite,standard | gpu,high] [--webgl] [--size=1440x810] [--perf]
 import { mkdirSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
@@ -7,13 +7,13 @@ import { startServer } from './server.mjs';
 
 const arg = (name, fallback) => { const a = process.argv.find((x) => x === `--${name}` || x.startsWith(`--${name}=`)); return a ? (a.split('=')[1] ?? true) : fallback; };
 const root = new URL('../../', import.meta.url), day = new Date().toISOString().slice(0, 10), out = fileURLToPath(new URL(`qa/shots/${day}/`, root));
-const only = arg('only', '')?.toString().split(',').filter(Boolean), qualities = arg('quality', 'standard').split(','), [width, height] = arg('size', '1440x810').split('x').map(Number), webgl = arg('webgl', false), perf = arg('perf', false), set = arg('set', '');
+const only = arg('only', '')?.toString().split(',').filter(Boolean), list = arg('quality', 'standard').split(','), qualities = list.filter((q) => q !== 'gpu'), [width, height] = arg('size', '1440x810').split('x').map(Number), /** `gpu` in the list of presets asks for WebGPU, also where it runs in software. */ webgl = arg('webgl', false) && !list.includes('gpu'), perf = arg('perf', false), set = arg('set', '');
 mkdirSync(out, { recursive: true });
 
 const server = await startServer(8791, { HINT_MINUTES: '0,0,0' }), { base } = server;
 // Without a window the pictures are drawn in software, e.g. on a runner without a graphics card: slow, but the same.
 const headless = process.env.E2E_HEADLESS === '1', limit = headless ? 1200000 : 180000;
-const browser = await chromium.launch(headless ? { headless, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } : { channel: 'chrome', headless: false, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', `--window-size=${width + 40},${height + 130}`, ...(perf ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
+const browser = await chromium.launch(headless ? { headless, ...(webgl ? {} : { channel: 'chromium' }), args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(webgl ? [] : ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader', '--enable-features=Vulkan', '--use-vulkan=swiftshader'])] } : { channel: 'chrome', headless: false, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', `--window-size=${width + 40},${height + 130}`, ...(perf ? ['--disable-gpu-vsync', '--disable-frame-rate-limit'] : [])] });
 const results = [];
 
 /** Rooms that open in the course of the game, and what has to be solved for them. Needs the sealed vault. */
