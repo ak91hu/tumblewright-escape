@@ -121,6 +121,13 @@
       "tag": "assets-20261222-31"
     },
     {
+      "name": "chapter.dispatch.avif",
+      "chapter": "room1",
+      "size": 20593,
+      "sha256": "34b9aaddf28858425044687a3f11c59e86c0a8f1ed4cdb45bf0a595c9437416a",
+      "tag": "ui-20261222-15"
+    },
+    {
       "name": "chapter.meeting.avif",
       "chapter": "room1",
       "size": 14070,
@@ -154,6 +161,13 @@
       "size": 17789,
       "sha256": "03401b3dfceea01ffbe30c8c420efd5115fa8c6633fc2dcf7dc0e6fe4cb62474",
       "tag": "ui-20261222-13"
+    },
+    {
+      "name": "chapter.studio.avif",
+      "chapter": "room1",
+      "size": 12751,
+      "sha256": "796acc8b4c3daa9afde1f6b5b7dcc8b2c6709e9c3d0e147c737312b62ccfd7f7",
+      "tag": "ui-20261222-15"
     },
     {
       "name": "chapter.suite.avif",

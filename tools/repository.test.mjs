@@ -37,7 +37,7 @@ test('the list of assets is complete and points at releases', () => {
   const { files } = JSON.parse(read('assets.lock.json')), names = new Set(files.map((f) => f.name));
   assert.equal(names.size, files.length);
   for (const f of files) { assert.match(f.sha256, /^[0-9a-f]{64}$/, f.name); assert.ok(f.size > 0 && f.tag && f.chapter, f.name); }
-  for (const place of ['prologue', 'office', 'meeting', 'sorting', 'suite', 'street']) assert.ok(names.has(`chapter.${place}.avif`), place);
+  for (const place of ['prologue', 'office', 'meeting', 'sorting', 'suite', 'dispatch', 'studio', 'street']) assert.ok(names.has(`chapter.${place}.avif`), place);
   for (const stage of ['office', 'stairs', 'sorting', 'suite', 'street']) for (const kind of ['light', 'pano']) assert.ok(names.has(`${stage}.${kind}.ktx2`), `${stage}.${kind}`);
 });
 

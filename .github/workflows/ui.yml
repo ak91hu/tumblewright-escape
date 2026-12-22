@@ -28,10 +28,12 @@ jobs:
           still office officeA ""
           still meeting meeting "crop=1280:720:200:260,"
           still street street ""
-          # Rooms 3 and 4 as the game draws them.
-          cp tools/blender/ui/sorting.jpg tools/blender/ui/suite.jpg stills/
+          # Rooms 3 to 6 as the game draws them.
+          cp tools/blender/ui/sorting.jpg tools/blender/ui/suite.jpg tools/blender/ui/dispatch.jpg tools/blender/ui/studio.jpg stills/
           still sorting sorting ""
           still suite suite ""
+          still dispatch dispatch ""
+          still studio studio ""
           ls -l out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: pictures, path: "out/*", retention-days: 7 }
