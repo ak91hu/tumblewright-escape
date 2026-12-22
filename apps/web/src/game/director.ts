@@ -134,6 +134,7 @@ export class Director {
     for (const [name, share] of [['sorting', 0.9], ['suite', 0.94]] as const) { try { await this.#room(name); } catch { /* The door asks for it again. */ } report(share); }
     try { await this.#ensure('street'); } catch { /* Travel retries a failed download. */ }
     report(1);
+    void this.world.refine().catch(() => {});
     // Its shaders follow when the player sits at a screen, where a dropped frame goes unnoticed.
     const idle = () => ['seat', 'tv', 'sorter', 'desk'].includes(game().mode);
     if (!idle()) await new Promise<void>((done) => { const stop = useGame.subscribe(() => { if (idle()) { stop(); done(); } }); });

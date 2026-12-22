@@ -146,16 +146,18 @@ export class World {
       if (this.quality !== 'lite') root.add(this.storm.beacon);
     }
     for (const d of Object.values(loaded.doors)) root.add(d.group);
-    // The place can be played with the small pictures; the fine ones follow when everything else is there.
-    if (this.quality !== 'lite' && this.page === 'game' && FINE.includes(name)) {
-      const fine = refineStage(name, room.lightmap!);
-      if (qa.on) await fine; else void fine.catch(() => {});
-    }
+    if (qa.on && this.quality !== 'lite' && this.page === 'game' && FINE.includes(name)) await refineStage(name, room.lightmap!);
     root.visible = false;
     root.updateMatrixWorld(true);
     this.scene.add(root);
     this.stages.set(name, loaded);
     return loaded;
+  }
+
+  /** Every place can be played with the small pictures; the fine ones follow when everything else is there. */
+  async refine() {
+    if (this.quality === 'lite' || qa.on) return;
+    for (const name of FINE) if (this.stages.has(name)) await refineStage(name, rooms[name].lightmap!);
   }
 
   /** Shows stages together; the stairwell and the office are seen through the fire door. */
