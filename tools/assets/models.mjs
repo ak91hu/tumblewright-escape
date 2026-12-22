@@ -105,8 +105,8 @@ function seen(name, lists, eye, { upTo, ahead }) {
   return [{ levels: [mergeGeometries([...levels[0]].filter(([, g]) => inView(g)).map(([key, g]) => levels[pick(g)].get(key)))], far: [] }];
 }
 
-/** Nothing but mugs, keys, paper and the like: no part is larger than 40 cm. */
-const small = (list) => list.every((g) => { g.computeBoundingSphere(); return g.boundingSphere.radius < 0.2; });
+/** Nothing but mugs, keys, paper and the like: no part is larger than 40 cm. Joints and seals that only show from close by do not count. */
+const small = (list) => list.filter((g) => !g.userData.trim).every((g) => { g.computeBoundingSphere(); return g.boundingSphere.radius < 0.2; });
 
 /** Orders vertices and triangles for the compressor and the vertex cache. */
 function ordered(g) {
