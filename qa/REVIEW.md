@@ -107,3 +107,20 @@ Súlyosság: **A** blokkoló · **B** látható · **C** apróság.
 | 74 | C | szövet, üveg | negatív szám hatványa előfordulhatott az anyagokban | javítva |
 | 75 | B | iroda | a lépcsőház vizének tükörképe akkor is készült, amikor a víz nem látszott | javítva: a látómezőn kívül kimarad |
 | 76 | B | minden szoba | sok, szinte üres modelldarab külön rajzolási hívással | javítva: a szomszédjukhoz kerülnek; Lite-on minden mért nézetben kevesebb a hívás, mint a kör előtt |
+
+## 8. kör – két új szoba az iroda alatt (a futtatón készült képekkel, Standard, Lite és High, WebGL2)
+| # | Súly | Hely | Hiba | Állapot |
+|---|---|---|---|---|
+| 77 | A | 5. és 6. szoba | a pult a bejárattól nézve eltakarta az állomásokat, illetve a képkereteket | javítva: mindkét pult a nézővonalon kívül áll |
+| 78 | A | 5. és 6. szoba | a nyitott ajtón át a lépcsőház helyett az ég látszott | javítva: a lépcsőház látszik, amíg az ajtónyílás a képben van |
+| 79 | A | 5. szoba | a nyugati oldal és a zöld burkolat majdnem fekete | javítva: világosabb vakolat és festék, erősebb függőlámpák, három karos lámpa a rekeszek fölött, saját sütött fény |
+| 80 | A | 6. szoba | sötét és szürke, a fehér tégla mennyezeti lapnak látszott | javítva: saját téglaminta, hat lámpa, amelyek a mennyezetet is megvilágítják, saját sütött fény |
+| 81 | B | 6. szoba | a papír, a keretek és a lábazat szürkébb a mellettük lévő falnál: a mennyezetre világító lámpák fénye nem jutott el a szondákig | javítva: a fényforrás a legfelső szondasor alatt van |
+| 82 | B | 5. szoba | a csőposta gyűrűi tömör korongnak látszottak, a cső üvege alig látszott, a függőleges csövek fénycsőnek hatottak | javítva: nyitott gyűrűk, külön üveganyag szélesebb peremmel |
+| 83 | B | 6. szoba | a száradó lapokon nem látszott a nyomat, mert a papír mögött volt | javítva |
+| 84 | B | 6. szoba | sötét csík a vágóasztal élén a sütött fény túl kevés képpontja miatt | javítva: az asztal a szondáktól kapja a fényt |
+| 85 | B | lépcsőház, 1. és 2. emelet | az ajtó jobb oldalán fekete fal | javítva: második lámpa a pihenő fölött, újrasütött fény |
+| 86 | A | lépcsőház | a pihenőről 420 rajzolási hívás | javítva: minden hely csak annyiban rajzolódik, amennyit az ajtónyílás megmutat; ami mellette van, csak a nap árnyéktérképén vesz részt |
+| 87 | B | lépcsőház | a két nyitott szoba közötti lépcsőfordulóból csak az egyik szoba látszott | javítva |
+| 88 | C | 6. szoba ablakai | a fák alatt üres, egyenletes gyep látszik, a távolban köd | nyitott |
+| 89 | C | 5. szoba | a mennyezet alatti csövek széle távolról szaggatott vonal (#68) | nyitott |
