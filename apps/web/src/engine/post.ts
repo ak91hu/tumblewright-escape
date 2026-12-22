@@ -110,7 +110,7 @@ function mirrored(color: N, depth: N, normals: N, camera: THREE.Camera): N {
   return Fn(([base]: N[]) => {
     const out: N = base.toVar(), at: N = screenUV, n: N = normals.sample(at).rgb.toVar(), share: N = length(n).sub(1).clamp(0, 1).toVar();
     If(share.greaterThan(0.1), () => {
-      const p: N = place(at).toVar(), view: N = normalize(p).toVar(), normal: N = normalize(n).toVar(), ray: N = reflect(view, normal).toVar(), shift: N = interleavedGradientNoise(screenCoordinate).toVar();
+      const p: N = place(at).toVar(), view: N = normalize(p).toVar(), normal: N = normalize(n).toVar(), ray: N = reflect(view, normal).toVar(), shift: N = interleavedGradientNoise(screenCoordinate).mul(0.2).add(0.4).toVar();
       const before: N = float(0).toVar(), found: N = float(0).toVar(), s: N = vec2(0).toVar();
       const gap = (t: N): N => { const q: N = p.add(ray.mul(t)).toVar(); s.assign(getScreenPosition(q, proj)); return place(s).z.sub(q.z); };
       Loop(32, ({ i }: N) => {
@@ -118,9 +118,9 @@ function mirrored(color: N, depth: N, normals: N, camera: THREE.Camera): N {
         If(min(min(s.x, s.y), min(s.x.oneMinus(), s.y.oneMinus())).lessThan(0).or(p.z.add(ray.z.mul(t)).greaterThan(-0.05)), () => { Break(); });
         If(g.greaterThan(0.004).and(g.lessThan(t.mul(0.3).add(0.15))), () => {
           const lo: N = before.toVar(), hi: N = t.toVar();
-          for (let r = 0; r < 5; r++) { const half: N = lo.add(hi).mul(0.5).toVar(), inside: N = step(0, gap(half)).toVar(); hi.assign(mix(hi, half, inside)); lo.assign(mix(half, lo, inside)); }
+          for (let r = 0; r < 6; r++) { const half: N = lo.add(hi).mul(0.5).toVar(), inside: N = step(0, gap(half)).toVar(); hi.assign(mix(hi, half, inside)); lo.assign(mix(half, lo, inside)); }
           // On a real surface the gap closes; behind the edge of something nearer it stays open, and the ray goes on.
-          If(gap(hi).lessThan(t.mul(0.03).add(0.03)), () => { found.assign(1); Break(); });
+          If(gap(hi).lessThan(t.mul(0.05).add(0.05)), () => { found.assign(1); Break(); });
         });
         before.assign(t);
       });

@@ -135,7 +135,7 @@ function rain(count: number) {
   m.positionNode = p.add(side.mul(positionGeometry.x).mul(distance.mul(0.0008).add(0.0008))).add(axis.mul(positionGeometry.y).mul(a.w.mul(a.w).mul(0.5).add(0.18)));
   // A drop is a lens: it shows the sky faintly and the fire strongly, and every one of them a little differently.
   m.colorNode = vec3(0.24, 0.27, 0.31).mul(skies.storm.gain).add(ember(positionWorld));
-  m.opacityNode = smoothstep(0.5, 0, positionGeometry.y.abs()).mul(openSky(positionWorld)).mul(smoothstep(0.35, 1.8, distance)).mul(a.w.mul(0.16).add(0.05));
+  m.opacityNode = smoothstep(0.5, 0, positionGeometry.y.abs()).mul(openSky(positionWorld)).mul(smoothstep(0.35, 1.8, distance)).mul(a.w.mul(0.12).add(0.04));
   mesh.renderOrder = 5;
   return mesh;
 }

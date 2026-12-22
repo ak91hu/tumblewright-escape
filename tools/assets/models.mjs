@@ -35,7 +35,7 @@ function reachable({ levels, far }, reach) {
 /** Rounded numbers compress far better. The grid is the same everywhere, so faces that touch still do. */
 const GRID = 8192, snap = (v) => Math.round(v * GRID) / GRID;
 /** Models for one fixed place: the stage, the anchor of the eye, and the metres up to which each level is kept. `ahead`: the eye always looks north, so trees beside and behind it are left out. */
-const VIEWS = { desk: { stage: 'office', eye: 'seat', upTo: [1.6, 4], ahead: true }, robot: { stage: 'office', eye: 'tv', upTo: [7, 12], lightmap: true } };
+const VIEWS = { desk: { stage: 'office', eye: 'seat', upTo: [1.6, 3], ahead: true }, robot: { stage: 'office', eye: 'tv', upTo: [7, 12], lightmap: true } };
 const centreOf = (g) => { g.computeBoundingBox(); const c = g.boundingBox.getCenter(new THREE.Vector3()); return c.set(snap(c.x), snap(c.y), snap(c.z)); };
 const trianglesOf = (g) => (g.index?.count ?? g.attributes.position.count) / 3;
 
