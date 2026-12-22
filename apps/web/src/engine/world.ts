@@ -15,7 +15,7 @@ import { qa } from '../qa';
 import { useSettings, type Quality } from '../settings';
 
 /** Places whose baked light also comes in twice the detail, see tools/assets/lightmap.mjs. */
-const FINE: StageName[] = [];
+const FINE: StageName[] = ['office', 'sorting', 'suite'];
 type Region = 'office' | 'floor' | 'sorting' | 'suite' | 'street';
 export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail }
 
