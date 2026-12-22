@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { buildDirectorChair, buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { BELOW, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
 import { closeUp, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
@@ -8,15 +8,20 @@ import { loadModel, SMALL, type Detail } from './models';
 import { Papers } from './papers';
 import { part, signs } from './parts';
 import { GRADES, PRESETS, type Grade, type Post } from './post';
+import { Press } from './press';
 import { Sorter } from './sorter';
 import { dust, Storm } from './storm';
+import { Tubes } from './tubes';
 import { StairWater, streetWater, Surge } from './water';
 import { qa } from '../qa';
 import { useSettings, type Quality } from '../settings';
 
 /** Places whose baked light also comes in twice the detail, see tools/assets/lightmap.mjs. */
 const FINE: StageName[] = ['office', 'sorting', 'suite'];
-type Region = 'office' | 'floor' | 'sorting' | 'suite' | 'street';
+/** The two rooms below the office, behind the landings of the stairwell. */
+export type Lower = 'dispatch' | 'studio';
+const LOWER = { dispatch: DISPATCH, studio: STUDIO };
+type Region = 'office' | 'floor' | 'sorting' | 'suite' | Lower | 'street';
 export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail }
 
 /** Hinged or sliding leaf with a collider that follows its state. */
@@ -53,6 +58,10 @@ export class World {
   directorChair?: THREE.Group;
   papers?: Papers;
   sorter?: Sorter;
+  tubes?: Tubes;
+  press?: Press;
+  /** Trees, lawn and far houses. They came with the office, but the rooms below it see them too. */
+  outside?: THREE.Group;
   water?: StairWater;
   surge?: Surge;
   storm?: Storm;
@@ -76,7 +85,13 @@ export class World {
     this.#anisotropy = quality === 'lite' ? 4 : 8;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.sun.castShadow = this.#roof.castShadow = true;
+    this.sun.castShadow = true;
+    for (const [y0, y1, z, x0] of [[-24.5, 28.6, 3.12, -8.4], ...Object.values(LOWER).map((r) => [r.y0 - 0.1, r.y1 + 0.2, r.z + r.h + 0.12, r.x0 - 0.2])]) {
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(BELOW.x1 + 0.07 - x0, 0.1, y1 - y0), new THREE.MeshBasicNodeMaterial({ colorWrite: false, depthWrite: false }));
+      slab.position.set(...toWorld([(x0 + BELOW.x1 + 0.07) / 2, (y0 + y1) / 2, z]));
+      slab.castShadow = true;
+      this.#roof.add(slab);
+    }
     this.scene.add(this.#roof);
     if (quality === 'high') this.scene.add((this.#dust = dust(1000, this.#drift)));
     this.sun.shadow.autoUpdate = false;
@@ -126,6 +141,8 @@ export class World {
       root.add(this.sorter.group);
       loaded.doors = { suite: innerDoor(SUITE_DOOR, place) };
     }
+    if (name === 'dispatch') root.add((this.tubes = new Tubes(model.anchors.signal)).group);
+    if (name === 'studio') root.add((this.press = new Press(model.anchors.signal, pictures.get('studioSheet')!)).group);
     if (name === 'suite') {
       this.directorChair = part(buildDirectorChair, place);
       this.papers = new Papers();
@@ -137,7 +154,7 @@ export class World {
       root.add(this.water.group);
       const { door, bar } = fireDoor(place);
       this.pushBar = bar;
-      loaded.doors = { fire: door };
+      loaded.doors = { fire: door, dispatch: lowerDoor(DISPATCH.z, place), studio: lowerDoor(STUDIO.z, place), dispatchGate: gate(GATES.dispatch, place), studioGate: gate(GATES.studio, place) };
     }
     if (name === 'street') {
       loaded.doors = { entrance: entranceDoor(place) };
@@ -149,6 +166,7 @@ export class World {
     for (const d of Object.values(loaded.doors)) root.add(d.group);
     if (qa.on && this.quality !== 'lite' && this.page === 'game' && FINE.includes(name)) await refineStage(name, room.lightmap!);
     root.visible = false;
+    if (model.outside) { this.outside = model.outside; this.outside.visible = false; this.outside.updateMatrixWorld(true); this.scene.add(this.outside); }
     root.updateMatrixWorld(true);
     this.scene.add(root);
     this.stages.set(name, loaded);
@@ -162,12 +180,12 @@ export class World {
   }
 
   /** Shows stages together; the stairwell and the office are seen through the fire door. */
-  show(...names: StageName[]) { for (const [name, s] of this.stages) s.root.visible = names.includes(name); this.#roof.visible = !names.includes('street'); if (this.#dust) this.#dust.visible = this.#roof.visible; }
+  show(...names: StageName[]) { for (const [name, s] of this.stages) s.root.visible = names.includes(name); this.#roof.visible = !names.includes('street'); if (this.#dust) this.#dust.visible = this.#roof.visible; if (this.outside) this.outside.visible = names.includes('office'); }
   #dust?: THREE.InstancedMesh;
   #drift = uniform(20);
 
   /** Lies on the ceilings and is never drawn. The ceilings alone touch the walls, and the bias of the sun map would let a line of sun through there. */
-  #roof = new THREE.Mesh(new THREE.BoxGeometry(15.67, 0.1, 53.1).translate(-0.565, 3.12, -2.05), new THREE.MeshBasicNodeMaterial({ colorWrite: false, depthWrite: false }));
+  #roof = new THREE.Group();
 
   /** Switches sky, sun and reflections to the place of a stage. */
   activate(name: StageName) {
@@ -201,11 +219,12 @@ export class World {
 
   #region?: Region;
   /** Which part of the floor the sun map covers: the office, all of it once room 3 is open, or only one of the rooms behind it, which is then sharper. */
-  shade(region: Region) { if (region !== this.#region) { this.#fitShadow(region); this.sun.shadow.needsUpdate = true; } }
+  shade(region: Region) { region = this.#seen ?? region; if (region !== this.#region) { this.#fitShadow(region); this.sun.shadow.needsUpdate = true; } }
   #fitShadow(name: Region) {
     this.#region = name;
     const outside = name === 'street', dir = new THREE.Vector3(...toWorld((outside ? STORM : OFFICE_SUN).dir)).normalize(), size = PRESETS[this.quality].shadow;
-    const box = outside ? new THREE.Box3(new THREE.Vector3(-3, 0, -20), new THREE.Vector3(26, 9, 32)) : new THREE.Box3(new THREE.Vector3(name === 'suite' || name === 'sorting' ? -1 : -8.4, 0, { office: -15.2, sorting: -22.4, suite: -28.6, floor: -28.6 }[name as Exclude<Region, 'street'>]), new THREE.Vector3(7.3, 3, name === 'suite' ? -15 : name === 'sorting' ? -8.8 : 21.5));
+    const lower = name === 'dispatch' || name === 'studio' ? LOWER[name] : undefined;
+    const box = lower ? new THREE.Box3(new THREE.Vector3(lower.x0 - 0.2, lower.z, -lower.y1 - 0.1), new THREE.Vector3(lower.x1 + 0.1, lower.z + lower.h + 0.05, -lower.y0 + 0.2)) : outside ? new THREE.Box3(new THREE.Vector3(-3, 0, -20), new THREE.Vector3(26, 9, 32)) : new THREE.Box3(new THREE.Vector3(name === 'suite' || name === 'sorting' ? -1 : -8.4, 0, { office: -15.2, sorting: -22.4, suite: -28.6, floor: -28.6 }[name as Exclude<Region, 'street' | Lower>]), new THREE.Vector3(7.3, 3, name === 'suite' ? -15 : name === 'sorting' ? -8.8 : 21.5));
     const centre = box.getCenter(new THREE.Vector3()), shadow = this.sun.shadow, cam = shadow.camera;
     this.sun.position.copy(centre).addScaledVector(dir, -90);
     this.sun.target.position.copy(centre);
@@ -239,10 +258,10 @@ export class World {
    */
   warm(post: Post): Promise<void> { return (this.#warm ??= this.#compileStreet(post).catch((e) => { this.#warm = undefined; throw e; })); }
   async #compileStreet(post: Post) {
-    const { renderer } = this, root = this.stages.get('street')!.root, inside = (['office', 'stairs', 'sorting', 'suite'] as const).map((n) => this.stages.get(n)?.root);
+    const { renderer } = this, root = this.stages.get('street')!.root, inside: (THREE.Object3D | undefined)[] = [this.#roof, this.outside, ...[...this.stages.values()].filter((s) => s.name !== 'street').map((s) => s.root)];
     const scene = new THREE.Scene();
     // The objects stay children of the real scene; this one only lists them, in the same order.
-    scene.children = this.scene.children.filter((o) => o !== this.#dust && !inside.includes(o as THREE.Group));
+    scene.children = this.scene.children.filter((o) => o !== this.#dust && !inside.includes(o));
     scene.fog = STORM_FOG;
     scene.background = skyTexture(STORM);
     // The compiler merges textures that are the same object. The sky must differ from the empty reflection of the street
@@ -273,6 +292,29 @@ export class World {
     return Boolean(door && door.open === 0 && door.target === 0 && y < FIRE_DOOR.y && x > WELL.x0 && x < WELL.x1 && y > WELL.y0);
   }
 
+  #seen?: Lower;
+  /**
+   * Called once per frame, after the game has decided what else is drawn. A room below the office is drawn only while the
+   * eye is in it or can look through its open door, and then the sun shines there. Returns the room that the eye is in.
+   */
+  below(eye: THREE.Vector3): Lower | undefined {
+    const [x, y, z] = [eye.x, -eye.z, eye.y], stairs = this.stages.get('stairs'), office = this.stages.get('office');
+    let here: Lower | undefined;
+    this.#seen = undefined;
+    for (const name of ['dispatch', 'studio'] as const) {
+      const stage = this.stages.get(name), room = LOWER[name], level = z - room.z;
+      if (!stage) continue;
+      const inside = level > 0 && level < room.h && x > room.x0 && x < room.x1 && y > room.y0 - 0.1 && y < room.y1;
+      stage.root.visible = inside || (stairs!.doors[name].open > 0 && level > -0.4 && level < 4.2 && y < room.y0 && x > WELL.x0 && x < WELL.x1 && y > WELL.y0);
+      if (stage.root.visible) this.#seen = name;
+      if (inside) here = name;
+    }
+    if (here && stairs && office) { office.root.visible = false; for (const s of ['sorting', 'suite'] as const) { const other = this.stages.get(s); if (other) other.root.visible = false; } stairs.root.visible = stairs.doors[here].open > 0 || y < BELOW.y0 + 2.5; }
+    if (this.#seen) this.shade(this.#seen);
+    if (this.outside) this.outside.visible = Boolean(this.#seen || office?.root.visible);
+    return here;
+  }
+
   grade(where: StageName): Grade { return GRADES[where]; }
 
   #dirty = false;
@@ -288,9 +330,10 @@ export class World {
     if (!useSettings.getState().reduceMotion) this.#drift.value += dt;
     const eye = this.#eye.copy(camera.position);
     if (camera.layers.isEnabled(SMALL) === shut) { if (shut) camera.layers.disable(SMALL); else camera.layers.enable(SMALL); this.updateShadows(); }
-    for (const s of this.stages.values()) if (s.root.visible && s.detail.look(eye)) this.updateShadows();
+    for (const s of this.stages.values()) if ((s.root.visible || (s.name === 'office' && this.outside?.visible)) && s.detail.look(eye)) this.updateShadows();
     if (this.#dirty && (dt < 1 / 40 || ++this.#skipped >= 4)) { this.sun.shadow.needsUpdate = true; this.#dirty = false; this.#skipped = 0; }
     for (const s of this.stages.values()) for (const d of Object.values(s.doors)) if (d.update(dt)) this.updateShadows();
+    if (this.tubes?.update(dt) || this.press?.update(dt)) this.updateShadows();
     if (this.current?.name === 'street') this.storm?.update(dt, this.time, eye.x < 0.2);
   }
 }
@@ -336,6 +379,18 @@ function fireDoor(place: Place) {
   group.add(bar);
   group.position.set(...toWorld([x - w / 2 + 0.01, y - 0.04, 0]));
   return { bar, door: new Door(group, solidAt([x, y - 0.06, 1], [w, 0.12, 2.1]), (o) => { group.rotation.y = o * 1.68; }, 0.75) };
+}
+/** The doors of the rooms below: like the fire door, without a pane. They swing into the room. */
+function lowerDoor(z: number, place: Place) {
+  const { x, y, w } = FIRE_DOOR, group = part((b) => { buildFireDoor(b, false); buildPushBar(b); }, place);
+  group.position.set(...toWorld([x - w / 2 + 0.01, y - 0.04, z]));
+  return new Door(group, solidAt([x, y - 0.06, z + 1], [w, 0.12, 2.1]), (o) => { group.rotation.y = o * 1.6; }, 1.2);
+}
+/** The grille disappears in its box: the tubes come closer together on the way up. */
+function gate({ x, y, z, w, h }: typeof GATES.dispatch, place: Place) {
+  const group = part((b) => buildGate(b, w, h), place);
+  group.position.set(...toWorld([x, y, z + 2.55]));
+  return new Door(group, solidAt([x, y, z + h / 2], [w, 0.08, h]), (o) => { group.scale.y = Math.max(0.01, 1 - o); group.visible = o < 0.995; }, 1.8);
 }
 function entranceDoor(place: Place) {
   const { x, y, w, h } = ENTRANCE, group = new THREE.Group(), leaves = [-1, 1].map((s) => {

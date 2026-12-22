@@ -8,7 +8,7 @@ import { prepare } from './parts';
 
 /** A piece of a stage with its levels of detail, finest first. `far` holds the distances at which the next one takes over. */
 interface Chunk { centre: THREE.Vector3; levels: THREE.Mesh[]; far: number[]; level: number }
-export interface Model { group: THREE.Group; solids: Solid[]; labels: Label[]; anchors: Record<string, V3>; detail: Detail }
+export interface Model { group: THREE.Group; solids: Solid[]; labels: Label[]; anchors: Record<string, V3>; detail: Detail; /** What stands outside the windows, which several stages look at. */ outside?: THREE.Group }
 
 /** Share of the switching distance by which a chunk must come closer again before it returns to the finer level. */
 const HYSTERESIS = 0.12;
@@ -54,11 +54,11 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 /** Loads the static geometry of a stage (tools/assets/models.mjs) and, once the light of the place is `ready`, gives it the materials. */
 export async function loadModel(stage: StageName, place: Place, skip: number, file: string, ready: Promise<unknown>): Promise<Model> {
-  const [{ scene }, fine] = await Promise.all([loader.loadAsync(bakedUrl(`${file}.glb`)), skip || file !== stage ? undefined : loader.loadAsync(bakedUrl(`${file}.fine.glb`)), ready]), group = new THREE.Group(), detail = new Detail(skip);
+  const [{ scene }, fine] = await Promise.all([loader.loadAsync(bakedUrl(`${file}.glb`)), skip || file !== stage ? undefined : loader.loadAsync(bakedUrl(`${file}.fine.glb`)), ready]), group = new THREE.Group(), outside = new THREE.Group(), detail = new Detail(skip);
   scene.updateMatrixWorld(true);
   const nearest = new Map(fine?.scene.children.map((o) => [o.userData.at as number, o as THREE.Mesh]));
   for (const [i, node] of scene.children.entries()) {
-    const { material: name, far, small, from = 0, fine: apart, trim } = node.userData as { material: MaterialName; far: number[]; small: boolean; from?: number; fine?: boolean; trim?: boolean };
+    const { material: name, far, small, from = 0, fine: apart, trim, outside: beyond } = node.userData as { material: MaterialName; far: number[]; small: boolean; from?: number; fine?: boolean; trim?: boolean; outside?: boolean };
     if (skip && trim) continue;
     const m = material(name, place, 'uv1' in ((node.children[0] as THREE.Mesh).geometry?.attributes ?? {}));
     const levels = [...node.children].sort((a, b) => a.userData.level - b.userData.level) as THREE.Mesh[], first = nearest.get(i), missing = apart && !first ? 1 : 0;
@@ -68,8 +68,8 @@ export async function loadModel(stage: StageName, place: Place, skip: number, fi
       mesh.matrixAutoUpdate = false;
       mesh.updateMatrix();
       if (stage === 'office' && !MIRRORED.has(name)) mesh.layers.set(small ? SMALL : UNMIRRORED);
-      group.add(prepare(mesh, name, m));
+      (beyond ? outside : group).add(prepare(mesh, name, m));
     }
   }
-  return { group, detail, ...(scene.userData as Pick<Model, 'solids' | 'labels' | 'anchors'>) };
+  return { group, detail, ...(outside.children.length && { outside }), ...(scene.userData as Pick<Model, 'solids' | 'labels' | 'anchors'>) };
 }
