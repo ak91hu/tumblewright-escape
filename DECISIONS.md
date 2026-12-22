@@ -183,11 +183,24 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Játékosítás:** csillagok, sorozat, percszámláló, újrajátszható feladatok, a végén saját plakát. Ranglista továbbra sincs.
 - **Nem mértük,** hogy a szobák növelik-e a játékosok kedvét az AI-hoz; ehhez játékosok kellenek.
 
+## ADR-033 – Játék telefonon
+**Cél:** a játék telefonon is végigjátszható és jól olvasható, miközben egérrel és billentyűzettel semmi sem változik.
+
+- **Mi számít telefonnak:** az, hogy az elsődleges mutató ujj (`pointer: coarse`), nem az ablak mérete. Kis ablak egérrel a régi elrendezést kapja. Érintőképernyős laptopon a gombok az első érintésre jelennek meg, és az egér mozdulására eltűnnek.
+- **Egy szabályrendszer:** a képernyőgombok ugyanazokat a billentyűeseményeket küldik, amelyeket a játék eddig is kezelt, így nem alakulhat ki két eltérő működés. Csak az a gomb látszik, amelyik épp csinál valamit.
+- **Bot:** ott jelenik meg, ahová a bal hüvelykujj leér, és követi, ha az ujj messzebb csúszik. A sebesség arányos, a szélén futás. A „Press once” beállítással a futás az ujj felemeléséig tart.
+- **Oldalak:** az 1440 × 812-es tábla telefonra kicsinyítve olvashatatlan (6-7 képpontos betűk), ezért mind a hat oldalnak saját elrendezése van. A játékban nem a 3D-s monitoron, hanem a teljes képernyőn nyílnak meg; közben a szoba nem rajzolódik, ami energiát és hőt takarít meg.
+- **Kódszerkesztő:** telefonon egyszerű szövegmező. A Monaco hivatalosan nem támogatja a mobilböngészőket, és több megabájt.
+- **Kép:** Lite, legfeljebb kétszeres képpontsűrűség, 85%-ról induló és a sebességhez igazodó felbontás. Ha a kisebb felbontás nem gyorsít (30 Hz-es energiatakarékos mód), visszaáll az élesebb kép; amelyik fokozat egyszer lassú volt, azt nem próbálja újra.
+- **Megszakítás:** hívás vagy alkalmazásváltás szünetelteti a játékot. Ha a rendszer elveszi a grafikát, az oldal az utolsó mentett ponttól indul újra; ha egy percen belül megismétlődik, hibaüzenet jön.
+- **Nem tiltjuk a nagyítást** az oldalakon, mert az akadálymentességi hiba volna.
+- **Nem mértük** valódi telefonon, sem a sebességet, sem a melegedést, sem a Safarit.
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|
 | 05 `/robot/` | a flipchart és a székek kisebbek, a cellájukon belül maradnak | a spec szerint egy tárgy sem érhet a szomszéd cellába |
 | 01 iroda | a szoba 36 × 15,4 m, több zónával | a Blender-jelenet csak a kamera előtti részt építi meg |
-| 06 Case file | „Continue on your laptop” a „phone” helyett | a spec kizárja az érintőképernyős vezérlést, a párosítást a laptophoz írja |
+| 06 Case file | „Continue on your laptop” a „phone” helyett | a párosítás a laptophoz készült; azóta telefonon is játszható (ADR-033) |
 | 08 beállítások | a presetek mellett fps-cél áll, nem letöltési méret | a letöltés minden preseten azonos, kb. 24 MB; a 28/52/86 MB valótlan volna |
 | 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | az 1. szobában öt segítség, a többiben három-három tipp van, összesen 20 |

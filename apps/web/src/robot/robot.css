@@ -60,7 +60,7 @@
 :root[data-small] .certificate { max-height: 96%; overflow: auto; padding: 18px; } :root[data-small] .certificate h2 { font-size: 25px; }
 :root[data-small] .panel { padding: 12px; font-size: 15px !important; }
 :root[data-small] .tabs button { min-height: 44px; padding: 0 18px; }
-:root[data-small] .task { flex: none; min-height: 0; max-height: none; overflow: visible; padding: 2px 14px 10px; } :root[data-small] .task pre { font-size: 12.5px; overflow-x: auto; white-space: pre; }
+:root[data-small] .task { flex: none; min-height: 0; max-height: none; overflow: visible; padding: 2px 14px 10px; } :root[data-small] .task pre { font-size: 12.5px; white-space: pre-wrap; }
 :root[data-small] .code { min-height: 200px; } :root[data-small] .file { flex-wrap: wrap; font-size: 14px; } :root[data-small] .file em { text-align: left; }
 :root[data-small] textarea.editor { width: 100%; min-height: 150px; border: 0; border-radius: 0; background: none; resize: none; font: 14px/1.5 'JetBrains Mono Variable', monospace; white-space: pre; overflow: auto; }
 :root[data-small] .panel .cards { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); } :root[data-small] .panel .result button { min-height: 44px; }

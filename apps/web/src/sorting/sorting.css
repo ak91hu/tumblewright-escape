@@ -58,7 +58,9 @@
 :root[data-small] .table { display: contents; }
 :root[data-small] .table > :is(h2, div, .note, .fault, .ghost) { margin: 8px 12px 0; }
 :root[data-small] .table .note { position: static; }
-:root[data-small] .table h2 button { min-height: 44px; }
+:root[data-small] .table h2 { flex-wrap: nowrap; } :root[data-small] .table h2 span { flex: none; } :root[data-small] .table h2 button { min-height: 44px; }
+/* The number stands beside the button that needs it. */
+:root[data-small] .table h2 em { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 :root[data-small] .table > div { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
 :root[data-small] .table figure { width: auto; }
 :root[data-small] .table figcaption { height: auto; min-height: 32px; flex-wrap: wrap; gap: 0 5px; padding: 3px 4px; }

@@ -107,7 +107,15 @@ export class Touch {
     // Sound and fullscreen may only follow from a finished touch.
     addEventListener('pointerup', finger(() => wake()), { signal });
     const codeOf = (e: Event) => (e.target as Element).closest<HTMLElement>('[data-code]')?.dataset.code;
-    hud.addEventListener('pointerdown', (e) => { const code = codeOf(e); if (!code) return; e.preventDefault(); this.#held.set(e.pointerId, code); this.press(code, true); }, { signal });
+    hud.addEventListener('pointerdown', (e) => {
+      const code = codeOf(e), el = e.target as Element;
+      if (!code) return;
+      e.preventDefault();
+      // The button may be drawn anew while it is held.
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId);
+      this.#held.set(e.pointerId, code);
+      this.press(code, true);
+    }, { signal });
     // A screen reader only sends clicks.
     hud.addEventListener('click', (e) => { const code = codeOf(e); if (code && !e.detail) { this.press(code, true); setTimeout(() => this.press(code, false), 120); } }, { signal });
     addEventListener('contextmenu', (e) => { if (useDevice.getState().touch) e.preventDefault(); }, { signal });
