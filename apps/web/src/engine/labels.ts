@@ -142,7 +142,9 @@ const tape = (text: string): Art => plain(2600, (c, w, h) => {
   // Fine creases across, and a shade where the thumb pressed it down.
   for (let i = 0; i < w / 5; i++) { c.fillStyle = i % 2 ? 'rgba(255,250,225,.2)' : 'rgba(120,98,50,.1)'; c.fillRect(i * 5 + jitter(4), 0, 1 + Math.abs(jitter(2)), h); }
   c.fillStyle = 'rgba(90,70,35,.13)'; c.fillRect(0, h * 0.9, w, h * 0.1); c.restore();
-  hand(c, text, w / 2, h * 0.52, h * 0.72, '#20222c', 'center', 0.006);
+  // Long words are written smaller, so that they end before the torn edge.
+  c.font = `700 ${h * 0.72}px ${HAND}`;
+  hand(c, text, w / 2, h * 0.52, h * 0.72 * Math.min(1, (w * 0.84) / c.measureText(text).width), '#20222c', 'center', 0.006);
 });
 
 /** Dark plate with the number of the floor, as in flood.py. */

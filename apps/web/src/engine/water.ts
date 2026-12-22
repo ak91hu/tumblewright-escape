@@ -50,7 +50,7 @@ class Falls {
     for (const [n, { x, w, z }] of FALLS.entries()) for (const layer of [0, 1, 2]) {
       const mist = layer === 2, g = new THREE.PlaneGeometry(1, 1, 14, 48), m: N = new THREE.MeshStandardNodeMaterial({ transparent: true, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, roughness: 0.12 });
       const u: N = positionGeometry.x.add(0.5), k: N = positionGeometry.y.oneMinus().sub(0.5), end: N = max(0.01, float(z).sub(this.level)).mul(2 / 9.81).sqrt(), fall: N = k.mul(end).toVar();
-      const sway: N = noise(vec2(u.mul(0.21).add(n * 0.3 + layer * 0.17), t.mul(0.35).sub(fall.mul(0.5)))).rg.sub(0.5).mul(fall).mul(0.34);
+      const sway: N = noise(vec2(u.mul(0.1).add(n * 0.3 + layer * 0.17), t.mul(0.16).sub(fall.mul(0.2)))).rg.sub(0.5).mul(fall).mul(0.34);
       m.positionNode = vec3(u.sub(0.5).mul(fall.mul(-0.35).add(1)).mul(mist ? w * 1.7 : w).add(x + w / 2).add(sway.x), float(z - 0.004).sub(fall.mul(fall).mul(4.905)), float(-EDGE + 0.03 + layer * 0.025).add(fall.mul(STEP)).add(sway.y));
       const across: N = varying(u), time0: N = varying(fall), share: N = varying(k), rush: N = t.mul(1.9).add(layer * 0.4 + n * 0.7);
       // The pattern is carried along by the fall, so the strands stretch the faster they get.
