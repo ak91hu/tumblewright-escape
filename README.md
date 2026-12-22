@@ -41,6 +41,10 @@ You come to in a stairwell that is filling with water. Between you and the stree
 </tr>
 <tr>
 <td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/suite-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/suite-high-webgl2.webp" alt="A director’s office with a wall screen that reads One page, please, and papers all over the floor" width="100%"></a><br><sub>Room 4: ten minutes to the board call</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-42/dispatch-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-42/dispatch-high-webgl2.webp" alt="A panelled night office with a chequered floor: three pneumatic tube stations in green, orange and blue, glass tubes under the ceiling and low sun on a map table" width="100%"></a><br><sub>Room 5: the night desk</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-42/studio-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-42/studio-high-webgl2.webp" alt="A print studio with a white brick wall, three empty poster frames, an orange press and fresh prints drying on a line" width="100%"></a><br><sub>Room 6: the print studio</sub></td>
 <td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camD-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camD-high-webgl2.webp" alt="A ruined boulevard in a thunderstorm: rain, lightning, a burning car and a small robot on wet asphalt" width="100%"></a><br><sub>The way out</sub></td>
 </tr>
 </table>

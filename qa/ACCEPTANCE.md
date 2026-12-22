@@ -69,7 +69,7 @@ Az utca átlaga két futásban a 30 fps-es cél alatt maradt. A medián 50, teh�
 - **A Lite célja (≥ 30 fps) átlagban teljesül, az utca két futását kivéve.** A WebGL2-t az új képpel nem mértük. Az 1%-os mélypont több nézetben 30 alatt marad.
 - A mérések szórnak; az iroda WebGPU-sora három futás, a többi egyetlen. Az iroda a sütött fény előtt 72 / 32 volt 78%-os felbontáson, tehát Lite-on **lassabb lett**. A 30 fps-es cél átlagban így is teljesül; az oka nem ismert. Egyenként kikapcsolva sem a lightmap, sem az AO-térkép, sem a lomb normáltérképe nem hoz mérhető különbséget (8 futás, 43–53 fps), és a régi változatot nem mértük újra, így a gép állapota is okozhatja.
 - Standardon ez a gép 8–11 fps-t ad. A Standard és a High sebességcélja csak a spec célhardverén ellenőrizhető.
-- Draw call: a korlát 300 jelenetenként. A fotópontok 156–243 között vannak; az áttörés pillanata 345 (High), ez az egyetlen kivétel.
+- Draw call: a korlát 300 jelenetenként. A lépcsőházban és a két alsó szobában 21 helyről, 8 irányban mérve legfeljebb 294 (High); az áttörés pillanata 312 (High) és 309 (Standard), ez az egyetlen kivétel.
 
 ## A futtatókon (GitHub Actions)
 
