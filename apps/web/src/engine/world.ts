@@ -309,7 +309,7 @@ export class World {
       if (stage.root.visible) this.#seen = name;
       if (inside) here = name;
     }
-    if (here && stairs && office) { office.root.visible = false; for (const s of ['sorting', 'suite'] as const) { const other = this.stages.get(s); if (other) other.root.visible = false; } stairs.root.visible = stairs.doors[here].open > 0 || y < BELOW.y0 + 2.5; }
+    if (here && stairs && office) { office.root.visible = false; for (const s of ['sorting', 'suite'] as const) { const other = this.stages.get(s); if (other) other.root.visible = false; } stairs.root.visible = true; }
     if (this.#seen) this.shade(this.#seen);
     if (this.outside) this.outside.visible = Boolean(this.#seen || office?.root.visible);
     return here;

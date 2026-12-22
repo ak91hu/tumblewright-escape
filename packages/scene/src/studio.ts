@@ -11,7 +11,7 @@ export const STUDIO_VOLUME = volumeBelow(STUDIO.z);
 /** Large-format printer along the west wall. The sheet slides out of the slot at `x`, `z` and down a cloth at 45 degrees. */
 export const PRINTER = { x: 0.02, y: -7.75, z: 1.02, w: 1.72, depth: 0.62, /** Where the head travels. */ head: { x: -0.2, z: 1.225, half: 0.56 } };
 export const SHEET = { w: 0.8, h: 1.2 };
-export const POSTERS = { x: [2.7, 3.9, 5.1], z: 1.56, w: 0.8, h: 1.2 };
+export const POSTERS = { x: [1.5, 2.65, 3.8], z: 1.56, w: 0.8, h: 1.2 };
 
 const { x0: X0, y0: Y0, y1: Y1, h: H } = BELOW;
 const INKS = ['inkCyan', 'inkMagenta', 'inkYellow', 'plastic', 'enamelGreen', 'coral'] as const;
@@ -22,16 +22,16 @@ export const buildStudio = (b: Builder) => b.in([0, 0, STUDIO.z], 0, () => {
   lockBelow(b, 'studioLock', 'plasticWhite');
   posters(b);
   printer(b);
-  b.item('console', () => consoleDesk(b, CONSOLE_BELOW, { id: 'studioConsole', anchor: 'console', paint: 'plasticWhite', cup: 'inkYellow' }));
+  b.item('console', () => consoleDesk(b, CONSOLE_BELOW.studio, { id: 'studioConsole', anchor: 'console', paint: 'plasticWhite', cup: 'inkYellow' }));
   cuttingTable(b);
-  stool(b, 3.62, -9.98, 'guardYellow', 'plasticWhite', 0.3);
-  stool(b, 5.05, -10.02, 'inkCyan', 'plasticWhite', 0.8);
+  stool(b, 4.05, -9.98, 'guardYellow', 'plasticWhite', 0.3);
+  stool(b, 5.4, -10.02, 'inkCyan', 'plasticWhite', 0.8);
   inkShelves(b);
   rolls(b);
   pinRail(b);
   dryingLine(b);
   plant(b, 6.72, -6.25, 0, { h: 1.3, s: 1.2, n: 18 });
-  b.anchor('robot', [6.2, -8.0, 0]);
+  b.anchor('robot', [5.35, -7, 0]);
 });
 
 /** White slab with pipes, lamps over the work and spots on the frames. */
@@ -44,7 +44,7 @@ function roof(b: Builder) {
   };
   along('inkCyan', -11.62, H - 0.16, 0.055);
   along('guardYellow', -11.46, H - 0.13, 0.03);
-  b.box('plasticWhite', [3.9, Y1 - 1.05, H - 0.05], [3.9, 0.036, 0.034], { bevel: 0.004 });
+  b.box('plasticWhite', [POSTERS.x[1], Y1 - 1.05, H - 0.05], [3.9, 0.036, 0.034], { bevel: 0.004 });
   for (const x of POSTERS.x) b.in([x, Y1 - 1.05, H - 0.12], 0, () => {
     b.cyl('plasticWhite', [0, 0, 0.03], 0.008, 0.06, { segs: 12 });
     b.pose([0, 0, -0.02], [0.62, 0, 0], () => { b.cyl('plasticWhite', [0, 0, 0], 0.045, 0.15, { segs: 28 }); b.cyl('downlight', [0, 0, -0.0755], 0.036, 0.002, { segs: 28 }); });
@@ -120,7 +120,9 @@ function printer(b: Builder) {
       }
       b.cyl('alu', [0, 0.012 - run - 0.05, low], 0.011, SHEET.w + 0.2, { segs: 16, rot: [0, Math.PI / 2, 0] });
       for (const s of [-1, 1]) {
-        tube(b, 'alu', [[s * (SHEET.w / 2 + 0.1), 0.012 - run - 0.05, low], [s * (SHEET.w / 2 + 0.1), -0.45, 0.06], [s * (SHEET.w / 2 + 0.1), -0.4, 0.02], [s * (SHEET.w / 2 + 0.1), 0.05, 0.02], [s * (SHEET.w / 2 + 0.1), 0.22, 0.05]], 0.01, b.segs(14, 6));
+        // A bent tube: from the lower rod down to the floor, back under the machine and up to its foot.
+        const e = s * (SHEET.w / 2 + 0.1), y0 = 0.012 - run - 0.05;
+        tube(b, 'alu', [[e, y0, low + 0.01], [e, y0, 0.05], [e, y0 + 0.012, 0.025], [e, y0 + 0.04, 0.0135], [e, 0.1, 0.0135], [e, 0.13, 0.025], [e, 0.142, 0.05], [e, 0.142, 0.75]], 0.012, b.segs(14, 6));
         b.box('alu', [s * (SHEET.w / 2 + 0.1), 0.0, 0.9], [0.02, 0.05, 0.09], { bevel: 0.003 });
       }
     });
@@ -134,7 +136,7 @@ function printer(b: Builder) {
 }
 
 function cuttingTable(b: Builder) {
-  const x = 4.35, y = -8.95, w = 2.1, d = 1.1, h = 0.9;
+  const x = 4.75, y = -8.95, w = 2.1, d = 1.1, h = 0.9;
   b.item('table', () => {
     b.box('laminate', [x, y, h - 0.018], [w, d, 0.036], { bevel: 0.005 });
     b.box('oak', [x, y, h - 0.045], [w - 0.02, d - 0.02, 0.018], { bevel: 0.002 });
@@ -256,7 +258,7 @@ function dryingLine(b: Builder) {
   for (let k = 0; k < 7; k++) {
     const y = Y0 + 0.75 + k * 0.72 + (k % 2) * 0.06, h = 0.42, w = 0.3, top = z(y) - 0.012;
     if (k === 5) continue;
-    b.in([x, y, top], Math.PI / 2, () => {
+    b.in([x, y, top], -Math.PI / 2, () => {
       // Paper hangs in a soft curve; the print is on the side of the room.
       const curl = 0.02 + 0.012 * Math.sin(k * 2.1), n = 8, side = (m: MaterialName, [u0, u1]: [number, number], [v0, v1]: [number, number], off: number, front: boolean) => {
         const pos: number[] = [], uv: number[] = [], idx: number[] = [];

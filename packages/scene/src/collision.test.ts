@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PREVIEW } from '../../robot-sim/src/course.ts';
-import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, buildDispatch, buildStudio, CARRIER, CONSOLE_BELOW, DISPATCH, GATES, laneBack, laneOut, PRINTER, SHEET, STATION, STUDIO, TRAY, buildSuite, buildDirectorChair, buildTargetChair, cellCentre, loosePapers, SORTING_DOOR, SUITE, SUITE_DOOR, buildSorting, chair, obstacle, robotBody, robotHead, STAGES } from './index.ts';
+import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, buildDispatch, buildStudio, CARRIER, CONSOLE_BELOW, DISPATCH, GATES, laneBack, laneOut, POSTERS, PRINTER, SHEET, STATION, STUDIO, TRAY, buildSuite, buildDirectorChair, buildTargetChair, cellCentre, loosePapers, SORTING_DOOR, SUITE, SUITE_DOOR, buildSorting, chair, obstacle, robotBody, robotHead, STAGES } from './index.ts';
 
 /** Objects may stand on each other but must not cut into each other; 1.5 mm are tolerated for contact. */
 const LOOSE = new Set(['chair', 'monitor', 'mug', 'keyboard', 'laptop', 'headphones', 'plant', 'obstacle', 'robot', 'console', 'station', 'sender', 'blower', 'pigeonholes', 'radiator', 'stool', 'printer', 'cloth', 'crate', 'jar']);
@@ -68,8 +68,8 @@ test('the way from Meeting 2 through the sorting room to the desk of the directo
 });
 
 for (const [name, build, room, goals] of [
-  ['dispatch', buildDispatch, DISPATCH, [[CONSOLE_BELOW.x, CONSOLE_BELOW.y - 0.95], ...STATION.x.map((x) => [x, STATION.y - 0.75]), [1.28, -11.4], [0.45, -7.1], [TRAY.x, -9.45]]],
-  ['studio', buildStudio, STUDIO, [[CONSOLE_BELOW.x, CONSOLE_BELOW.y - 0.95], [PRINTER.x + 1.35, PRINTER.y], [2.7, -6.8], [3.9, -6.8], [5.1, -6.8], [1.28, -11.4], [6.2, -8]]],
+  ['dispatch', buildDispatch, DISPATCH, [[CONSOLE_BELOW.dispatch.x, CONSOLE_BELOW.dispatch.y - 0.95], ...STATION.x.map((x) => [x, STATION.y - 0.75]), [1.28, -11.4], [0.1, -6.7], [TRAY.x, -9.45]]],
+  ['studio', buildStudio, STUDIO, [[CONSOLE_BELOW.studio.x, CONSOLE_BELOW.studio.y - 0.95], [PRINTER.x + 1.35, PRINTER.y], ...POSTERS.x.map((x) => [x, -6.8]), [1.28, -11.4], [5.35, -7]]],
 ] as const) test(`${name}: nothing cuts into anything, and every place can be reached from the door`, () => {
   const b = new Builder();
   b.items = [];

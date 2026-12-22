@@ -210,7 +210,7 @@ const ART: Record<string, Art> = {
     c.globalAlpha = 0.16; for (let i = 0; i < 7; i++) hand(c, 'Σ demand × 1.2 → Q4', w * 0.62, h * (0.62 + i * 0.045), h * 0.09, '#1a7a4a', 'left', 0.03 * i - 0.08); c.globalAlpha = 1;
   }),
   whiteboardRobot: plain(650, (c, w, h) => drawRobotBoard(c, w, h, false)),
-  floor3: floorSign('3', 'TUMBLEWRIGHT', 'Offices · Meeting 1–3'), floor2: floorSign('2', 'ARCHIVE', 'Authorised staff'), floor1: floorSign('1', 'PLANT ROOM', 'Authorised staff'), floor0: floorSign('G', 'MAIN ENTRANCE', 'Lobby · Reception'),
+  floor3: floorSign('3', 'TUMBLEWRIGHT', 'Offices · Meeting 1–3'), floor2: floorSign('2', 'DISPATCH', 'Authorised staff'), floor1: floorSign('1', 'PRINT STUDIO', 'Authorised staff'), floor0: floorSign('G', 'MAIN ENTRANCE', 'Lobby · Reception'),
   floorPlan: plain(1100, (c, w, h) => {
     fill(c, w, h, '#f4f5f3'); write(c, 'Floor 3 · Escape plan', w * 0.06, h * 0.1, `600 ${h * 0.07}px ${INTER}`, '#23272d', 'left');
     c.strokeStyle = '#3b424b'; c.lineWidth = h * 0.012; c.strokeRect(w * 0.06, h * 0.2, w * 0.88, h * 0.64);
