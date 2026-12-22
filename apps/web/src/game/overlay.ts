@@ -1,8 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Hud, type Marker } from '@tumblewright/hud';
 import { DISPATCH, FIRE_DOOR, LOBBY_LANDING, SORTING_DOOR, STUDIO, SUITE_DOOR, toWorld, WELL, type V3 } from '@tumblewright/scene';
-import { SIGNS } from '@tumblewright/vault/clues';
-import { parts, t, time } from '../i18n';
+import { parts, SIGNS, t, time } from '../i18n';
 import { send, serverNow, useSession } from '../session';
 import { useSettings } from '../settings';
 import { elapsed } from '../elapsed';

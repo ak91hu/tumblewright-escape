@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { savedBy, type Card, type Lane, type Sent } from '../../../api/src/dispatch.ts';
 import { t, type Key } from '../i18n';
-import { embedded, listen, send, tell, useSession } from '../session';
+import { embedded, listen, refresh, send, tell, useSession } from '../session';
 import { Hints, Icon, Language, type IconName } from '../ui/common';
 import { useDevice } from '../ui/device';
 import type { Deal } from './main';
@@ -48,10 +48,12 @@ function Morning({ sent, needed, next, done }: { sent: Sent[]; needed: number; n
   );
 }
 
-export function Desk({ deal: { cards, tries }, next }: { deal: Deal; next(): Promise<void> }) {
+export function Desk({ deal: { attempt, cards, tries }, next }: { deal: Deal; next(): Promise<void> }) {
   const touch = useDevice((d) => d.touch), { dispatch: d, solved } = useSession((s) => s.state!), [lanes, setLanes] = useState<Record<string, Lane>>({}), [at, setAt] = useState(cards[0].id);
   // `sending` hides the result that the server already knows until the carriers have arrived.
-  const [sending, setSending] = useState(false), [report, setReport] = useState(solved.dispatch), [error, setError] = useState(''), [help, setHelp] = useState(false), [asking, setAsking] = useState(false);
+  const [sending, setSending] = useState(false), [error, setError] = useState(''), [help, setHelp] = useState(false), [asking, setAsking] = useState(false);
+  // These tasks were sent, from here or from another device of the session.
+  const report = solved.dispatch || attempt < d!.attempts;
   const card = cards.find((c) => c.id === at), open = cards.filter((c) => lanes[c.id] === undefined), tried = d!.tried.find((x) => x.id === at), left = tries - d!.tried.length, planned = cards.reduce((n, c) => n + (lanes[c.id] === undefined ? 0 : savedBy(c, lanes[c.id])), 0);
   const put = (lane: Lane) => {
     if (!card || sending) return;
@@ -59,14 +61,13 @@ export function Desk({ deal: { cards, tries }, next }: { deal: Deal; next(): Pro
     setLanes(now); setError('');
     setAt((cards.slice(from + 1).find((c) => now[c.id] === undefined) ?? rest[0])?.id ?? '');
   };
-  const ask = async () => { setAsking(true); try { await send('/dispatch/try', { card: at }); } catch (e) { setError((e as Error).message); } finally { setAsking(false); } };
+  const ask = async () => { setAsking(true); try { await send('/dispatch/try', { card: at }); } catch (e) { setError((e as Error).message); void refresh(); } finally { setAsking(false); } };
   const go = async () => {
     setSending(true); setError('');
     try {
       await send('/dispatch/run', { lanes });
-      setReport(true);
       if (embedded) tell(parent, { type: 'tw:sent' }); else setSending(false);
-    } catch (e) { setSending(false); setError((e as Error).message); }
+    } catch (e) { setSending(false); setError((e as Error).message); void refresh(); }
   };
   useEffect(() => listen((m) => { if (m.type === 'tw:run-done') setSending(false); }), []);
   const keys = useRef(put);

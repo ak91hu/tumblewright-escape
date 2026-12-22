@@ -9,7 +9,7 @@ import { useEmbed } from '../ui/embed';
 import { useFit } from '../ui/fit';
 import { Desk } from './desk';
 
-export interface Deal { cards: Card[]; tries: number }
+export interface Deal { attempt: number; cards: Card[]; tries: number }
 
 function Room() {
   const started = useSession((s) => Boolean(s.state!.dispatch)), [deal, setDeal] = useState<Deal>(), [error, setError] = useState(''), fit = useFit();
@@ -18,7 +18,7 @@ function Room() {
   useEffect(() => { void next(); }, [next]);
   useEmbed();
   if (!deal || !started) return <Splash error={error} />;
-  return <main className="dispatch scroller" style={fit}><Desk key={deal.cards[0].id} deal={deal} next={next} /></main>;
+  return <main className="dispatch scroller" style={fit}><Desk key={deal.attempt} deal={deal} next={next} /></main>;
 }
 
 function Page() {

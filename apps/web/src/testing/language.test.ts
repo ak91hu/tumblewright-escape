@@ -127,6 +127,12 @@ test('who speaks does not depend on the language', () => {
   assert.equal(new Set([...names.values()].flatMap((n) => [...n])).size, names.size);
 });
 
+test('the clues reach the game only in the language that was chosen', () => {
+  const files = (readdirSync(new URL('apps/web/src/', root), { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/')).filter((f) => /\.tsx?$/.test(f) && !/^(i18n|testing)\//.test(f));
+  assert.ok(files.includes('game/overlay.ts'));
+  assert.deepEqual(files.filter((f) => /vault\/clues/.test(read(`apps/web/src/${f}`))), []);
+});
+
 test('nothing on the screens is written past the table', () => {
   // Words between tags or in the usual attributes that would stay English for everybody.
   const files = ['workstation', 'robot', 'sorting', 'briefing', 'dispatch', 'studio', 'ui'].flatMap((d) => readdirSync(new URL(`apps/web/src/${d}/`, root)).filter((f) => f.endsWith('.tsx')).map((f) => `apps/web/src/${d}/${f}`));

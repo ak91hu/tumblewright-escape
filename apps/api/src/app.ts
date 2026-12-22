@@ -510,7 +510,7 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     if (!entry) throw new ApiError(401, 'no-session', 'No session.');
     requireRoom(entry.s, 5);
     const d = entry.s.dispatch, attempt = d?.passedAt ? d.last!.attempt : d?.attempts ?? 0;
-    return c.json({ cards: cardsOf(entry.s.courseSeed, attempt, langOf(c)), tries: TRIES, state: view(entry.s, c) });
+    return c.json({ attempt, cards: cardsOf(entry.s.courseSeed, attempt, langOf(c)), tries: TRIES, state: view(entry.s, c) });
   });
   const atDesk = (s: Session) => {
     requireRoom(s, 5);
