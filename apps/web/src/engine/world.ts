@@ -17,7 +17,7 @@ import { qa } from '../qa';
 import { useSettings, type Quality } from '../settings';
 
 /** Places whose baked light also comes in twice the detail, see tools/assets/lightmap.mjs. */
-const FINE: StageName[] = ['office', 'sorting', 'suite', 'dispatch', 'studio'];
+const FINE: StageName[] = ['office', 'sorting', 'suite'];
 /** The two rooms below the office, behind the landings of the stairwell. */
 export type Lower = 'dispatch' | 'studio';
 const LOWER = { dispatch: DISPATCH, studio: STUDIO };
