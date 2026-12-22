@@ -309,8 +309,8 @@ function tram(b: Builder) {
       // Panels below the windows, a rail along the roof, and the covers of the bogies.
       b.trim(() => {
         for (const side of [-1, 1]) {
-          for (const z of [1.27, 0.72]) b.box('hole', [side * 1.1805, yc, z], [0.003, len - 0.34, 0.007], { bevel: 0 });
-          for (let k = 1; k < nw; k++) b.box('hole', [side * 1.1805, yc - len / 2 + (k * len) / nw, 1], [0.003, 0.006, 0.54], { bevel: 0 });
+          for (const z of [1.27, 0.72]) b.box('hole', [side * 1.183, yc, z], [0.012, len - 0.34, 0.008], { bevel: 0 });
+          for (let k = 1; k < nw; k++) b.box('hole', [side * 1.183, yc - len / 2 + (k * len) / nw, 1], [0.012, 0.008, 0.54], { bevel: 0 });
           b.box('tramGrey', [side * 1.13, yc, 3.27], [0.05, len - 0.3, 0.035], { bevel: 0.01 });
           for (const e of [-1, 1]) b.cyl('railSteel', [side * 1.06, yc + e * (len / 2 - 1.4), 0.33], 0.3, 0.12, { segs: 28, rot: [0, Math.PI / 2, 0] });
         }
