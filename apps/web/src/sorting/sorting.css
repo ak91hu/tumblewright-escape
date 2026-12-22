@@ -77,11 +77,11 @@
 :root[data-small] .released p { font-size: 16px; }
 @media (max-width: 639px) { :root[data-small] .table footer { flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; } :root[data-small] .table footer p { flex: 1 0 100%; order: -1; } }
 @media (min-width: 640px) {
-  :root[data-small] .sorting:not(:has(.released)) { display: grid; grid-template-columns: 1fr 1fr; align-content: start; align-items: start; }
+  :root[data-small] .sorting:not(:has(.released)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; align-items: start; }
   :root[data-small] .sorting > :is(.top, .rack), :root[data-small] .table footer { grid-column: 1 / -1; }
   :root[data-small] .inside { grid-row: 2 / span 5; }
   :root[data-small] .rack { order: 8; }
-  :root[data-small] .inside > div { grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; }
-  :root[data-small] .table > div { grid-template-columns: repeat(4, 1fr); gap: 6px; margin-left: 0; }
+  :root[data-small] .inside > div { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 6px; }
+  :root[data-small] .table > div { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-left: 0; }
   :root[data-small] .table > :is(h2, .note, .fault, .ghost) { margin-left: 0; }
 }

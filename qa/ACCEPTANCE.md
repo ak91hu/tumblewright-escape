@@ -27,6 +27,9 @@
 | 21 | 4. szoba: hat irat, öt eredmény az asszisztenstől, ellentmondások és sürgős teendők a játékos döntésével, 10 perc, összehasonlítás | igen | API-teszt 300 iratkupaccal, `pnpm test:pages` (axe 0 hiba), `pnpm e2e`; a valódi modell válaszait a `calibrate` méri |
 | 24 | 5. szoba: 12 feladat három csőpostába; a túl sok és a túl kevés bizalom is bukás, minden eredményhez indoklás | igen | API-teszt, `pnpm test:pages`, `pnpm e2e` (51037026583) |
 | 25 | 6. szoba: három plakát szavakkal; amit a kérés nem mond ki, azt a gép kitalálja, és sosem találja el véletlenül | részben | API-teszt, `pnpm test:pages`, `pnpm e2e` (51037026583); a valódi modellel a `calibrate` próbálja ki a telepítés előtt, ez még nem futott |
+| 26 | Telefonon ujjal játszható: a bal hüvelykujj jár vagy úszik, a jobb közben körülnéz, csak a működő gombok látszanak; egérrel semmi sem változik | részben | `pnpm test`, `pnpm e2e:phone --only=game` emulált telefonon: prológus, séta és körülnézés egyszerre, telefon, számítógép, cetli, jelszó, kódzár, elfordítás, háttérbe kerülés. A 2-6. szoba 3D-s része telefonon nincs végigjátszva; valódi telefon és Safari nincs kipróbálva |
+| 27 | Telefonon minden oldal és menü olvasható: betű ≥ 12, gomb ≥ 44 képpont, semmi sem lóg ki, egy gombot sem takar semmi | igen | `pnpm e2e:phone` 844 × 390, 740 × 360 és 390 × 844 méretben, harmadával megnyújtott szavakkal is; a képeket megnéztük |
+| 28 | Telefonon legalább 30 fps | nincs igazolva | a felbontás a sebességhez igazodik (egységteszt), de valódi telefonon nem mértük |
 | 22 | A megoldások nem olvashatók a repóból | részben | a HEAD-ben titkosítva (ADR-024); a git korábbi története még tartalmazza a régieket |
 | 19 | Vakteszt: 10 nézőből legalább 6 fotónak gondolja a képeket | nincs igazolva | emberek kellenek hozzá |
 
