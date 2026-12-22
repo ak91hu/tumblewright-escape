@@ -18,6 +18,8 @@ const results = [];
 
 /** Rooms that open in the course of the game, and what has to be solved for them. Needs the sealed vault. */
 const ROOMS = { meeting: 'robot', sorting: 'sorting', belt: 'sorting', chaos: 'suite', suite: 'suite', board: 'exit' };
+/** The rooms below the office need nothing that is solved. */
+const BELOW = ['dispatch', 'dispatchDesk', 'dispatchBack', 'dispatchRun', 'dispatchConsole', 'studio', 'studioTable', 'studioBack', 'studioPrint', 'studioPosters', 'studioConsole', 'landing'];
 /** Every photo point prepares the page and returns when the picture is worth taking. */
 const CAMS = ['camP1', 'camP2', 'camP3', 'camA', 'camD'];
 const settle = (page, frames = 12) => page.evaluate((n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), frames);
@@ -56,6 +58,25 @@ const points = {
         for (let i = 0; i < 400; i++) d.world.sorter.update(1 / 60);
         d.world.updateShadows();
       }, id === 'belt');
+    },
+  }])),
+  ...Object.fromEntries(BELOW.map((id) => [id, {
+    path: `/?qa=1&shot=${id}`,
+    run: async (p) => {
+      await p.waitForFunction(() => window.game?.get().ready, null, { timeout: limit });
+      await p.evaluate(async (shot) => {
+        const d = window.director, { world } = d, room = shot.startsWith('studio') ? 'studio' : 'dispatch';
+        await world.load(room);
+        await world.prepare(room, d.post);
+        window.game.set({ menu: '', started: false });
+        const step = (m, seconds) => { for (let t = 0; t < seconds; t += 1 / 60) m.update(1 / 60); };
+        // The machines stand still while the picture is taken.
+        if (shot === 'dispatchRun') { void world.tubes.play([0, 1, 2, 1, 0, 2, 2, 1, 0, 1].map((lane, i) => ({ lane, ok: i % 4 !== 2 }))); step(world.tubes, 4.3); world.tubes.speed = 0; }
+        if (shot === 'studioPrint') { void world.press.print(); step(world.press, 2.75); world.press.speed = 0; }
+        if (shot === 'studio') world.press.finished();
+        if (shot === 'landing') { const { doors } = world.stages.get('stairs'); doors.dispatch.set(true, true); }
+        world.updateShadows();
+      }, id);
     },
   }])),
   workstation: { path: '/prompt-injection/?qa=1', run: (p) => p.waitForSelector('.overlay:not(.hidden) .lock', { timeout: limit }).then(() => shown(p)) },

@@ -10,11 +10,11 @@ import { MeshoptEncoder } from 'meshoptimizer';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Builder, STAGES } from '../../packages/scene/src/index.ts';
-import { addLightmap } from './lightmap.mjs';
+import { addLightmap, LIGHTMAPS } from './lightmap.mjs';
 
 const OUT = new URL('../../assets-cache/', import.meta.url);
 /** Edge of a cell in metres. Only materials with many triangles are cut; the others stay one draw call. */
-const CELL = { office: 20, stairs: 1000, sorting: 1000, suite: 1000, street: 30 }, HEAVY = 4000;
+const CELL = { office: 20, stairs: 1000, sorting: 1000, suite: 1000, dispatch: 1000, studio: 1000, street: 30 }, HEAVY = 4000;
 /** Leaf cards and weeds: vertices and indices of one plant, size of the remaining ones per level. */
 const PLANTS = { leaves: { vertices: 4, indices: 6, every: [1, 2, 4], grow: [1, 1.35, 1.8], far: [16, 42] }, weeds: { vertices: 6, indices: 12, every: [1, 2, 5], grow: [1, 1, 1.4], far: [9, 24] } };
 /** The trees behind the windows are finer near by; Lite still draws as many cards as ever. */
@@ -140,11 +140,12 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
     b.detail = o.detail = detail;
     STAGES[stage].build(b);
     STAGES[stage].outside?.(o);
-    for (const [m, list] of o.parts) b.parts.set(m, [...(b.parts.get(m) ?? []), ...list]);
-    return b;
+    // The pages that never leave one place draw what is outside together with their room.
+    if (view) for (const [m, list] of o.parts) b.parts.set(m, [...(b.parts.get(m) ?? []), ...list]);
+    return Object.assign(b, { outside: view ? new Map() : o.parts });
   });
   // The desk is lit by the probes alone.
-  if (!view || view.lightmap) addLightmap(stage, levels.map((l) => l.parts));
+  if (LIGHTMAPS[stage] && (!view || view.lightmap)) addLightmap(stage, levels.map((l) => l.parts));
   const open = () => {
     const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene(stage);
     doc.createExtension(KHRMeshQuantization).setRequired(true);
@@ -154,11 +155,11 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
   const base = open(), fine = open(), { doc, scene } = base, [b] = levels, count = [0, 0, 0];
   const cut = (name, lists) => (view ? seen(name, lists, new THREE.Vector3(...b.anchors[view.eye]), view) : chunks(name, lists, CELL[stage], stage === 'office' ? BEHIND_GLASS : PLANTS).map((c) => ({ ...reachable(c, REACH[stage]), trim: c.trim })));
   let meshes = 0;
-  for (const name of b.parts.keys()) { const tiny = small(b.parts.get(name)); for (const [cell, chunk] of cut(name, levels.map((l) => l.parts.get(name))).entries()) {
+  for (const side of ['parts', 'outside']) for (const name of b[side].keys()) { const tiny = small(b[side].get(name)); for (const [cell, chunk] of cut(name, levels.map((l) => l[side].get(name))).entries()) {
     const centre = centreOf(chunk.levels[0]), node = doc.createNode(`${name}.${cell}`).setTranslation(centre.toArray());
     chunk.levels[0].computeBoundingSphere();
     const { radius } = chunk.levels[0].boundingSphere;
-    node.setExtras({ material: name, small: tiny, ...(!view && !chunk.from && chunk.levels.length > 1 && { fine: true }), far: chunk.far.map((d) => +(d + radius).toFixed(2)), ...(chunk.from && { from: chunk.from }), ...(chunk.trim && { trim: true }) });
+    node.setExtras({ material: name, small: tiny, ...(!view && !chunk.from && chunk.levels.length > 1 && { fine: true }), far: chunk.far.map((d) => +(d + radius).toFixed(2)), ...(chunk.from && { from: chunk.from }), ...(chunk.trim && { trim: true }), ...(side === 'outside' && { outside: true }) });
     chunk.levels.forEach((g, level) => {
       const apart = !level && node.getExtras().fine, { doc, accessor } = apart ? fine : base;
       g.translate(-centre.x, -centre.y, -centre.z);

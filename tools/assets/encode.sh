@@ -22,7 +22,7 @@ for f in "$@"; do
   esac
   # Light that was baked at twice the size (see FINE in lightmap.mjs) also stays as it is, under a name of its own.
   half=
-  case "$name" in office.light|sorting.light|suite.light)
+  case "$name" in office.light|sorting.light|suite.light|dispatch.light|studio.light)
     half=0.5
     "${BASISU:-basisu}" -quiet -ktx2 "${options[@]}" -file "$f" -output_file "$out/${name%.light}.fine.light.ktx2" ;;
   esac
