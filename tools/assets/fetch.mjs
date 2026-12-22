@@ -15,12 +15,23 @@ mkdirSync(cache, { recursive: true });
 mkdirSync(out, { recursive: true });
 const place = (name, file, hash) => { names[name] = name.replace(/(\.[^.]+)$/, `.${hash.slice(0, 10)}$1`); copyFileSync(file, out + names[name]); };
 
+/** Among more than a hundred files a connection breaks now and then. */
+async function download(url, tries = 4) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error(`${url}: ${r.status}`);
+    return Buffer.from(await r.arrayBuffer());
+  } catch (e) {
+    if (tries === 1) throw e;
+    await new Promise((done) => setTimeout(done, 8000 / tries));
+    return download(url, tries - 1);
+  }
+}
+
 for (const f of lock.files) {
   const file = `${cache}${f.sha256.slice(0, 16)}-${f.name}`;
   if (!existsSync(file) || sha(readFileSync(file)) !== f.sha256) {
-    const url = `https://github.com/${lock.repository}/releases/download/${f.tag}/${f.name}`, r = await fetch(url);
-    if (!r.ok) throw new Error(`${url}: ${r.status}`);
-    const b = Buffer.from(await r.arrayBuffer());
+    const b = await download(`https://github.com/${lock.repository}/releases/download/${f.tag}/${f.name}`);
     if (b.length !== f.size || sha(b) !== f.sha256) throw new Error(`${f.name} does not match assets.lock.json`);
     writeFileSync(file, b);
   }
