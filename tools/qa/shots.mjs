@@ -21,7 +21,7 @@ const ROOMS = { meeting: 'robot', sorting: 'sorting', belt: 'sorting', chaos: 's
 /** The rooms below the office need nothing that is solved. */
 const BELOW = ['dispatch', 'dispatchDesk', 'dispatchBack', 'dispatchRun', 'dispatchConsole', 'studio', 'studioTable', 'studioBack', 'studioPrint', 'studioPosters', 'studioConsole', 'landing'];
 /** Every photo point prepares the page and returns when the picture is worth taking. */
-const CAMS = ['camP1', 'camP2', 'camP3', 'camP4', 'camP5', 'camP6', 'camP7', 'camP8', 'camA', 'camD', 'sofa', 'partition', 'neighbour', 'entry', 'innerDoor'];
+const CAMS = ['camP1', 'camP2', 'camP3', 'camP4', 'camP5', 'camP6', 'camP7', 'camP8', 'camA', 'camD', 'sofa', 'partition', 'neighbour', 'entry', 'innerDoor', 'kitchen'];
 /** An asset that is missing or a shader that fails ends the wait at once. */
 const READY = () => { const said = document.body?.textContent.match(/Cannot start: [^.]+/); if (said) throw new Error(said[0]); return window.game?.get().ready; };
 const settle = (page, frames = 12) => page.evaluate((n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), frames);

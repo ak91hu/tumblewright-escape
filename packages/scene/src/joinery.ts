@@ -59,7 +59,7 @@ export function sofa(b: Builder, m: MaterialName = 'felt2') {
       b.pose([s * 0.935, 0.045, 0.39], [0, s * 0.045, 0], () => {
         b.box(m, [0, 0, 0], [0.15, 0.88, 0.45], { round: 0.068, steps: 5 });
         // The seam that runs around the front of the arm, and the one along its outer side.
-        b.trim(() => { tube(b, m, Array.from({ length: 33 }, (_, i): V3 => { const a = (i / 32) * Math.PI * 2; return [0.055 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.5, -0.4315 + 0.004 * Math.cos(a * 2), 0.205 * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.42]; }), 0.0036, 5); });
+        b.trim(() => { tube(b, m, Array.from({ length: 33 }, (_, i): V3 => { const a = (i / 32) * Math.PI * 2; return [0.045 * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.5, -0.4295, 0.195 * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.42]; }), 0.0036, 5); });
       });
       boxCushion(b, m, [s * 0.428, -0.045, 0.375], [0.842, 0.7, 0.155], [0.012, 0, 0], [[-s * 0.1, 0.05, 0.52, 0.024], [s * 0.5, -0.5, 0.3, 0.006]]);
       boxCushion(b, m, [s * 0.424, 0.292, 0.645], [0.832, 0.44, 0.145], [turn - 0.24, 0, 0], [[-0.52, 0.1, 0.13, 0.021], [0, 0.1, 0.13, 0.021], [0.52, 0.1, 0.13, 0.021], [0, -0.7, 0.6, 0.012]], [[-0.52, 0.1], [0, 0.1], [0.52, 0.1]]);
@@ -67,7 +67,7 @@ export function sofa(b: Builder, m: MaterialName = 'felt2') {
     // A double seam along the front of the base, and the maker's tag in the side of a cushion.
     b.trim(() => { for (const z of [0.206, 0.216]) stitches(b, 'threadPale', [[-0.8, -0.3512, z], [0.8, -0.3512, z]]); b.box('accent', [0.853, -0.2, 0.352], [0.012, 0.034, 0.02], { bevel: 0.0006 }); });
     // Two loose cushions, one of them slumped against the arm.
-    for (const [at, rot, c] of [[[-0.66, 0.1, 0.645], [turn - 0.42, 0.16, 0.5], 'matTeal'], [[0.6, 0.12, 0.64], [turn - 0.5, -0.22, -0.32], 'accent']] as const) b.pose([...at] as V3, [...rot] as V3, () => {
+    for (const [at, rot, c] of [[[-0.66, 0.07, 0.65], [turn - 0.42, 0.16, 0.5], 'matTeal'], [[0.6, 0.045, 0.65], [turn - 0.5, -0.22, -0.32], 'accent']] as const) b.pose([...at] as V3, [...rot] as V3, () => {
       const z = (x: number, y: number) => 0.012 * x * y - 0.01 * Math.exp(-(x * x + (y - 0.6) ** 2) * 6);
       cushion(b, c, [0, 0, 0], [0.42, 0.42, 0.17], z, [0, 0, 0], { n: 16, corner: 4, edge: 2.4 });
       b.trim(() => tube(b, c, welt(0.424, 0.424, z, 4), 0.004, 6));

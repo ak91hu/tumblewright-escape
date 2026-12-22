@@ -354,8 +354,8 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     m.opacityNode = mix(own(s.glass), own(Math.min(0.9, s.glass + 0.5)), pow(facing.oneMinus().max(0), name === 'tubeGlass' ? 1.8 : 4));
     if (name === 'glass' || name === 'wireGlass') {
       // Nobody has cleaned the panes for a while: the arcs of the last wipe, a grey film, and hands at the height of a hand.
-      const p: N = uv(), arcs: N = noise(vec2(p.x.mul(0.9).add(sin(p.y.mul(2.1)).mul(0.12)), p.y.mul(0.11))).a.sub(0.5).max(0).mul(0.16), film: N = smoothstep(0.38, 0.85, noise(p.mul(0.23)).r).mul(0.05);
-      const hand: N = exp(positionWorld.y.sub(1.12).div(0.24).pow(2).negate()).mul(smoothstep(0.6, 0.82, noise(p.mul(1.7)).g)).mul(0.1), dirt: N = arcs.add(film).add(hand).toVar();
+      const p: N = uv(), arcs: N = noise(vec2(p.x.mul(0.9).add(sin(p.y.mul(2.1)).mul(0.12)), p.y.mul(0.11))).a.sub(0.5).max(0).mul(0.13), film: N = smoothstep(0.38, 0.85, noise(p.mul(0.23)).r).mul(0.035);
+      const hand: N = exp(positionWorld.y.sub(1.12).div(0.24).pow(2).negate()).mul(smoothstep(0.5, 0.72, noise(p.mul(0.37).add(0.21)).r)).mul(smoothstep(0.35, 0.8, noise(p.mul(0.9)).r)).mul(0.09), dirt: N = arcs.add(film).add(hand).toVar();
       m.opacityNode = m.opacityNode.add(dirt);
       m.colorNode = color = mix(color, vec3(0.62, 0.63, 0.61), dirt.mul(5).clamp(0, 1));
       m.roughnessNode = rough = rough.add(dirt.mul(1.6));
