@@ -22,8 +22,10 @@ export class Screens {
   host: HTMLElement;
   onAct?: (act: string, value?: unknown) => void;
   #el?: HTMLElement;
-  /** Somebody drags a slider. A new one in its place would let go of the finger. */
+  /** A button or a slider is pressed. A new one in its place would lose the click and let go of the finger, so the change waits. */
   #held = false;
+  #late?: () => void;
+  #html = '';
   #name = '';
   #model?: SettingsModel;
   #page = 'accessibility';
@@ -33,9 +35,12 @@ export class Screens {
 
   constructor(host: HTMLElement) { this.host = host; }
   get current() { return this.#name; }
-  close() { if (!this.#el) return; this.#el.remove(); this.#el = undefined; this.#name = ''; this.#back?.focus?.(); this.#back = undefined; }
+  close() { if (!this.#el) return; this.#el.remove(); this.#el = undefined; this.#name = this.#html = ''; this.#late = undefined; this.#back?.focus?.(); this.#back = undefined; }
 
   #open(name: string, label: string, html: string, focus?: string) {
+    if (this.#name === name && this.#held) { this.#late = () => this.#open(name, label, html, focus); return; }
+    this.#late = undefined;
+    if (this.#name === name && this.#html === html) return;
     const same = this.#name === name && this.#el, active = same ? (document.activeElement as HTMLElement | null)?.dataset.id : undefined, scroll = same ? this.#el!.querySelector('.scroll')?.scrollTop : 0;
     if (!same) { this.close(); this.#back = document.activeElement as HTMLElement; }
     const el = same ? this.#el! : document.createElement('div');
@@ -43,15 +48,15 @@ export class Screens {
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-label', label);
-    el.innerHTML = html;
+    el.innerHTML = this.#html = html;
     if (!same) {
       this.host.append(el);
       el.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]'); if (b && !(b as HTMLButtonElement).disabled) this.#act(b.dataset.act!, b.dataset.value); });
       el.addEventListener('input', (e) => { const i = e.target as HTMLInputElement; if (i.type === 'range') { const c = this.#control(i.dataset.key!)!; i.nextElementSibling!.textContent = c.show?.(Number(i.value)) ?? i.value; this.onAct?.('set', { key: i.dataset.key, value: Number(i.value) }); } });
-      el.addEventListener('pointerdown', (e) => {
-        if (!(e.target as HTMLElement).matches('input[type=range]')) return;
+      el.addEventListener('pointerdown', () => {
         this.#held = true;
-        const free = () => { window.removeEventListener('pointerup', free); window.removeEventListener('pointercancel', free); setTimeout(() => { this.#held = false; if (this.#name === 'settings') this.settings(this.#model!); }); };
+        // The click comes after the release and may already show something new.
+        const free = () => { window.removeEventListener('pointerup', free); window.removeEventListener('pointercancel', free); this.#held = false; setTimeout(() => { if (!this.#held) this.#late?.(); }); };
         window.addEventListener('pointerup', free); window.addEventListener('pointercancel', free);
       });
       // The focus stays inside of the dialog.
@@ -91,7 +96,6 @@ export class Screens {
 
   settings(m: SettingsModel) {
     this.#model = m;
-    if (this.#held && this.#name === 'settings') return;
     const page = m.pages.find((p) => p.id === this.#page) ?? m.pages[0], v = m.values;
     const control = (c: Control) => {
       const body = c.type === 'switch' ? `<button class="switch" role="switch" aria-checked="${Boolean(v[c.key])}" aria-label="${esc(c.label)}" data-act="toggle" data-value="${c.key}" data-id="${c.key}"><i></i></button>`
