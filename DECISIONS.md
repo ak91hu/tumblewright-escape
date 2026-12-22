@@ -183,6 +183,15 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Játékosítás:** csillagok, sorozat, percszámláló, újrajátszható feladatok, a végén saját plakát. Ranglista továbbra sincs.
 - **Nem mértük,** hogy a szobák növelik-e a játékosok kedvét az AI-hoz; ehhez játékosok kellenek.
 
+## ADR-032 – Magyar változat
+- **Az angol az alapértelmezett,** a böngésző nyelvétől függetlenül: a megrendelő így kérte. A választás a `localStorage`-ban él, a `?lang=hu` cím is választásnak számít, így a párosított eszköz követi.
+- **Nyelvváltáskor az oldal újratöltődik.** A feliratok egy része vászonra festett kép (táblák, papírok, képernyők), ezeket futás közben mind újra kellene rajzolni; a játék az utolsó ellenőrzőponttól megy tovább.
+- **A nyelv a kéréshez tartozik, nem a munkamenethez** (`x-language` fejléc). Így két eszköz ugyanabban a játékban eltérő nyelven is játszhat. A sorsolás (papírok, feladatok, plakátok) nyelvtől független, csak a szöveg más.
+- **Az angol játékos nem tölt le magyar szöveget:** a tábla külön fájl, az ő és az ű betű betűtípusonként 1-2 KB-os külön fájlban van.
+- **A megoldást eláruló magyar szövegek ugyanúgy a széfben vannak,** mint az angolok.
+- **Nem tükörfordítás:** a versek, a plakátfeliratok és a dátumformák magyarul születtek; a gép a kérésben a magyar dátum- és összegalakokat is felismeri. A szerver hibaüzenetei angolok maradnak, a böngésző fordítja őket.
+- **Hang:** ha a gépen nincs magyar beszédhang, a felirat hang nélkül jelenik meg, mert az angol hang magyarul érthetetlen.
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|
