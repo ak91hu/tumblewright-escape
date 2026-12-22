@@ -45,6 +45,8 @@ export class Detail {
 export const UNMIRRORED = 1;
 /** Small things of the office, which nobody can make out through the pane of the closed fire door. */
 export const SMALL = 2;
+/** What only the map of the sun sees, because it lies out of the picture. */
+export const SHADE = 3;
 /** Lets a camera see every layer. */
 export const seeAll = (camera: THREE.Object3D) => { camera.layers.enable(UNMIRRORED); camera.layers.enable(SMALL); };
 /** The flooded stairwell sees the office through a narrow pane only; its water mirrors nothing but these. */

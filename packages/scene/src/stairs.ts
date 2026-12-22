@@ -140,10 +140,16 @@ function lamps(b: Builder, z: number, upper: boolean) {
   } else {
     b.box('plasticWhite', [DX - 1.05, y - 0.045, z + 2.25], [0.32, 0.09, 0.12], { bevel: 0.01 });
     b.box('bulkheadLit', [DX - 1.05, y - 0.092, z + 2.25], [0.27, 0.004, 0.08], { bevel: 0 });
+    // The landings of the rooms have a second lamp under the slab.
+    if (z > -WELL.storey * WELL.floors) {
+      b.box('plasticWhite', [DX + 0.75, y - 1, z + 3.015], [0.62, 0.16, 0.07], { bevel: 0.01 });
+      b.box('bulkheadLit', [DX + 0.75, y - 1, z + 2.979], [0.56, 0.11, 0.004], { bevel: 0 });
+    }
   }
   if (!b.baking) return;
   // Larger emitters of the same total power keep the baked light free of noise.
   b.plane('bakeWarm', [DX - 1.05, y - 0.5, z + (upper ? 2.6 : 2.35)], [0.9, 0.7], true);
+  if (!upper && z > -WELL.storey * WELL.floors) b.plane('bakeWarm', [DX + 0.75, y - 1, z + 2.97], [0.9, 0.7], true);
   b.wall('bakeGreen', [DX, y - 0.09, z + 2.4], [0.5, 0.25]);
   if (upper) b.wall('bakeDusk', [WELL.x0 + 0.03, y - 3.05, 2.2], [1.3, 1.5], Math.PI / 2);
 }

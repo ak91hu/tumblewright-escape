@@ -78,7 +78,7 @@ export function surfacePixels(s: Surface, size = N) {
       // Running bond, three courses to the width of a brick, under a thick coat of paint.
       const row = Math.floor((y / size) * 3 * n), v = fract((y / size) * 3 * n), u = (x / size) * n + (row % 2) / 2, brick = Math.floor(u) % n + row * n, wide = m / n, high = m / n / 3;
       const edge = Math.min(Math.min(v, 1 - v) * high, Math.min(fract(u), 1 - fract(u)) * wide) + (fine[i] - 0.5) * 0.0028;
-      joint[i] = 1 - smoothstep(edge, 0.0036, 0.0085);
+      joint[i] = 1 - smoothstep(edge, 0.0024, 0.0068);
       mix[i] = 0.4 * hash(brick, 2, 5) + 0.3 * fine[i] + 0.3 * large[i];
       height[i] = (1 - joint[i]) * (0.72 + 0.28 * hash(brick, 7, 3)) + fine[i] * 0.22;
     } else if (kind === 'checker') {

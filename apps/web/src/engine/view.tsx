@@ -51,12 +51,14 @@ export const POSES = {
   studioPrint: { at: [1.75, PRINTER.y - 0.35, STUDIO.z + 1.68], look: [0.12, PRINTER.y, STUDIO.z + 0.82], fov: 52 },
   studioPosters: { at: [POSTERS.x[1], BELOW.y1 - 2.35, STUDIO.z + 1.6], look: [POSTERS.x[1], BELOW.y1, STUDIO.z + POSTERS.z - 0.03], fov: 50 },
   studio: { at: [0.35, -11.35, STUDIO.z + 1.68], look: [2.75, -7.3, STUDIO.z + 1.2], fov: lens(20) },
-  studioTable: { at: [2.95, -10.35, STUDIO.z + 1.62], look: [4.55, -8.2, STUDIO.z + 0.95], fov: lens(24) },
+  studioTable: { at: [3.35, -7.15, STUDIO.z + 1.62], look: [5, -9.1, STUDIO.z + 0.95], fov: lens(24) },
   studioBack: { at: [4.6, -6.7, STUDIO.z + 1.65], look: [1.4, -11.2, STUDIO.z + 1.15], fov: lens(20) },
   /** The landing with its door and the grille over the way down. */
   landing: { at: [1.75, -15.4, DISPATCH.z + 2.25], look: [-0.15, -12.4, DISPATCH.z + 1.05], fov: lens(20) },
   chaos: { at: [-0.35, SUITE.y0 + 0.55, 2.5], look: [3.7, SUITE.y0 + 5.1, 0.85], fov: lens(20) },
 } satisfies Record<string, Pose>;
+// The photo tool moves the camera to places of its own.
+if (qa.on) Object.assign(window, { __poses: POSES });
 
 export class CameraRig {
   #position = new THREE.Vector3();
@@ -141,7 +143,7 @@ function Scene({ stages, page = 'game', onReady, onFrame, onError, running = tru
     world.update(step, camera, world.shut(camera.position));
     onFrame(frame(world, post, step));
     if (covered) return;
-    world.below(camera.position);
+    world.below(camera);
     // Shaders may be compiling for another target right now; that work leaves its target behind whenever it pauses.
     renderer.setRenderTarget(null);
     post.render();

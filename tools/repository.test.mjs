@@ -38,7 +38,7 @@ test('the list of assets is complete and points at releases', () => {
   assert.equal(names.size, files.length);
   for (const f of files) { assert.match(f.sha256, /^[0-9a-f]{64}$/, f.name); assert.ok(f.size > 0 && f.tag && f.chapter, f.name); }
   for (const place of ['prologue', 'office', 'meeting', 'sorting', 'suite', 'dispatch', 'studio', 'street']) assert.ok(names.has(`chapter.${place}.avif`), place);
-  for (const stage of ['office', 'stairs', 'sorting', 'suite', 'street']) for (const kind of ['light', 'pano']) assert.ok(names.has(`${stage}.${kind}.ktx2`), `${stage}.${kind}`);
+  for (const stage of ['office', 'stairs', 'sorting', 'suite', 'dispatch', 'studio', 'street']) for (const kind of ['light', 'pano']) assert.ok(names.has(`${stage}.${kind}.ktx2`), `${stage}.${kind}`);
 });
 
 test('large files stay out, and the links inside the documents lead somewhere', () => {

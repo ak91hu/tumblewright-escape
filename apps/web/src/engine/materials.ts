@@ -52,6 +52,8 @@ export class Room {
   readonly probes: boolean;
   /** Irradiance on the large surfaces, over their second texture coordinates. Set before the materials are made. */
   lightmap?: THREE.Texture;
+  static #count = 0;
+  readonly id = Room.#count++;
   constructor(probes: boolean) { this.probes = probes; }
 
   setProbes(stage: StageName, { textures, mean }: ProbeSet) {
@@ -131,6 +133,9 @@ class RoomLightNode extends (THREE as N).LightingNode {
   }
 }
 export function lit<M extends THREE.NodeMaterial>(material: M, room: Room, outside?: Room, reflection = 1, diffuseOnly = false, mapped = false): M {
+  // Materials that differ only in their room must not share a shader, or all of them get the light of the first room.
+  const key = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `${key()}/${room.id}/${outside?.id}/${mapped}`;
   (material as N).setupLightMap = () => new RoomLightNode(room, outside, reflection, diffuseOnly, mapped);
   return material;
 }
@@ -313,6 +318,8 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   }
   // Fibres that stand up catch the light along the outline.
   if (s.tex?.kind === 'weave') color = color.mul(pow(abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry)).oneMinus().max(0), 2.5).mul(2.2).add(1));
+  // A tube of clear glass shows what it mirrors and little of its own.
+  if (name === 'tubeGlass') color = color.mul(0.3);
   m.colorNode = mirror ? glossy(color, mirror, over) : color;
   m.roughnessNode = rough;
   if (s.glass) {
@@ -320,7 +327,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     m.side = THREE.DoubleSide;
     m.depthWrite = false;
     const facing: N = abs(dot(normalize(cameraPosition.sub(positionWorld)), normalWorldGeometry));
-    m.opacityNode = mix(own(s.glass), own(Math.min(0.9, s.glass + 0.5)), pow(facing.oneMinus().max(0), 4));
+    m.opacityNode = mix(own(s.glass), own(Math.min(0.9, s.glass + 0.5)), pow(facing.oneMinus().max(0), name === 'tubeGlass' ? 1.8 : 4));
     if (name === 'wireGlass') {
       // Wires thinner than a pixel become a tint instead of dashes.
       const at: N = uv().div(0.0125), px: N = fwidth(at).toVar(), wide = 0.075, d: N = fract(at).sub(0.5).abs().oneMinus().sub(0.5), line: N = px.mul(0.5).add(wide / 2).sub(d).div(px).clamp(0, 1).mul(min(own(wide).div(px), 1)), wire: N = max(line.x, line.y).toVar();
@@ -331,7 +338,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   }
   // Fibres scatter the reflection that the standard model would show at flat angles.
   const cloth = s.rough > 0.9 || s.tex?.kind === 'weave';
-  return lit(m, s.outdoor ? sky : room, id === 'street' && !s.outdoor ? sky : undefined, name === 'glass' ? 0.8 : s.glass ? 0.4 : soaked ? 0.75 : cloth ? 0.35 : 1, false, mapped);
+  return lit(m, s.outdoor ? sky : room, id === 'street' && !s.outdoor ? sky : undefined, name === 'glass' || name === 'tubeGlass' ? 0.8 : s.glass ? 0.4 : soaked ? 0.75 : cloth ? 0.35 : 1, false, mapped);
 }
 
 /** Dark glass that something flew through: uneven cracks run out from the hole, others join them, and the hole follows their splinters. The whole part of the uv is the number of the pane. */

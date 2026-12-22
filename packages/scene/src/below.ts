@@ -28,6 +28,7 @@ export function shellBelow(b: Builder, floor: MaterialName, [south, west, north]
   b.box(base, [(r + 0.06 + X1) / 2, Y0 + 0.007, 0.06], [X1 - r - 0.06, 0.014, 0.12], { bevel: 0.003 });
   b.box(base, [X0 + 0.007, CY, 0.06], [0.014, D, 0.12], { bevel: 0.003 });
   b.box(base, [CX, Y1 - 0.007, 0.06], [W, 0.014, 0.12], { bevel: 0.003 });
+  b.box('alu', [x, Y0 - 0.1, 0], [w, 0.24, 0.008], { bevel: 0.0015 });
   const posts = [0, 1, 2, 3, 4].map((i) => Math.min(Y1 - 0.03, Y0 + 0.04 + i * 1.55));
   for (const y of posts) b.box('anthracite', [X1, y, H / 2], [0.14, 0.06, H], { bevel: 0.003 });
   glazing(b, X1, posts, H, (i) => i === 3);

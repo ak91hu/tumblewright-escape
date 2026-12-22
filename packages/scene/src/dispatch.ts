@@ -132,7 +132,7 @@ function counter(b: Builder) {
 
 /** A run of the post: glass where it is straight, brass where it bends, rings at every joint. */
 function post(b: Builder, corners: V3[], bend = 0.17) {
-  const pts = bent(corners, bend), ring = (p: V3, q: V3, half = 0.0225, over = 0.008) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d), r = R + over; b.lathe('brass', p, [[R - 0.001, -half], [r - 0.003, -half], [r, 0.003 - half], [r, half - 0.003], [r - 0.003, half], [R - 0.001, half]], 24, [0, Math.acos(d[2] / l), Math.atan2(d[1], d[0])]); };
+  const pts = bent(corners, bend), ring = (p: V3, q: V3, half = 0.0225, over = 0.008) => { const d = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], l = Math.hypot(...d), r = R + over; b.lathe('brass', p, [[R - 0.001, -half], [r, 0.003 - half], [r, half - 0.003], [R - 0.001, half]], 20, [0, Math.acos(d[2] / l), Math.atan2(d[1], d[0])]); };
   let arc: V3[] = [];
   const flush = () => { if (arc.length > 2) tube(b, 'brass', arc, R, b.segs(20, 8)); arc = []; };
   for (let i = 1; i < pts.length; i++) {
@@ -141,7 +141,7 @@ function post(b: Builder, corners: V3[], bend = 0.17) {
     if (l < 0.13) { arc.push(q); continue; }
     flush();
     const n = Math.max(1, Math.round(l / 1.15)), on = (t: number): V3 => p.map((v, c) => v + (q[c] - v) * t) as V3;
-    tube(b, 'glass', [p, q], R, b.segs(20, 8));
+    tube(b, 'tubeGlass', [p, q], R, b.segs(20, 8));
     for (let k = 0; k <= n; k++) {
       ring(on(k === 0 ? 0.03 / l : k === n ? 1 - 0.03 / l : k / n), q);
       // Hangers under the ceiling.
@@ -253,8 +253,8 @@ function pigeonholes(b: Builder) {
     for (let i = 0; i < columns; i++) for (let j = 0; j < rows; j++) {
       const x = -w / 2 + 0.015 + (i + 0.5) * cw, z = top + 0.019 + j * ch, kind = b.random(), tone = b.pick(['paper', 'boxWhite', 'cardboard', 'noteYellow', 'paper'] as const);
       if (kind < 0.16) continue;
-      if (kind < 0.5) { const n = 2 + Math.floor(b.random() * 4), turn = b.uniform(-0.03, 0.03); for (let k = 0; k < n; k++) b.box(k % 3 === 1 ? 'boxWhite' : tone, [x + b.uniform(-0.012, 0.012), -0.17 + b.uniform(-0.01, 0.012), z + 0.006 + k * 0.0125], [0.22, 0.2, 0.0112], { bevel: 0.002, rot: [0, 0, turn + b.uniform(-0.05, 0.05)] }); }
-      else if (kind < 0.8) { const n = 3 + Math.floor(b.random() * 5); for (let k = 0; k < n; k++) b.box(b.random() < 0.3 ? 'boxWhite' : tone, [x - cw / 2 + 0.035 + k * 0.02, -0.16, z + 0.077], [0.008, 0.2, 0.15], { bevel: 0.001, rot: [0, 0.09 + b.uniform(0, 0.03), 0] }); }
+      if (kind < 0.5) { const n = 2 + Math.floor(b.random() * 4), turn = b.uniform(-0.03, 0.03); for (let k = 0; k < n; k++) b.box(k % 3 === 1 ? 'boxWhite' : tone, [x + b.uniform(-0.012, 0.012), -0.17 + b.uniform(-0.01, 0.012), z + 0.006 + k * 0.0125], [0.22, 0.2, 0.0112], { bevel: 0, rot: [0, 0, turn + b.uniform(-0.05, 0.05)] }); }
+      else if (kind < 0.8) { const n = 3 + Math.floor(b.random() * 5); for (let k = 0; k < n; k++) b.box(b.random() < 0.3 ? 'boxWhite' : tone, [x - cw / 2 + 0.035 + k * 0.02, -0.16, z + 0.077], [0.008, 0.2, 0.15], { bevel: 0, rot: [0, 0.09 + b.uniform(0, 0.03), 0] }); }
       else for (let k = 0; k < 3; k++) b.cyl('paper', [x - 0.075 + k * 0.075, -0.165, z + 0.034], 0.033, 0.22, { segs: 20, rot: [Math.PI / 2, 0, 0] });
       b.trim(() => b.box('brass', [x, -0.3005, top + 0.012 + j * ch], [0.05, 0.002, 0.0095], { bevel: 0 }));
     }
@@ -267,11 +267,11 @@ export function carrier(b: Builder, at: V3, rot: V3, band: MaterialName) {
   const { r, l } = CARRIER;
   b.pose(at, rot, () => {
     const lie: V3 = [0, Math.PI / 2, 0];
-    b.cyl('leather', [0, 0, 0], r - 0.004, l - 0.05, { segs: 28, rot: lie });
-    b.cyl(band, [0, 0, 0], r - 0.0025, 0.035, { segs: 28, rot: lie });
+    b.cyl('leather', [0, 0, 0], r - 0.004, l - 0.05, { segs: 20, rot: lie });
+    b.cyl(band, [0, 0, 0], r - 0.0025, 0.035, { segs: 20, rot: lie });
     for (const s of [-1, 1]) {
-      b.cyl('felt', [s * (l / 2 - 0.028), 0, 0], r, 0.016, { segs: 28, rot: lie });
-      b.lathe('brass', [s * (l / 2 - 0.02), 0, 0], [[r - 0.003, 0], [r - 0.003, 0.01], [r - 0.012, 0.018], [0.012, 0.02], [0, 0.02]], 28, [0, (s * Math.PI) / 2, 0]);
+      b.cyl('felt', [s * (l / 2 - 0.028), 0, 0], r, 0.016, { segs: 20, rot: lie });
+      b.lathe('brass', [s * (l / 2 - 0.02), 0, 0], [[r - 0.003, 0], [r - 0.003, 0.01], [r - 0.012, 0.018], [0.012, 0.02], [0, 0.02]], 20, [0, (s * Math.PI) / 2, 0]);
     }
   });
 }
@@ -283,7 +283,7 @@ function sortingDesk(b: Builder) {
     b.box('benchWood', [x, y, h - 0.022], [w, d, 0.044], { bevel: 0.008 });
     b.box('panelGreen', [x, y, h - 0.1], [w - 0.12, d - 0.12, 0.11], { bevel: 0.004 });
     for (const s of [-1, 1]) for (const e of [-1, 1]) { b.box('panelGreen', [x + s * (w / 2 - 0.1), y + e * (d / 2 - 0.1), 0.4], [0.07, 0.07, 0.8], { bevel: 0.006 }); b.cyl('brass', [x + s * (w / 2 - 0.1), y + e * (d / 2 - 0.1), 0.012], 0.05, 0.024, { segs: 24 }); }
-    b.box('panelGreen', [x, y, 0.2], [w - 0.2, d - 0.22, 0.03], { bevel: 0.004 });
+    b.box('benchWood', [x, y, 0.2], [w - 0.2, d - 0.22, 0.03], { bevel: 0.004 });
     for (let k = 0; k < 3; k++) b.in([x + (k - 1) * 0.68, y - d / 2 + 0.06, h - 0.1], 0, () => { b.box('benchWood', [0, -0.006, 0], [0.6, 0.016, 0.092], { bevel: 0.004 }); pull(b, [0, -0.012, 0], 0.12, { m: 'brass', reach: 0.022 }); });
     b.box('felt', [x - 0.12, y - 0.1, h + 0.002], [1.35, 0.6, 0.004], { bevel: 0.001 });
     b.solid([x, y, h / 2], [w, d, h]);
@@ -348,7 +348,7 @@ function carrierRack(b: Builder) {
 /** Iron radiators below the windows, a fern, and the clock over the way in. */
 function corner(b: Builder) {
   for (const cy of [-10.4, -8.2]) b.item('radiator', () => {
-    for (let k = 0; k < 15; k++) { b.box('panelGreen', [6.94, cy - 0.49 + k * 0.07, 0.36], [0.15, 0.052, 0.5], { round: 0.022 }); }
+    for (let k = 0; k < 15; k++) { b.box('panelGreen', [6.94, cy - 0.49 + k * 0.07, 0.36], [0.15, 0.052, 0.5], { bevel: 0.016 }); }
     for (const z of [0.17, 0.55]) b.cyl('panelGreen', [6.94, cy, z], 0.026, 1.02, { segs: 16, rot: [Math.PI / 2, 0, 0] });
     for (const s of [-1, 1]) b.box('stairSteel', [6.94, cy + s * 0.42, 0.056], [0.1, 0.05, 0.112], { bevel: 0.004 });
     b.cyl('brass', [6.94, cy - 0.56, 0.2], 0.017, 0.11, { segs: 14, rot: [Math.PI / 2, 0, 0] });
@@ -373,9 +373,17 @@ function pendant(b: Builder, x: number, y: number, z: number, r = 0.17) {
   b.lathe('brass', [x, y, z + 0.09], [[0.034, 0], [0.034, 0.02], [0.02, 0.04], [0.013, 0.06], [0, 0.062]], 28);
   b.lathe('panelGreen', [x, y, z], [[r, 0], [r + 0.004, 0.003], [r, 0.008], [r * 0.82, 0.045], [r * 0.5, 0.078], [0.035, 0.1]], 48);
   b.lathe('lampWhite', [x, y, z], [[0.033, 0.096], [r * 0.5, 0.074], [r * 0.81, 0.042], [r - 0.002, 0.003]], 48);
-  b.sphere('bulbWarm', [x, y, z + 0.032], 0.032, [1, 1, 1.15], 24);
+  b.sphere('bulbWarm', [x, y, z + 0.032], 0.032, [1, 1, 1.15], 14);
   if (b.baking) b.plane('bakeLamp', [x, y, z - 0.004], [r * 1.75, r * 1.75], true);
 }
 function lamps(b: Builder) {
   for (const [x, y, z] of [[1.35, -8.45, 2.3], [3.85, -8.95, 2.06], [4.72, -8.95, 2.06], [2.2, -7.05, 2.14], [3.62, -7.05, 2.14], [5, -7.05, 2.14], [6.35, -9.3, 2.14], [0.9, -10.6, 2.2]] as const) pendant(b, x, y, z);
+  // Three brass lamps on arms light the compartments.
+  for (const y of [-10.2, -9.15, -8.1]) b.in([X0, y, 0], Math.PI / 2, () => {
+    b.cyl('brass', [0, -0.012, 2.62], 0.045, 0.024, { segs: 28, rot: [Math.PI / 2, 0, 0] });
+    tube(b, 'brass', bent([[0, -0.02, 2.62], [0, -0.72, 2.62], [0, -0.72, 2.56]], 0.06), 0.011, b.segs(12, 6));
+    b.lathe('brass', [0, -0.72, 2.46], [[0.022, 0.105], [0.03, 0.095], [0.085, 0.03], [0.1, 0], [0.097, 0.002], [0.08, 0.03], [0.02, 0.09]], 36);
+    b.sphere('bulbWarm', [0, -0.72, 2.495], 0.03, [1, 1, 1], 14);
+    if (b.baking) b.plane('bakeLamp', [0, -0.72, 2.44], [0.34, 0.24], true);
+  });
 }
