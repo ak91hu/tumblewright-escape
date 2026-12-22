@@ -10,7 +10,9 @@ import { PATTERNED } from '../../packages/scene/src/index.ts';
 
 const root = new URL('../../', import.meta.url), at = (p) => fileURLToPath(new URL(p, root));
 const lock = JSON.parse(readFileSync(at('assets.lock.json'), 'utf8')), cache = at('assets-cache/'), out = at('apps/web/public/baked/');
-const sha = (b) => createHash('sha256').update(b).digest('hex'), names = {}, STAGES = ['office', 'stairs', 'sorting', 'suite', 'street'];
+const sha = (b) => createHash('sha256').update(b).digest('hex'), names = {}, STAGES = ['office', 'stairs', 'sorting', 'suite', 'dispatch', 'studio', 'street'];
+/** Rooms of the same size lend their light to a new one until its own has been baked. */
+const LENT = { dispatch: 'sorting', studio: 'sorting', checker: 'tileDark', brickWhite: 'ceiling' };
 mkdirSync(cache, { recursive: true });
 mkdirSync(out, { recursive: true });
 const place = (name, file, hash) => { names[name] = name.replace(/(\.[^.]+)$/, `.${hash.slice(0, 10)}$1`); copyFileSync(file, out + names[name]); };
@@ -28,10 +30,16 @@ async function download(url, tries = 4) {
   }
 }
 
+for (const [to, from] of Object.entries(LENT)) for (const f of lock.files) {
+  const name = f.name.replace(new RegExp(`^${from}\\.(?=(light|pano|probes|color|normal|orm)\\.)`), `${to}.`);
+  if (name === f.name || lock.files.some((g) => g.name === name) || f.name.includes('.fine.')) continue;
+  console.log(`${name} is not released yet; ${f.name} takes its place.`);
+  lock.files.push({ ...f, name, from: f.name });
+}
 for (const f of lock.files) {
   const file = `${cache}${f.sha256.slice(0, 16)}-${f.name}`;
   if (!existsSync(file) || sha(readFileSync(file)) !== f.sha256) {
-    const b = await download(`https://github.com/${lock.repository}/releases/download/${f.tag}/${f.name}`);
+    const b = await download(`https://github.com/${lock.repository}/releases/download/${f.tag}/${f.from ?? f.name}`);
     if (b.length !== f.size || sha(b) !== f.sha256) throw new Error(`${f.name} does not match assets.lock.json`);
     writeFileSync(file, b);
   }

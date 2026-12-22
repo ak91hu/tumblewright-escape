@@ -39,11 +39,14 @@ const rows = [
   // Not in the specification, which knows two rooms.
   ['room 3', weigh('sorting'), 4 * MB],
   ['room 4', weigh('suite') + weigh('parquet'), 4 * MB],
+  ['room 5', weigh('dispatch') + weigh('checker'), 3.5 * MB],
+  ['room 6', weigh('studio') + weigh('brickWhite'), 3.5 * MB],
   ['exit', stage('street'), 12 * MB],
 ];
 // Finer pictures that only Standard and High load, after the start.
+const lite = (name, pattern) => [name, pattern].reduce((n, x) => n + baked.filter((f) => f.startsWith(`${x}.`) && !f.includes('.fine.')).reduce((m, f) => m + statSync(`${dist}baked/${f}`).size, 0), 0);
 const total = rows.reduce((n, r) => n + r[1], 0), fine = baked.filter((f) => f.includes('.fine.')).reduce((n, f) => n + statSync(`${dist}baked/${f}`).size, 0);
-rows.push(['everything, Standard', total, 70 * MB], ['everything, Lite', total - fine, 32 * MB], ['first playable state', rows[0][1] + rows[1][1] + stage('office'), 50 * MB], ['/prompt-injection/', sum(workstation) + weigh('clue') + weigh('desk') + weigh('office.probes') + transcoder, 3 * MB], ['/sorting/', sum(sorting), 1 * MB], ['/robot/', sum(robot) + ['robot', 'office.probes', 'office.light', 'office.pano', 'basis_transcoder'].reduce((n, x) => n + weigh(x), 0) + [...PATTERNED.office, 'leaves'].reduce((n, x) => n + weigh(`desk.${x}`), 0), 8 * MB], ['/briefing/', sum(briefing), 1 * MB], ['own code of the game, gzip', gzipOwn, 0.28 * MB], ['HUD with fonts', sum(hud), 0.12 * MB]);
+rows.push(['room 5, Lite', lite('dispatch', 'checker'), 2.7 * MB], ['room 6, Lite', lite('studio', 'brickWhite'), 2.7 * MB], ['everything, Standard', total, 70 * MB], ['everything, Lite', total - fine, 32 * MB], ['first playable state', rows[0][1] + rows[1][1] + stage('office'), 50 * MB], ['/prompt-injection/', sum(workstation) + weigh('clue') + weigh('desk') + weigh('office.probes') + transcoder, 3 * MB], ['/sorting/', sum(sorting), 1 * MB], ['/robot/', sum(robot) + ['robot', 'office.probes', 'office.light', 'office.pano', 'basis_transcoder'].reduce((n, x) => n + weigh(x), 0) + [...PATTERNED.office, 'leaves'].reduce((n, x) => n + weigh(`desk.${x}`), 0), 8 * MB], ['/briefing/', sum(briefing), 1 * MB], ['own code of the game, gzip', gzipOwn, 0.28 * MB], ['HUD with fonts', sum(hud), 0.12 * MB]);
 let failed = false;
 for (const [name, size, limit] of rows) { const bad = size > limit; failed ||= bad; console.log(`${bad ? 'OVER' : 'ok  '} ${name.padEnd(36)} ${(size / MB).toFixed(3).padStart(7)} MB of ${(limit / MB).toFixed(2)} MB`); }
 process.exit(failed ? 1 : 0);

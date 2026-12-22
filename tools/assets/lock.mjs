@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PATTERNED } from '../../packages/scene/src/index.ts';
 const [tag] = process.argv.slice(2), path = new URL('../../assets.lock.json', import.meta.url), { repository, files: old } = JSON.parse(readFileSync(path, 'utf8'));
-const CHAPTERS = { stairs: 'prologue', office: 'room1', desk: 'room1', robot: 'room2', sorting: 'room3', suite: 'room4', leaves: 'room1', burst: 'prologue', water: 'prologue', sounds: 'prologue', rooms: 'room1', clue: 'room1', chapter: 'room1', key: 'room2', street: 'exit' };
+const CHAPTERS = { stairs: 'prologue', office: 'room1', desk: 'room1', robot: 'room2', sorting: 'room3', suite: 'room4', dispatch: 'room5', studio: 'room6', leaves: 'room1', burst: 'prologue', water: 'prologue', sounds: 'prologue', rooms: 'room1', clue: 'room1', chapter: 'room1', key: 'room2', street: 'exit' };
 const chapterOf = (name) => { const key = name.split('.')[0]; return CHAPTERS[key] ?? CHAPTERS[Object.keys(PATTERNED).find((s) => PATTERNED[s].includes(key))]; };
 const { assets } = JSON.parse(execFileSync('gh', ['release', 'view', tag, '--repo', repository, '--json', 'assets'], { encoding: 'utf8' })), files = [];
 for (const a of assets) {

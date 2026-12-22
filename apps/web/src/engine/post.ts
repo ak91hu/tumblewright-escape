@@ -5,6 +5,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { qa } from '../qa';
+import type { StageName } from '@tumblewright/scene';
 import type { Quality } from '../settings';
 import { facet, gloss } from './materials';
 
@@ -21,11 +22,13 @@ for (const p of Object.values(PRESETS)) Object.assign(p, qa.override);
 
 /** Look of a place, applied after tone mapping. */
 export interface Grade { exposure: number; contrast: number; saturation: number; tint: [number, number, number] }
-export const GRADES: Record<'office' | 'stairs' | 'sorting' | 'suite' | 'street', Grade> = {
+export const GRADES: Record<StageName, Grade> = {
   office: { exposure: 1.04, contrast: 1.24, saturation: 1.06, tint: [0.992, 1, 1.008] },
   stairs: { exposure: 0.8, contrast: 1.2, saturation: 0.96, tint: [1, 1, 1] },
   sorting: { exposure: 1.16, contrast: 1.22, saturation: 1.05, tint: [0.988, 1, 1.01] },
   suite: { exposure: 0.9, contrast: 1.28, saturation: 1.08, tint: [1.006, 1, 0.99] },
+  dispatch: { exposure: 1.12, contrast: 1.26, saturation: 1.08, tint: [1.02, 1, 0.965] },
+  studio: { exposure: 1, contrast: 1.2, saturation: 1.1, tint: [1, 1, 1] },
   street: { exposure: 2.05, contrast: 1.07, saturation: 0.9, tint: [0.985, 1.012, 0.985] },
 };
 

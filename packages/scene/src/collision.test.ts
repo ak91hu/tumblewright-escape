@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PREVIEW } from '../../robot-sim/src/course.ts';
-import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, buildSuite, buildDirectorChair, buildTargetChair, cellCentre, loosePapers, SORTING_DOOR, SUITE, SUITE_DOOR, buildSorting, chair, obstacle, robotBody, robotHead, STAGES } from './index.ts';
+import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, buildDispatch, buildStudio, CARRIER, CONSOLE_BELOW, DISPATCH, GATES, laneBack, laneOut, PRINTER, SHEET, STATION, STUDIO, TRAY, buildSuite, buildDirectorChair, buildTargetChair, cellCentre, loosePapers, SORTING_DOOR, SUITE, SUITE_DOOR, buildSorting, chair, obstacle, robotBody, robotHead, STAGES } from './index.ts';
 
 /** Objects may stand on each other but must not cut into each other; 1.5 mm are tolerated for contact. */
-const LOOSE = new Set(['chair', 'monitor', 'mug', 'keyboard', 'laptop', 'headphones', 'plant', 'obstacle', 'robot']);
+const LOOSE = new Set(['chair', 'monitor', 'mug', 'keyboard', 'laptop', 'headphones', 'plant', 'obstacle', 'robot', 'console', 'station', 'sender', 'blower', 'pigeonholes', 'radiator', 'stool', 'printer', 'cloth', 'crate', 'jar']);
 
 function cuts(b: Builder): string[] {
   const items = b.items!.map(({ name, parts }) => {
@@ -65,6 +65,53 @@ test('the way from Meeting 2 through the sorting room to the desk of the directo
   for (let y = 14; y <= SUITE.y0 + 1.6; y += 0.2) assert.equal(touched(SUITE_DOOR.x, y), undefined, `blocked at y = ${y}`);
   // From the door to the console, and around the belt to the bench.
   for (const [x, y] of [[4.6, 16.4], [2.35, 16.55], [0.4, 16.7], [5.95, 18.7], [2.5, 20], [0.2, 19.8]]) assert.equal(touched(x, y), undefined, `blocked at ${x}, ${y}`);
+});
+
+for (const [name, build, room, goals] of [
+  ['dispatch', buildDispatch, DISPATCH, [[CONSOLE_BELOW.x, CONSOLE_BELOW.y - 0.95], ...STATION.x.map((x) => [x, STATION.y - 0.75]), [1.28, -11.4], [0.45, -7.1], [TRAY.x, -9.45]]],
+  ['studio', buildStudio, STUDIO, [[CONSOLE_BELOW.x, CONSOLE_BELOW.y - 0.95], [PRINTER.x + 1.35, PRINTER.y], [2.7, -6.8], [3.9, -6.8], [5.1, -6.8], [1.28, -11.4], [6.2, -8]]],
+] as const) test(`${name}: nothing cuts into anything, and every place can be reached from the door`, () => {
+  const b = new Builder();
+  b.items = [];
+  build(b);
+  assert.deepEqual(cuts(b), []);
+  for (const { center: [x, y, z], half } of b.solids) assert.ok(y - half[1] >= room.z - 0.25 && y + half[1] <= room.z + room.h + 0.1 && x + half[0] < room.x1 + 0.4 && z + half[2] <= 12.21, `a collider leaves the room at ${x}, ${-z}, ${y}`);
+  // A person is a circle of 0.25 m on a grid of 0.1 m.
+  const walls = b.solids.filter((s) => s.center[1] + s.half[1] > room.z + 0.1), free = (i: number, j: number) => {
+    const x = i / 10, y = j / 10;
+    return x > room.x0 + 0.25 && x < room.x1 - 0.25 && y > room.y0 && y < room.y1 - 0.25 && !walls.some((s) => Math.abs(x - s.center[0]) < s.half[0] + 0.25 && Math.abs(-y - s.center[2]) < s.half[2] + 0.25);
+  };
+  const seen = new Set(['3,-118']), queue = [[3, -118]];
+  assert.ok(free(3, -118));
+  for (const [i, j] of queue) for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const id = `${i + di},${j + dj}`; if (!seen.has(id) && free(i + di, j + dj)) { seen.add(id); queue.push([i + di, j + dj]); } }
+  for (const [x, y] of goals) assert.ok([...seen].some((id) => { const [i, j] = id.split(',').map(Number); return Math.hypot(i / 10 - x, j / 10 - y) < 0.12; }), `no way to ${x}, ${y}`);
+  const labels = b.labels.map((l) => l.id);
+  assert.equal(new Set(labels).size, labels.length);
+  for (const id of ['console', 'lock', 'door', 'robot', 'entry', 'signal']) assert.ok(b.anchors[id], id);
+});
+
+test('carriers fit through their tubes and end where they belong', () => {
+  for (const lane of [0, 1, 2]) {
+    const out = laneOut(lane), back = laneBack(lane), [x, y] = out.at(-1)!;
+    assert.deepEqual([x, y], [STATION.x[lane], STATION.y]);
+    assert.deepEqual(back[0], out.at(-1));
+    assert.deepEqual(back.at(-1)!.slice(0, 2), [TRAY.x, TRAY.y]);
+    for (const way of [out, back]) for (const p of way) assert.ok(p[0] > DISPATCH.x0 + 0.1 && p[0] < DISPATCH.x1 - 0.1 && p[1] > DISPATCH.y0 + 0.1 && p[1] < DISPATCH.y1 - 0.1 && p[2] > 0.9 && p[2] < DISPATCH.h - 0.2);
+  }
+  assert.ok(CARRIER.l < TRAY.d);
+  assert.ok(PRINTER.z - SHEET.h * Math.SQRT1_2 > 0.1);
+});
+
+test('a shut grille closes the flight down, an open one leaves nothing in the way', () => {
+  const b = new Builder();
+  buildStairs(b);
+  for (const { x, y, z, w, h } of Object.values(GATES)) {
+    assert.ok(x - w / 2 < WELL.x0 + 0.08 && x + w / 2 > FIRE_DOOR.x - 0.12, 'no gap beside it');
+    // Its place is free of other colliders, on the landing, right at the first step.
+    assert.ok(y > WELL.y1 - 1.8 && y < WELL.y1 - 1.5 && h > 2.2);
+    const near = b.solids.filter((s) => !s.pitch && Math.abs(s.center[0] - x) < s.half[0] + w / 2 - 0.15 && Math.abs(-s.center[2] - y) < s.half[2] && s.center[1] + s.half[1] > z + 0.05 && s.center[1] - s.half[1] < z + 2);
+    assert.deepEqual(near, []);
+  }
 });
 
 test('obstacles stay in their cells and the robot touches none of them', () => {

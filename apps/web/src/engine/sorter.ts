@@ -11,6 +11,16 @@ interface Ride { parcel: Parcel; verdict: Verdict; group: THREE.Group; mat: THRE
 const SPEED = 0.62, GAP = 1.02, RIDGE = 0.29, CAMERA = (TUNNEL.x0 + TUNNEL.x1) / 2, START = BELT.x0 - 0.35, PX = PARCEL.w / BOX[2];
 const LAMPS: Record<Exclude<Signal, 'off'>, [number, number]> = { run: [0xffa522, 1], ok: [0x35d67e, 2], bad: [0xff3b2a, 0] };
 
+/** Three lamps in a row, red, amber and green: at most one of them shines. */
+export function light(lamps: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardNodeMaterial>[], s: Signal) {
+  lamps.forEach((lamp, i) => {
+    const [color, at] = Object.values(LAMPS).find(([, k]) => k === i)!, on = s !== 'off' && LAMPS[s][1] === at;
+    lamp.material.color.setHex(color).multiplyScalar(on ? 0.5 : 0.22);
+    lamp.material.emissive.setHex(color);
+    lamp.material.emissiveIntensity = on ? 3.2 : 0;
+  });
+}
+
 /** The moving parts of the sorting machine: belt, arm, signal lamp and the parcels that ride through it. */
 export class Sorter {
   group = new THREE.Group();
@@ -58,14 +68,7 @@ export class Sorter {
     this.#pose();
   }
 
-  signal(s: Signal) {
-    this.#lamps.forEach((lamp, i) => {
-      const [color, at] = Object.values(LAMPS).find(([, k]) => k === i)!, on = s !== 'off' && LAMPS[s][1] === at;
-      lamp.material.color.setHex(color).multiplyScalar(on ? 0.5 : 0.22);
-      lamp.material.emissive.setHex(color);
-      lamp.material.emissiveIntensity = on ? 3.2 : 0;
-    });
-  }
+  signal(s: Signal) { light(this.#lamps, s); }
 
   #parcel(p: Parcel): { group: THREE.Group; mat: THREE.Object3D } {
     const { w, d, h } = PARCEL, place = PLACES.sorting, r = random(hash(`ride${p.seed}`)), at = (x: number, y: number): [number, number] => [(x - BOX[0] - BOX[2] / 2) * PX, -(y - BOX[1] - BOX[3] / 2) * PX];

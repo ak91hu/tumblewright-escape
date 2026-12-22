@@ -136,7 +136,7 @@ export function lit<M extends THREE.NodeMaterial>(material: M, room: Room, outsi
 }
 
 // ------------------------------------------------------------------ rooms
-export const rooms = { office: new Room(true), stairs: new Room(true), sorting: new Room(true), suite: new Room(true), street: new Room(true) } satisfies Record<StageName, Room>;
+export const rooms = { office: new Room(true), stairs: new Room(true), sorting: new Room(true), suite: new Room(true), dispatch: new Room(true), studio: new Room(true), street: new Room(true) } satisfies Record<StageName, Room>;
 export const skies = { day: new Room(false), storm: new Room(false) };
 /** Follows the robot and other moving things. */
 export const moving = new Room(true);
@@ -211,7 +211,8 @@ function wear(s: Surface, color: N, rough: N): { color: N; rough: N } {
   if (near) {
     // Scratches come in groups where things were pushed along; low on every upright face the floor has left its dirt.
     const scratch: N = smoothstep(0.6, 0.78, noise(p.mul(3.1).add(0.13)).a).mul(smoothstep(0.5, 0.72, b.g)).mul(own(s.rough > 0.25 && s.rough < 0.6 ? 0.14 : 0)).toVar();
-    const dirt: N = smoothstep(0.2, 0, abs(positionWorld.y)).mul(up.oneMinus()).mul(a.g.mul(0.5).add(0.1));
+    const below: N = positionWorld.y.min(0).div(3.3), foot: N = positionWorld.y.max(0).add(abs(fract(below.add(0.5)).sub(0.5)).mul(3.3));
+    const dirt: N = smoothstep(0.2, 0, foot).mul(up.oneMinus()).mul(a.g.mul(0.5).add(0.1));
     color = color.mul(scratch.mul(0.7).add(1)).mul(dirt.mul(-0.55).add(1));
     rough = rough.add(scratch).add(dirt.mul(0.2));
   }
@@ -225,7 +226,7 @@ const cache = new Map<string, THREE.NodeMaterial>();
 export interface Place { id: string; room: Room; sky: Room }
 export const PLACES: Record<StageName | 'moving', Place> = {
   office: { id: 'office', room: rooms.office, sky: skies.day }, stairs: { id: 'stairs', room: rooms.stairs, sky: skies.day },
-  sorting: { id: 'sorting', room: rooms.sorting, sky: skies.day }, suite: { id: 'suite', room: rooms.suite, sky: skies.day }, street: { id: 'street', room: rooms.street, sky: skies.storm }, moving: { id: 'moving', room: moving, sky: skies.day },
+  sorting: { id: 'sorting', room: rooms.sorting, sky: skies.day }, suite: { id: 'suite', room: rooms.suite, sky: skies.day }, dispatch: { id: 'dispatch', room: rooms.dispatch, sky: skies.day }, studio: { id: 'studio', room: rooms.studio, sky: skies.day }, street: { id: 'street', room: rooms.street, sky: skies.storm }, moving: { id: 'moving', room: moving, sky: skies.day },
 };
 /** `mapped`: for geometry whose indirect light is in the baked picture of its place. */
 export function material(name: MaterialName, place: Place, mapped = false): THREE.NodeMaterial {
@@ -242,7 +243,7 @@ function haze(m: N) {
 }
 
 /** Dry things that mirror the room. */
-const GLOSS: Partial<Record<MaterialName, number>> = { screenOff: 1, epoxy: 0.45, parquet: 0.35, tileDark: 0.3 };
+const GLOSS: Partial<Record<MaterialName, number>> = { screenOff: 1, epoxy: 0.45, parquet: 0.35, tileDark: 0.3, checker: 0.4, paleFloor: 0.35 };
 
 function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped: boolean): THREE.NodeMaterial {
   if (name === 'leaves') return foliage(sky);

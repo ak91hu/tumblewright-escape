@@ -157,6 +157,21 @@ const poster = (mark: 'glass' | 'weight', title: string, line: string, color: st
   write(c, title, w / 2, h * 0.8, `700 ${h * 0.14}px 'Barlow Condensed', ${INTER}`, '#17191c'); write(c, line, w / 2, h * 0.915, `500 ${h * 0.034}px ${INTER}`, '#33363b');
 } });
 
+/** A console that nobody uses: a dark screen with a slow gradient. */
+function resting(c: Ctx, w: number, h: number) {
+  const g = c.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#131a22'); g.addColorStop(1, '#0c1117'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+}
+/** The counter before the first run: six flaps with nothing on them. */
+function flaps(c: Ctx, w: number, h: number) {
+  fill(c, w, h, '#0b0d0c');
+  for (let i = 0; i < 6; i++) {
+    const s = w / 6.4, x = w * 0.03 + i * (w * 0.94 / 6), y = h * 0.1;
+    const g = c.createLinearGradient(0, y, 0, h * 0.9); g.addColorStop(0, '#23272a'); g.addColorStop(0.49, '#1a1d1f'); g.addColorStop(0.5, '#0c0e0f'); g.addColorStop(0.53, '#202427'); g.addColorStop(1, '#15181a');
+    c.fillStyle = g; c.beginPath(); c.roundRect(x, y, s * 0.94, h * 0.8, h * 0.04); c.fill();
+  }
+}
+
 const ART: Record<string, Art> = {
   lockscreen: { ppm: 3210, glow: 1.25, draw: drawLockscreen },
   desktop: { ppm: 2400, glow: 1.25, draw: drawDesktop },
@@ -243,6 +258,11 @@ const ART: Record<string, Art> = {
     c.strokeStyle = red; c.lineWidth = 6; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(w * 0.66, h * 0.5, w * (0.12 + i * 0.006), h * (0.13 + i * 0.008), i * 0.2, 0, 7); c.stroke(); }
     hand(c, 'who decides??', w * 0.6, h * 0.8, h * 0.12, red, 'left', -0.05); hand(c, 'ask the board → board asks me', w * 0.05, h * 0.88, h * 0.095, ink, 'left', 0.02);
   }),
+  dispatchConsole: { ppm: 1333, glow: 1.2, draw: resting }, studioConsole: { ppm: 1333, glow: 1.2, draw: resting },
+  dispatchCounter: { ppm: 640, glow: 1.1, draw: flaps },
+  dispatchLock: { ppm: 1300, glow: 1.1, draw: (c, w, h) => drawInterlock(c, w, h, ['LOCKED', ''], false) }, studioLock: { ppm: 1300, glow: 1.1, draw: (c, w, h) => drawInterlock(c, w, h, ['LOCKED', ''], false) },
+  ...Object.fromEntries([1, 2, 3].map((n) => [`station${n}`, plain(1500, (c, w, h) => { fill(c, w, h, '#efe6cf'); write(c, String(n), w / 2, h * 0.54, `700 ${h * 0.86}px 'Barlow Condensed', ${INTER}`, '#17231d'); }, { transparent: false })])),
+  ...Object.fromEntries(['studioSheet', 'poster1', 'poster2', 'poster3'].map((id) => [id, plain(900, (c, w, h) => paperTexture(c, w, h, [243, 241, 235], 5), { transparent: false, rough: 0.75 })])),
   start: onFloor('START', 'rgba(236,236,226,.95)'), goal: onFloor('GOAL', 'rgba(232,160,50,.95)'),
 };
 for (let i = 1; i <= 10; i++) ART[`locker${i}`] = sign(String(i));
