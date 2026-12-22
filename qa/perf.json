@@ -1,42 +1,44 @@
 {
   "camP1-lite": {
     "name": "camP1-lite",
-    "secondsToReady": 18.416,
+    "secondsToReady": 11.322,
     "width": 1920,
     "height": 1080,
-    "fps": 49.8,
-    "low1": 38.5,
-    "scale": 0.64,
-    "calls": 193,
-    "triangles": 128835,
+    "fps": 36.1,
+    "median": 35.3,
+    "low1": 11.8,
+    "scale": 0.6,
+    "calls": 194,
+    "triangles": 163591,
     "backend": "webgpu",
-    "heapMb": 103
+    "heapMb": 107
   },
   "camA-lite": {
     "name": "camA-lite",
-    "secondsToReady": 16.387,
+    "secondsToReady": 6.649,
     "width": 1920,
     "height": 1080,
-    "fps": 52.8,
-    "low1": 29.7,
+    "fps": 48.5,
+    "low1": 34.1,
     "scale": 0.6,
-    "calls": 186,
-    "triangles": 140717,
+    "calls": 201,
+    "triangles": 174509,
     "backend": "webgpu",
-    "heapMb": 97
+    "heapMb": 137
   },
   "camD-lite": {
     "name": "camD-lite",
-    "secondsToReady": 12.259,
+    "secondsToReady": 13.182,
     "width": 1920,
     "height": 1080,
-    "fps": 47.7,
-    "low1": 29.7,
-    "scale": 0.62,
-    "calls": 159,
-    "triangles": 124355,
+    "fps": 43.4,
+    "median": 50.5,
+    "low1": 15.6,
+    "scale": 0.6,
+    "calls": 196,
+    "triangles": 185451,
     "backend": "webgpu",
-    "heapMb": 101
+    "heapMb": 180
   },
   "camP1-lite-webgl2": {
     "name": "camP1-lite-webgl2",
@@ -151,5 +153,32 @@
     "triangles": 202138,
     "backend": "webgpu",
     "heapMb": 158
+  },
+  "sorting-lite": {
+    "name": "sorting-lite",
+    "secondsToReady": 29.441,
+    "width": 1920,
+    "height": 1080,
+    "fps": 53.2,
+    "low1": 20.9,
+    "scale": 0.6,
+    "calls": 114,
+    "triangles": 47971,
+    "backend": "webgpu",
+    "heapMb": 104
+  },
+  "suite-lite": {
+    "name": "suite-lite",
+    "secondsToReady": 37.639,
+    "width": 1920,
+    "height": 1080,
+    "fps": 46.9,
+    "median": 45,
+    "low1": 15,
+    "scale": 0.62,
+    "calls": 86,
+    "triangles": 35939,
+    "backend": "webgpu",
+    "heapMb": 160
   }
 }

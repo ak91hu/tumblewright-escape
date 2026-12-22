@@ -21,11 +21,12 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 12 | Új 3. szoba, finomabb mozgás, látvány | a csomagválogató a 2. és az igazgatói iroda között végigjátszható, a sütés és a képek a futtatókon készülnek |
 | 10 | Zárás | elfogadási kritériumok ellenőrizve, QA-kör lefutott |
 
-## Állapot (2026-12-20)
+## Állapot (2026-12-22)
 | # | Állapot |
 |---|---|
 | 0–9 | kész; a CI, a végigjátszás, a lapteszt és a terheléses teszt a futtatókon zöld |
 | 11 | kész: helyben a teljes végigjátszás és a lapteszt hibátlan; a valódi modellel a telepítés `calibrate` lépése méri |
+| 12 | kész: a csomagválogató a 2. és az igazgatói iroda között van; a kép hat átnézési körön ment át (`qa/REVIEW.md`) |
 | 10 | részben: lásd `qa/ACCEPTANCE.md` |
 
 A játék kint van: https://tumblewright-escape.pages.dev. Hiányzik még: mérés a célhardvereken, vakteszt, emberi légzéshang, és döntés a git korábbi történetéről (ADR-024).

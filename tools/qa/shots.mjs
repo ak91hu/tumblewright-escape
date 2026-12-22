@@ -88,12 +88,12 @@ for (const quality of qualities) for (const [id, point] of Object.entries(points
     const row = { name, secondsToReady: (Date.now() - t) / 1000 };
     if (perf) {
       // Nothing may load, bake or compile in the background while the frames are timed, and the dynamic resolution has to settle.
-      await page.waitForFunction(() => performance.getEntriesByName('tw:shown').length > 0 && (!window.director || window.director.world.stages.has('street')), null, { timeout: limit });
+      await page.waitForFunction(() => performance.getEntriesByName('tw:shown').length > 0 && (!window.director || ['office', 'stairs', 'sorting', 'suite', 'street'].every((s) => window.director.world.stages.has(s))), null, { timeout: limit });
       for (let last = -1, calm = 0; calm < 4;) { await settle(page, 60); const now = await page.evaluate(() => window.__qa.scale); calm = now === last ? calm + 1 : 0; last = now; }
       await page.evaluate(() => { window.__qa.times.length = 0; });
       await settle(page, 150);
       const times = (await page.evaluate(() => [...window.__qa.times])).sort((a, b) => a - b), mean = times.reduce((a, b) => a + b, 0) / times.length;
-      Object.assign(row, { width, height, fps: +(1000 / mean).toFixed(1), low1: +(1000 / times[Math.floor(times.length * 0.99)]).toFixed(1), scale: +(await page.evaluate(() => window.__qa.scale)).toFixed(2) });
+      Object.assign(row, { width, height, fps: +(1000 / mean).toFixed(1), median: +(1000 / times[times.length >> 1]).toFixed(1), low1: +(1000 / times[Math.floor(times.length * 0.99)]).toFixed(1), scale: +(await page.evaluate(() => window.__qa.scale)).toFixed(2) });
     }
     Object.assign(row, await page.evaluate(() => ({ ...window.__qa.stats, heapMb: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6) })));
     results.push(row);

@@ -5,7 +5,7 @@
 | # | Kritérium | Állapot | Igazolás, megjegyzés |
 |---|---|---|---|
 | 1 | Az 1. szobában szabad séta, ütközés falakkal és bútorokkal, leülés a célszékre | igen | `pnpm e2e` |
-| 2 | A prológus 25 Mbps-on 5 mp-en belül játszható; első letöltés ≤ 12 MB, a teljes játék ≤ 52 MB | részben | méret: 10,9 és 26,6 MB (`pnpm size`, mind a 12 korlát teljesül). Az 5 mp a célhardveren nincs mérve; ezen a 2017-es laptopon Lite-on 9–13 mp |
+| 2 | A prológus 25 Mbps-on 5 mp-en belül játszható; első letöltés ≤ 50 MB (ADR-030, eredetileg 12), a teljes játék ≤ 70 MB, Lite-on ≤ 32 MB | részben | méret: 18,6, 39,5 és 31,3 MB (`pnpm size`, mind a 16 korlát teljesül). Az 5 mp a célhardveren nincs mérve; ezen a 2017-es laptopon Lite-on 7–13 mp |
 | 3 | Lebegés, úszás, ajtó nyomva tartással, áttörés, megmaradó tócsák | igen | `pnpm e2e`; tükröződés: képek |
 | 4 | Minden képernyő a HUD-rendszert követi, kontraszt ≥ 4,5:1, a „Reduce motion” minden animációt kikapcsol | részben | axe-core a DOM-képernyőkön hibátlan; a 3D fölötti szövegek kontrasztját axe nem tudja mérni, azokat képen néztük |
 | 5 | Nincs egymásba lógó tárgy; minden éles | részben | iroda és robotpálya: BVH-teszt; a lépcsőház és az utca csak képen nézve. Mélységélesség és elmosás nincs a láncban |
@@ -23,7 +23,8 @@
 | 17 | Egy lépésben települ, a backend nem alszik el | igen | minden push a `main`-re magától kitelepül az ingyenes https://tumblewright-escape.pages.dev címre (50524336003); a tárhely függvénye nem alszik el |
 | 18 | A teljesítménycélok a célhardvereken teljesülnek | nincs igazolva | csak ezen a gépen mértünk, lásd lent |
 | 20 | A szobák csak sorban nyílnak, egyik sem hagyható ki, önálló oldalon sem | igen | API-teszt minden végpontra, `pnpm test:pages`, `pnpm e2e` |
-| 21 | 3. szoba: hat irat, öt eredmény az asszisztenstől, ellentmondások és sürgős teendők a játékos döntésével, 10 perc, összehasonlítás | igen | API-teszt 300 iratkupaccal, `pnpm test:pages` (axe 0 hiba), `pnpm e2e`; a valódi modell válaszait a `calibrate` méri |
+| 23 | 3. szoba: a betanított válogató csak jó fényképekkel jut át a 32 csomagos vizsgán; a vizsga csomagjait a böngésző nem ismeri | igen | API-teszt, `pnpm test:pages` (axe 0 hiba), `pnpm e2e` |
+| 21 | 4. szoba: hat irat, öt eredmény az asszisztenstől, ellentmondások és sürgős teendők a játékos döntésével, 10 perc, összehasonlítás | igen | API-teszt 300 iratkupaccal, `pnpm test:pages` (axe 0 hiba), `pnpm e2e`; a valódi modell válaszait a `calibrate` méri |
 | 22 | A megoldások nem olvashatók a repóból | részben | a HEAD-ben titkosítva (ADR-024); a git korábbi története még tartalmazza a régieket |
 | 19 | Vakteszt: 10 nézőből legalább 6 fotónak gondolja a képeket | nincs igazolva | emberek kellenek hozzá |
 
@@ -45,12 +46,24 @@ i5-8250U, UHD 620, 6 GB RAM, Chrome, 1920×1080, vsync nélkül, dinamikus felbo
 
 Mérés: 2026-12-19, sütött fénnyel és KTX2-textúrákkal.
 
-**3. szoba (2026-12-20):** séta közben, HUD-dal, fejlesztői szerverrel, Lite, WebGPU, 1920×1080, egy futásban: iroda 32,9 / 16,3, igazgatói iroda 29,5 / 13,1, az íróasztalnál 28,9 / 17,6, tárgyaló 29,8 / 18,4 fps (átlag / 1% low). Ugyanilyen körülmények között a 3. szoba kb. 10%-kal lassabb az irodánál; a fotópontos számok a fenti táblában más módban készültek. A High az új fénnyel nincs újramérve; előtte 4–8 fps volt.
+**Az új szobával és az új képpel (2026-12-22):** Lite, WebGPU, 1920×1080, fotópontok. A medián azt mutatja, milyen gyors a legtöbb kép, az 1% low az akadásokat.
 
-- **A Lite célja (≥ 30 fps) átlagban minden nézetben és mindkét backenden teljesül.** Az 1%-os mélypont több nézetben 30 alatt marad.
+| Nézet | fps átlag | medián | 1% low | Draw call |
+|---|---|---|---|---|
+| prológus | 36 | 35 | 12 | 194 |
+| iroda | 48,5 | – | 34 | 201 |
+| válogatóterem | 53 | – | 21 | 114 |
+| igazgatói iroda | 47 | 45 | 15 | 86 |
+| utca (4 futás) | 25, 28, 43, 44 | 50 | 4–21 | 196 |
+
+Az utca átlaga két futásban a 30 fps-es cél alatt maradt. A medián 50, tehát a képek többsége gyors, de hosszú akadások vannak köztük. Lehetséges ok: a mérő akkor kezdett, amikor a többi szoba még töltődött a háttérben. Azóta megvárja őket, de ezt a gép kevés memóriája miatt már nem tudtuk újramérni.
+
+**Igazgatói iroda (2026-12-20, akkor még 3. szoba):** séta közben, HUD-dal, fejlesztői szerverrel, Lite, WebGPU, 1920×1080, egy futásban: iroda 32,9 / 16,3, igazgatói iroda 29,5 / 13,1, az íróasztalnál 28,9 / 17,6, tárgyaló 29,8 / 18,4 fps (átlag / 1% low). Ugyanilyen körülmények között a 3. szoba kb. 10%-kal lassabb az irodánál; a fotópontos számok a fenti táblában más módban készültek. A High az új fénnyel nincs újramérve; előtte 4–8 fps volt.
+
+- **A Lite célja (≥ 30 fps) átlagban teljesül, az utca két futását kivéve.** A WebGL2-t az új képpel nem mértük. Az 1%-os mélypont több nézetben 30 alatt marad.
 - A mérések szórnak; az iroda WebGPU-sora három futás, a többi egyetlen. Az iroda a sütött fény előtt 72 / 32 volt 78%-os felbontáson, tehát Lite-on **lassabb lett**. A 30 fps-es cél átlagban így is teljesül; az oka nem ismert. Egyenként kikapcsolva sem a lightmap, sem az AO-térkép, sem a lomb normáltérképe nem hoz mérhető különbséget (8 futás, 43–53 fps), és a régi változatot nem mértük újra, így a gép állapota is okozhatja.
 - Standardon ez a gép 8–11 fps-t ad. A Standard és a High sebességcélja csak a spec célhardverén ellenőrizhető.
-- Draw call: a korlát 300 jelenetenként. A fotópontok 156–243 között vannak; az áttörés pillanata Standardon 312.
+- Draw call: a korlát 300 jelenetenként. A fotópontok 156–243 között vannak; az áttörés pillanata 345 (High), ez az egyetlen kivétel.
 
 ## A futtatókon (GitHub Actions)
 
