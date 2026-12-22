@@ -37,8 +37,6 @@ for (const stage of STAGES) {
 const missing = [...STAGES, 'desk', 'robot'].filter((stage) => !names[`${stage}.glb`]);
 if (missing.length) execFileSync(process.execPath, [at('tools/assets/models.mjs'), ...missing], { stdio: 'inherit' });
 for (const stage of missing) place(`${stage}.glb`, `${cache}${stage}.glb`, sha(readFileSync(`${cache}${stage}.glb`)));
-// Stand-in until the picture of the sorting room is taken: the shots need a build first.
-if (!names['chapter.sorting.avif']) names['chapter.sorting.avif'] = names['chapter.suite.avif'];
 // Baked light and encoded textures need Blender and the encoder, so they only come from the workflow: from a release, or
 // from a trial run whose files were put into assets-cache/ by hand (gh run download <id> -p 'baked-*').
 for (const name of [...['rules', 'role', 'filter', 'secret', 'voice', 'tool'].map((x) => `clue.${x}.avif`), ...['prologue', 'office', 'meeting', 'sorting', 'suite', 'street'].map((x) => `chapter.${x}.avif`), 'water.webm', 'rooms.webm', 'sounds.json', 'key.avif', 'burst.vat.ktx2', 'burst.tracks.json', 'leaves.leafcolor.ktx2', 'leaves.leafnormal.ktx2', 'desk.leaves.leafcolor.ktx2', 'desk.leaves.leafnormal.ktx2', 'desk.office.pano.ktx2', ...STAGES.flatMap((s) => [`${s}.light.ktx2`, `${s}.pano.ktx2`]), ...Object.values(PATTERNED).flat().flatMap((s) => [`${s}.color.ktx2`, `${s}.normal.ktx2`, `${s}.orm.ktx2`]), ...PATTERNED.office.flatMap((s) => ['color', 'normal', 'orm'].map((kind) => `desk.${s}.${kind}.ktx2`))]) {

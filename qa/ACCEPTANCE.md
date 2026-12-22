@@ -67,7 +67,8 @@ Az utca átlaga két futásban a 30 fps-es cél alatt maradt. A medián 50, teh�
 
 ## A futtatókon (GitHub Actions)
 
-- **Teljes végigjátszás** a kezdőképernyőtől a végképernyőig, Lite, WebGL2, szoftveres rajzolással: hibátlan (50456201514).
+- **Teljes végigjátszás** a kezdőképernyőtől a végképernyőig, Lite, WebGL2, szoftveres rajzolással: hibátlan (50456201514). Az új szobával és az új látvánnyal is hibátlan (50947090272), 32 perc alatt.
+- **A finom képek betöltése Standardon** (Chrome, WebGPU, 640 × 360): mind a 15 a játszható állapot után indul, és hiba nélkül megérkezik.
 - **Lapteszt:** minden cím, megosztott haladás, párosítás, robotfeladat, axe-core 0 hiba, legfeljebb 2 villanás másodpercenként.
 - **Terhelés:** 20 játékos egyszerre, egy címről végigjátssza a szerveroldalt; minden kérésfajta 95%-a 2,5 mp alatt. Ezen a laptopon 3,1 mp az egész (modell nélkül), korábban, szerveroldali robotfuttatással 21,5 mp volt.
 - A futtatón a végigjátszás, a lapteszt és a terhelés a tárhely saját futtatókörnyezetében fut. Az ingyenes csomag kérésenkénti 10 ms-os processzorkorlátját az nem tartatja be.
