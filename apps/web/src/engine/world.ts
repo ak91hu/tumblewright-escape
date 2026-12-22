@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { BELOW, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { BELOW, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
 import { closeUp, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
@@ -166,8 +166,8 @@ export class World {
     for (const d of Object.values(loaded.doors)) root.add(d.group);
     if (qa.on && this.quality !== 'lite' && this.page === 'game' && FINE.includes(name)) await refineStage(name, room.lightmap!);
     root.visible = false;
-    if (model.outside) { this.outside = model.outside; this.outside.visible = false; this.outside.updateMatrixWorld(true); this.scene.add(this.outside); }
-    root.updateMatrixWorld(true);
+    if (model.outside) { this.outside = model.outside; this.outside.visible = false; this.#remember(this.outside); this.scene.add(this.outside); }
+    this.#remember(root);
     this.scene.add(root);
     this.stages.set(name, loaded);
     return loaded;
@@ -296,22 +296,50 @@ export class World {
   #frustum = new THREE.Frustum();
   #matrix = new THREE.Matrix4();
   #doorway = new THREE.Box3();
-  /** Whether the doorway on the landing at height `z` lies in the picture. */
-  #through(z: number) {
-    const { x, y, w, h } = FIRE_DOOR;
-    this.#doorway.min.set(x - w / 2 - 0.1, z, -y - 0.1);
-    this.#doorway.max.set(x + w / 2 + 0.1, z + h + 0.1, 0.35 - y);
-    return this.#frustum.intersectsBox(this.#doorway);
+  #corner = new THREE.Vector4();
+  /** What the camera sees through the doorway on the landing at height `z`; nothing when the doorway is not in the picture. */
+  #through(z: number): THREE.Frustum | undefined {
+    const { x, y, w, h } = FIRE_DOOR, { min, max } = this.#doorway, m = this.#matrix.elements, c = this.#corner, lo = [1, 1], hi = [-1, -1];
+    min.set(x - w / 2 - 0.1, z, -y - 0.1);
+    max.set(x + w / 2 + 0.1, z + h + 0.1, 0.35 - y);
+    if (!this.#frustum.intersectsBox(this.#doorway)) return undefined;
+    for (let k = 0; k < 8; k++) {
+      c.set(k & 1 ? max.x : min.x, k & 2 ? max.y : min.y, k & 4 ? max.z : min.z, 1).applyMatrix4(this.#matrix);
+      if (c.w < 0.05) return this.#frustum;
+      for (const i of [0, 1]) { const v = c.getComponent(i) / c.w; lo[i] = Math.min(lo[i], v); hi[i] = Math.max(hi[i], v); }
+    }
+    const row = (i: number) => new THREE.Vector4(m[i], m[4 + i], m[8 + i], m[12 + i]), ahead = row(3);
+    const side = (i: number, sign: number, at: number) => { const p = row(i).addScaledVector(ahead, -at).multiplyScalar(sign); return new THREE.Plane().setComponents(p.x, p.y, p.z, p.w).normalize(); };
+    const front = new THREE.Plane().setComponents(ahead.x, ahead.y, ahead.z, ahead.w).normalize();
+    return new THREE.Frustum(side(0, 1, Math.max(lo[0], -1)), side(0, -1, Math.min(hi[0], 1)), side(1, 1, Math.max(lo[1], -1)), side(1, -1, Math.min(hi[1], 1)), front, front);
   }
+
+  /** Still parts of the places with their bounds and the layers they belong to. */
+  #still = new Map<THREE.Object3D, { mesh: THREE.Mesh; box: THREE.Box3; layers: number }[]>();
+  #remember(group: THREE.Object3D) {
+    group.updateMatrixWorld(true);
+    this.#still.set(group, (group.children as THREE.Mesh[]).filter((o) => o.isMesh && !o.matrixAutoUpdate && !(o as THREE.InstancedMesh).isInstancedMesh).map((mesh) => {
+      mesh.geometry.computeBoundingBox();
+      return { mesh, box: mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld).expandByScalar(0.1), layers: mesh.layers.mask };
+    }));
+  }
+  #cropped = new Set<THREE.Object3D>();
+  /** Leaves out what lies beside the doorways; without doorways everything is there again. */
+  #crop(group: THREE.Object3D | undefined, views?: THREE.Frustum[]) {
+    if (!group || (!views && !this.#cropped.has(group))) return;
+    for (const { mesh, box, layers } of this.#still.get(group) ?? []) mesh.layers.mask = !views || views.some((f) => f.intersectsBox(box)) ? layers : 0;
+    if (views) this.#cropped.add(group); else this.#cropped.delete(group);
+  }
+
   /**
    * Called once per frame, after the game has decided what else is drawn. Rooms, stairwell and office see each other only
-   * through the doorways of the landings, so each is drawn only while its doorway is in the picture. The sun shines in the
+   * through the doorways of the landings, so only what lies behind a doorway in the picture is drawn. The sun shines in the
    * room below that the eye is in or can look into. When the map of the sun is drawn again, everything takes part that
    * shades the place. Returns the room that the eye is in.
    */
   below(camera: THREE.Camera): Lower | undefined {
     const eye = camera.position, [x, y, z] = [eye.x, -eye.z, eye.y], stairs = this.stages.get('stairs'), office = this.stages.get('office');
-    const well = y < FIRE_DOOR.y - 0.1 && x > WELL.x0 && x < WELL.x1 && y > WELL.y0;
+    const well = y <= FIRE_DOOR.y - 0.1 && x > WELL.x0 && x < WELL.x1 && y > WELL.y0;
     let here: Lower | undefined;
     this.#seen = undefined;
     for (const name of ['dispatch', 'studio'] as const) {
@@ -323,19 +351,29 @@ export class World {
     if (this.#seen) this.shade(this.#seen);
     camera.updateMatrixWorld();
     this.#frustum.setFromProjectionMatrix(this.#matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
-    const all = this.sun.shadow.needsUpdate;
-    for (const name of ['dispatch', 'studio'] as const) {
-      const stage = this.stages.get(name);
-      if (!stage) continue;
-      const visible = name === here || (name === this.#seen && (all || this.#through(LOWER[name].z)));
-      if (visible && !stage.root.visible) stage.detail.look(eye);
-      stage.root.visible = visible;
-    }
+    // High water mirrors what the picture itself does not show.
+    const all = this.sun.shadow.needsUpdate, outward: THREE.Frustum[] = [];
+    const place = (stage: LoadedStage | undefined, visible: boolean, door?: number) => {
+      if (!stage) return;
+      const view = visible && door !== undefined && !all ? this.#through(door) : undefined, shown = visible && (door === undefined || all || Boolean(view));
+      if (shown && !stage.root.visible) stage.detail.look(eye);
+      stage.root.visible = shown;
+      this.#crop(stage.root, view && [view]);
+      if (view && stage !== stairs) outward.push(view);
+    };
+    for (const name of ['dispatch', 'studio'] as const) place(this.stages.get(name), name === this.#seen, name === here ? undefined : LOWER[name].z);
     if (here) {
-      for (const s of ['office', 'sorting', 'suite'] as const) { const other = this.stages.get(s); if (other) other.root.visible = false; }
-      stairs!.root.visible = all || this.#through(LOWER[here].z);
-    } else if (well && office && !all && !this.#through(0)) office.root.visible = false;
-    if (this.outside) this.outside.visible = Boolean(office?.root.visible || (this.#seen && this.stages.get(this.#seen)!.root.visible));
+      for (const s of ['office', 'sorting', 'suite'] as const) place(this.stages.get(s), false);
+      place(stairs, true, LOWER[here].z);
+    } else {
+      this.#crop(stairs?.root);
+      const dry = !this.water || this.water.level < WATER_LEVEL.low - 0.1;
+      place(office, Boolean(office?.root.visible), well && dry ? 0 : undefined);
+    }
+    if (this.outside) {
+      this.outside.visible = Boolean(office?.root.visible || (this.#seen && this.stages.get(this.#seen)!.root.visible));
+      this.#crop(this.outside, !all && !here && outward.length && (!office?.root.visible || well) ? outward : undefined);
+    }
     return here;
   }
 
