@@ -631,12 +631,14 @@ The server hands out four new courses for every submission. The browser runs the
 
 - **Light:** Blender Cycles bakes the indirect light of the project's own rooms into lightmaps, probes and panoramas. The sun is real time, and the exposure adapts like an eye when you step from the dark stairwell into the afternoon.
 - **Wet and polished surfaces:** on High, soaked carpet, wet asphalt and dark screens mirror what stands in the picture; everywhere else, baked panoramas take over.
-- **Detail:** every room is cut into cells with up to three levels of detail, and what a closed door hides is not drawn. A scene stays below 300 draw calls; only the moment when the door bursts needs a few more.
+- **Detail:** every room is cut into cells with up to three levels of detail, and what a closed door hides is not drawn. A room stays below 300 draw calls. The flooded stairwell, which is drawn a second time as its own mirror image, needs about 310, and the seconds in which the door bursts about 430.
 - **Flood:** a shallow water simulation, stored in a texture that moves the surface: up to a metre deep behind the door and more than 200 m² of wet floor. Twenty kinds of things drift in the stairwell, from ceiling tiles and binders to a rubber duck. The flood sweeps 32 of them into the office, where they stay on the carpet and give way to your feet.
 - **Stairwell:** six storeys in one shaft, two of them above the office. Water falls from the upper flights, and a chained gate closes the way up.
 - **Walking:** speed has weight, and one gait drives the sway of the view, the shift of balance and the sound of each step, so a footfall is heard when the foot lands. Going down the stairs, your knees take the impact.
 - **Street:** rain, fire, sparks, smoke and lightning over a ruined boulevard; the storm lights the whole scene, and every drop catches the glow of the burning car.
+- **Wear:** paint is rubbed off where edges are touched, the seams of the sofa are made of single stitches, the panes carry the arcs of the last wipe, and people have left notes on masking tape.
 - **Papers:** about 280 sheets and notes, drawn in two calls. They slide away under your feet, and each has its own flight to its place.
+- **Interface:** no boxes over the picture. Texts stand on a soft shadow, colour is used as a signal only, and steps that are not due yet fade out after a few seconds; the case file keeps the full list.
 - **Finish:** one chain for all presets, from contact shadows and bloom to tone mapping and anti-aliasing, so their colours match. There is no depth of field and no motion blur.
 
 ### The sound

@@ -307,7 +307,10 @@ export class Surge {
     const one: N = layer(0).toVar(), two: N = layer(0.5).toVar(), chop: N = one.xy.mul(one.w).add(two.xy.mul(two.w)).mul(smoothstep(0, 0.12, c.x).mul(smoothstep(12, 2, length(cameraPosition.sub(positionWorld))).mul(0.3).add(0.1))).toVar();
     const bump: N = heave(at, deep).toVar(), lean: N = c.yz.mul(smoothstep(0, 0.35, at.y)).add(vec2(heave(at.add(vec2(0.06, 0)), deep), heave(at.add(vec2(0, 0.06)), deep)).sub(bump).div(0.06)).toVar();
     m.normalNode = transformNormalToView(normalize(vec3(lean.x.add(chop.x).negate(), 1, lean.y.add(chop.y))));
-    const froth: N = silt(m, c.w.mul(0.62).add(bump.max(0).mul(4.5)).add(smoothstep(0.3, 0.75, length(c.yz)).mul(0.17)).add(smoothstep(0.035, 0.012, c.x).mul(0.2)).mul(dry.mul(0.6).add(0.4)), [0.055, 0.046, 0.027], [0.36, 0.345, 0.3], one.z.mul(one.w).add(two.z.mul(two.w)));
+    // Behind the door it is still the dark water of the stairwell; it turns white where it has fallen onto the carpet.
+    const fallen: N = smoothstep(0.2, 2.6, at.y).toVar();
+    const froth: N = silt(m, c.w.mul(0.62).add(bump.max(0).mul(4.5)).add(smoothstep(0.3, 0.75, length(c.yz)).mul(0.17)).add(smoothstep(0.035, 0.012, c.x).mul(0.2)).mul(fallen.mul(0.7).add(0.3)).mul(dry.mul(0.6).add(0.4)), [0.055, 0.046, 0.027], [0.36, 0.345, 0.3], one.z.mul(one.w).add(two.z.mul(two.w)));
+    m.colorNode = (m.colorNode as N).mul(mix(vec3(0.5, 0.62, 0.68), vec3(1), fallen));
     // Churned water breaks the sun into a broad shine, not into single sparks.
     m.roughnessNode = max(m.roughnessNode, 0.2);
     // Silty water hides the floor from a hand's breadth on; the last film disappears into the carpet. The wall beside the door stays dry.
