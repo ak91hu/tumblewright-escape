@@ -99,3 +99,11 @@ Súlyosság: **A** blokkoló · **B** látható · **C** apróság.
 | 66 | C | High | több képkockán átívelő élsimítás (TRAA) próbája mozgó kamerával | elvetve: a lomb elkenődött, a képernyők és cédulák betűi megkettőződtek, az élek nem lettek nyugodtabbak |
 | 67 | C | 07 utca | a bal oldali fal és a borostyán továbbra is sötét, a fák belseje csak kissé világosabb (#54) | nyitott |
 | 68 | C | minden szoba, High | 1-2 képpontos élek és rések ferde szögben szaggatott vonalnak látszanak | nyitott |
+| 69 | A | 07 utca | az előcsarnokban is villámlott: egy időzített csapás után közvetlenül kilépve egy másodpercen belül négy felvillanás is lehetett | javítva: bent nincs időzített csapás; a számolt időzítésben legfeljebb kettő egy másodpercen belül |
+| 70 | A | 07 utca | csökkentett mozgásnál a jelzőfény villogott, és a szünet menüben bekapcsolva kint nem hatott | javítva: a beállítást minden képkocka olvassa, a jelzőfény egyenletesen ég |
+| 71 | B | 07 utca, High | a lángok doboza mögött hamis tükrözés | javítva: a láng nem számít teljesen fedő felületnek |
+| 72 | B | menü | a minőség átállítása újratöltés előtt új megjelenítőt indított a régi anyagaival | javítva: egy oldal végig egy beállítással fut, a menü újratöltése vált |
+| 73 | B | 3. és 4. szoba | az első látható képkockában minden részletességi szint egyszerre rajzolódott | javítva: az előkészítés végén minden darabból egy szint marad |
+| 74 | C | szövet, üveg | negatív szám hatványa előfordulhatott az anyagokban | javítva |
+| 75 | B | iroda | a lépcsőház vizének tükörképe akkor is készült, amikor a víz nem látszott | javítva: a látómezőn kívül kimarad |
+| 76 | B | minden szoba | sok, szinte üres modelldarab külön rajzolási hívással | javítva: a szomszédjukhoz kerülnek; Lite-on minden mért nézetben kevesebb a hívás, mint a kör előtt |
