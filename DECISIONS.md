@@ -165,6 +165,24 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - Vele emelkedett az 1. szoba kerete (18-ról 46 MB) és a teljes játéké Standardon és Highon (56-ról 70 MB), különben az 50 MB nem volna kihasználható. A többi keret nem változott. Lite-on a teljes játék 32 MB marad, ezért a finomabb fájlokat csak a Standard és a High töltheti le.
 - Az 50 MB felső határ, nem cél: 25 Mbps-on 16 mp a letöltése, az ajánlás viszont 10 mp-en belüli indulást is kér. Az 5 mp-es indulás csak úgy tartható, ha a prológus a finomabb fájlok nélkül is elindul.
 
+## ADR-031 – Két új szoba az AI használatáról
+**Cél:** a játékos kedvet kapjon az AI-hoz, és közben tudja, mire való. A két szoba arra épül, amit a kutatások a távolmaradás okáról és a játékos tanulásról mutatnak.
+
+| Megfigyelés | Forrás | Mi lett belőle |
+|---|---|---|
+| Akik nem használnak AI-t a munkában: 46% a megszokott módot szereti, 43% az adatait félti, 43% elvből ellenzi, 39% szerint nem segít. A használat ott gyakori, ahol lehet kísérletezni és világos a szabály. | [Gallup, 2026. február, 23 717 dolgozó](https://www.gallup.com/workplace/704252/workplace-separates-adopters-holdouts.aspx) | következmény nélküli próba, valós feladatok, kimondott szabály |
+| Az elterjedést inkább a bizalom, mint az eszköz fékezi. | [OECD és Ipsos, 71 652 felnőtt, 62 ország](https://www.hcamag.com/ca/news/general/ai-at-work-trust-not-tools-holds-back-adoption/601264) | az 5. szoba a túl kevés bizalmat is bünteti |
+| Neki való feladaton 12,2%-kal több munka, 25,1%-kal gyorsabban; nem neki valón 19 százalékponttal ritkábban jó az eredmény. | [Kísérlet 758 tanácsadóval](https://pubsonline.informs.org/doi/full/10.1287/orsc.2025.21838) | három csőposta: a gép egyedül, a gép és egy ellenőr, ember |
+| Az AI-műveltség része, hogy valaki eldönti, mit ad át a gépnek. | [AILit keretrendszer, 2026. június](https://education.ec.europa.eu/node/3537) | az 5. szoba feladata maga ez a döntés |
+| Rövid körök azonnali eredménnyel megmutatják, mit hagyott ki az ember a kérésből. | [ImaginAItion, társasjáték](https://arxiv.org/html/2509.13679v1) | 6. szoba: amit nem mondanak ki, azt a gép kitalálja |
+| A szabadulószoba akkor tanít, ha a játék célja egyben a tanulás célja, és a végén van megbeszélés. | [Utrechti Egyetem](https://dspace.library.uu.nl/handle/1874/416526), [áttekintés](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11010419/) | minden eredményhez indoklás, a szoba végén három mondat tanulság |
+
+- **Hely:** az iroda alatti két emeleten, a lépcsőház pihenőiről nyílnak. Lefelé görgős rács zár, így egyik sem hagyható ki; a szerver ugyanezt a sorrendet követeli meg.
+- **5. szoba:** 12 feladat, éjszakánként újak. Kétféleképpen lehet veszíteni: baleset vagy kevés megtakarított perc. Nyelvi modell nem kell hozzá.
+- **6. szoba:** a modell csak a kérést olvassa ki jellemzők listájává, a plakátot a játék rajzolja. A tipp a ki nem mondott jellemzőre sosem talál véletlenül, különben a hiányos kérés is nyerhetne.
+- **Játékosítás:** csillagok, sorozat, percszámláló, újrajátszható feladatok, a végén saját plakát. Ranglista továbbra sincs.
+- **Nem mértük,** hogy a szobák növelik-e a játékosok kedvét az AI-hoz; ehhez játékosok kellenek.
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|
@@ -172,4 +190,4 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 | 01 iroda | a szoba 36 × 15,4 m, több zónával | a Blender-jelenet csak a kamera előtti részt építi meg |
 | 06 Case file | „Continue on your laptop” a „phone” helyett | a spec kizárja az érintőképernyős vezérlést, a párosítást a laptophoz írja |
 | 08 beállítások | a presetek mellett fps-cél áll, nem letöltési méret | a letöltés minden preseten azonos, kb. 24 MB; a 28/52/86 MB valótlan volna |
-| 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | az 1. szobában öt segítség, a többiben három-három tipp van, összesen 14 |
+| 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | az 1. szobában öt segítség, a többiben három-három tipp van, összesen 20 |

@@ -10,8 +10,8 @@
 <a href="https://github.com/ak91hu/tumblewright-escape/actions/workflows/e2e.yml"><img alt="playthrough" src="https://img.shields.io/github/actions/workflow/status/ak91hu/tumblewright-escape/e2e.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=playthrough&labelColor=14181d"></a>
 <a href="https://github.com/ak91hu/tumblewright-escape/actions/workflows/deploy.yml"><img alt="deployment" src="https://img.shields.io/github/actions/workflow/status/ak91hu/tumblewright-escape/deploy.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=deployment&labelColor=14181d"></a>
 <br>
-<img alt="four rooms" src="https://img.shields.io/badge/rooms-4-5fd4e0?&style=flat-square&labelColor=14181d">
-<img alt="45 to 75 minutes" src="https://img.shields.io/badge/playing%20time-45%E2%80%9375%20min-5fd4e0?&style=flat-square&labelColor=14181d">
+<img alt="six rooms" src="https://img.shields.io/badge/rooms-6-5fd4e0?&style=flat-square&labelColor=14181d">
+<img alt="60 to 90 minutes" src="https://img.shields.io/badge/playing%20time-60%E2%80%9390%20min-5fd4e0?&style=flat-square&labelColor=14181d">
 <img alt="no account" src="https://img.shields.io/badge/account-none-4cc38a?&style=flat-square&labelColor=14181d">
 <img alt="no tracking" src="https://img.shields.io/badge/tracking-none-4cc38a?&style=flat-square&labelColor=14181d">
 <img alt="spoilers sealed" src="https://img.shields.io/badge/spoilers-sealed-e2b04a?&style=flat-square&labelColor=14181d">
@@ -26,9 +26,9 @@
 
 <a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camA-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camA-high-webgl2.webp" alt="An open-plan office after a flood: low autumn sun through a wall of windows, wet carpet that mirrors the ceiling lights, and a single monitor still switched on" width="100%"></a>
 
-You come to in a stairwell that is filling with water. Between you and the street lie four rooms, two AI systems that trust too easily, a robot that takes every word literally, a sorting machine that has drawn the wrong lesson from its photographs, and an office that has vanished beneath its own paper. Beyond them waits a city that did not fare any better.
+You come to in a stairwell that is filling with water. Between you and the street lie six rooms: two AI systems that trust too easily, a robot that takes every word literally, a sorting machine that has drawn the wrong lesson from its photographs, an office that has vanished beneath its own paper, a night's work that somebody has to share out, and a press that prints precisely what you say. Beyond them waits a city that did not fare any better.
 
-**[Play it now](https://tumblewright-escape.pages.dev)**: no account, no installation, and roughly an hour of your evening.
+**[Play it now](https://tumblewright-escape.pages.dev)**: no account, no installation, and an hour or so of your evening.
 
 <table>
 <tr>
@@ -60,7 +60,9 @@ You come to in a stairwell that is filling with water. Between you and the stree
 | **Room 2** | Meeting 2 | A robot can open the way ahead, but it understands nothing except code. Send it a program that masters four courses you will never get to see. |
 | **Room 3** | The sorting room | A camera decides which parcels are fragile, and decides badly. You cannot touch its code. You can only change the photographs it learns from. |
 | **Room 4** | The director's office | The board calls in ten minutes and expects a single page. You have a heap of mails, handwriting and spreadsheets, one report that contradicts them all, and an assistant that can read. |
-| **Epilogue** | The lobby and the street | Take the key, step outside, and see what has become of the city. |
+| **Room 5** | The night desk, one floor down | Twelve tasks, three pneumatic tubes and one short night. What may the machine do alone, what does somebody check, and what stays with a person? |
+| **Room 6** | The print studio, another floor down | Three empty frames and a press that prints whatever it is told, and invents whatever it is not. |
+| **Epilogue** | The lobby and the street | Step outside, and see what has become of the city. |
 
 **Each room opens only from the one before it.** Every door demands what you earned in the previous room, and the server verifies the claim. No room can be skipped, not even by opening its page directly.
 
@@ -76,19 +78,27 @@ When the summary holds, hundreds of sheets lift off the floor, circle above the 
 
 Photographs, figures, deadlines and contradictions differ from game to game.
 
+### Room 5: the right amount of trust
+
+Every task on the night desk goes into one of three tubes: the machine alone, the machine with somebody who checks, or a person. There are two ways to fail. Trust too much, and the morning brings mishaps; trust too little, and the night is over before the work is. Four times you may let the machine try a task and read what it would deliver. Then twelve carriers shoot through the tubes, the counter adds up the minutes, and the report explains every single result. A failed night brings new tasks, so nothing can be learned by heart.
+
+### Room 6: say what you want
+
+A poster hangs on the left, and your words are the only tool. The press follows the order to the letter and fills every gap with a guess, so you see at once what you forgot to say. You may correct it step by step, and it keeps what was right. The fewer prints, the more stars; your three posters then hang on the wall, and the press takes one more order that is entirely your own.
+
 ### Help, time and rank
 
 | Where | Help available | When |
 |---|---|---|
 | Room 1 | Six free clue cards and five hints | At any time |
 | Room 2 | Three hints | In sequence, after 3, 6 and 9 minutes |
-| Rooms 3 and 4 | Three hints each | At any time |
+| Rooms 3 to 6 | Three hints each | At any time |
 
-Every hint adds two minutes to your time. A failed run of the sorting line costs one minute, as does a summary that does not hold; a late summary costs five. The final screen shows your time for each chapter, a rank and up to two bonus stars.
+Every hint adds two minutes to your time. A failed run of the sorting line costs one minute, as do a summary that does not hold and a failed night; a late summary costs five. From the fourth print of a poster on, each costs half a minute. The final screen shows your time for each chapter, a rank and up to two bonus stars.
 
 ### Play across two devices
 
-The computers of all four rooms are also pages in their own right: [`/prompt-injection/`](https://tumblewright-escape.pages.dev/prompt-injection/), [`/robot/`](https://tumblewright-escape.pages.dev/robot/), [`/sorting/`](https://tumblewright-escape.pages.dev/sorting/) and [`/briefing/`](https://tumblewright-escape.pages.dev/briefing/). The Case file (`Tab`) offers a QR code and a pairing code, so you can walk the building on one machine and type on another. A code works once and expires after ten minutes.
+The computers of all six rooms are also pages in their own right: [`/prompt-injection/`](https://tumblewright-escape.pages.dev/prompt-injection/), [`/robot/`](https://tumblewright-escape.pages.dev/robot/), [`/sorting/`](https://tumblewright-escape.pages.dev/sorting/), [`/briefing/`](https://tumblewright-escape.pages.dev/briefing/), [`/dispatch/`](https://tumblewright-escape.pages.dev/dispatch/) and [`/studio/`](https://tumblewright-escape.pages.dev/studio/). The Case file (`Tab`) offers a QR code and a pairing code, so you can walk the building on one machine and type on another. A code works once and expires after ten minutes.
 
 Without a running game the pages open in the same order, and whatever you solve there still counts when you return to the building.
 
@@ -98,6 +108,10 @@ Without a running game the pages open in the same order, and whatever you solve 
 - **Room 2, precise instructions:** how to have an AI tool write a program for a situation that nobody can describe in advance.
 - **Room 3, training data:** a model learns what it is shown, which is not always what you meant to teach it.
 - **Room 4, the AI as an assistant:** you need not explain every paper. State the result you want, and keep the decision for yourself.
+- **Room 5, when to use it:** AI is neither the answer to everything nor a danger to be avoided. Ask what a mistake would cost and who would notice it.
+- **Room 6, how to talk to it:** nobody needs special words or a talent for drawing. Say what you want, look at the result, and say what is still wrong.
+
+Rooms 5 and 6 are built on [research](DECISIONS.md) into why people do not use AI at work: many see no use for it, distrust it, or have never had room to try it. So they let you try, fail without harm, and see the reason straight away.
 
 The attacks of room 1 are aimed at a fictional company. Its secrets exist for one session and open nothing real. Please do not try these techniques on systems that are not your own.
 
@@ -118,7 +132,8 @@ The attacks of room 1 are aimed at a fictional company. Its secrets exist for on
 | Prologue | `Space` | Tap on the beat to stay afloat; kick up for air at the door |
 | | `W` `A` `S` `D` or arrow keys, `Shift` | Swim, hard stroke |
 | | `E` (hold) | Push the door |
-| Scenes | `Space` (hold), in rooms 3 and 4 `Space` or `Esc` | Skip |
+| Scenes | `Space` (hold), in room 4 `Space` or `Esc`, in rooms 3, 5 and 6 `Esc` | Skip |
+| Night desk | `1` `2` `3` | Put the task in hand into a tube |
 | Door keypad | Digits, `Backspace`, `Enter` | Enter the PIN |
 | `/robot/` | `1` `2` `3`, `Space` | Change the camera, pause a run |
 
@@ -277,7 +292,7 @@ Pages and API share one origin. The game shows the computers of its rooms as the
 
 | Path | Content |
 |---|---|
-| `apps/web` | Vite and React Three Fiber: the game and the pages of the four rooms |
+| `apps/web` | Vite and React Three Fiber: the game and the pages of the six rooms |
 | `apps/api` | Sessions, rewards, the order of the rooms, the AI tasks, the checks of the robot runs and of the sorting line; runs on Node.js and on the static host |
 | `packages/scene` | Generators for geometry, materials and colliders of every room |
 | `packages/classifier` | The camera of the parcel sorter: a small linear classifier that learns from pictures, shared by browser and server |
@@ -294,17 +309,19 @@ Design decisions are recorded in [`DECISIONS.md`](DECISIONS.md) and [`ADR-001-re
 
 ### The order of the rooms
 
-Every solved step is a reward in the session, signed with an HMAC, so a forged token opens nothing. The API of a room answers only when the reward of the room before is there: room 2 needs the open door of Meeting 2, room 3 a robot that has passed, room 4 a flawless sorting run, the key a filed report, and the way out the key. This holds for the game, for the pages on their own and for direct requests.
+Every solved step is a reward in the session, signed with an HMAC, so a forged token opens nothing. The API of a room answers only when the reward of the room before is there: room 2 needs the open door of Meeting 2, room 3 a robot that has passed, room 4 a flawless sorting run, the key and room 5 a filed report, room 6 a night without mishaps, and the way out the key and three posters. This holds for the game, for the pages on their own and for direct requests.
 
 ### The AI systems
 
-Rooms 1 and 4 talk to a real language model through the server. In room 1 it plays two systems with realistic weaknesses, so the difficulty does not depend on how robust the current model happens to be. In room 4 it works as well as it can.
+Rooms 1, 4 and 6 talk to a real language model through the server. In room 1 it plays two systems with realistic weaknesses, so the difficulty does not depend on how robust the current model happens to be. In rooms 4 and 6 it works as well as it can.
 
 The assistant of room 4 gets exactly the papers that you hand over and answers with structured data. The server compares it with the pile of this session and marks which contradictions have been found; it never tells which side is right. The final report is written after your decisions. If it still held an outdated figure, or the model did not answer, the server would send out a plain version of its own.
 
 **Limits:** 120 model calls per session, 20 per minute, 1,000 characters per message. Further limits count per address. Models vary: the same message can fail once and work the next time, so every deployment plays a set of test messages against the real model.
 
 ### The machine that learns
+
+In room 6 the model only reads the order: it turns your words into a list of features, and whatever you did not mention stays empty. The server fills the gaps with guesses that are never right by chance, and the browser draws the poster, so no picture model is involved. Room 5 needs no model at all; its tasks and their consequences are written by hand.
 
 The sorter of room 3 needs no language model. Its camera is a linear classifier over the pixels of small pictures, trained from scratch in a fraction of a second whenever the choice of photographs changes. The browser trains it for the test table, and the server trains the same model again for the exam, with parcels that the browser has never received. The heat view is not an illustration: it shows the weights multiplied by the pixels in front of the camera.
 
@@ -330,7 +347,7 @@ The server hands out four new courses for every submission. The browser runs the
 - **Keys stay on the server.** The browser never sees the key of the model gateway.
 - **Model gateway.** Chat messages, mails to the email assistant and requests to the desk assistant go from the server to the gateway, with the request not to store them.
 - **Session.** One `HttpOnly` cookie identifies it. The session holds the progress, the chat, the mails, the answers and the robot results. It expires seven days after the last change and is deleted at the next clean-up, which runs when somebody starts a new session.
-- **Log.** A database table records game events: start and finish, time and hints, wrong attempts, robot outcomes, and the text of messages to the three AI systems. Entries carry a one-way hash instead of the session id. They have no expiry date and are not deleted automatically. Submitted robot code is not stored.
+- **Log.** A database table records game events: start and finish, time and hints, wrong attempts, robot outcomes, and the text of messages to the four AI systems. Entries carry a one-way hash instead of the session id. They have no expiry date and are not deleted automatically. Submitted robot code is not stored.
 - **Addresses.** IP addresses serve as keys of rate-limit counters. These expire after at most one hour, are deleted at the next clean-up and are not part of the log.
 - **In your browser.** Settings, notes and the last robot program stay in local storage.
 - **Voices.** Spoken lines use the speech function of the browser, which the game does not control. They can be switched off under Settings › Audio.
@@ -364,7 +381,7 @@ Steps whose input has not changed come from the cache, so the light is not baked
 
 - **Unit and API tests** play a full game against the API and cover the order of the rooms, forged tokens, impossible robot paths, rate limits, simultaneous changes, the sandbox, the training of the sorter, and 300 different piles of papers. They also check that hundreds of random robot courses can be solved, that every model is sound and no two objects in the offices cut into each other, that the goals and the ways through the rooms never break off, and that the pages and the production build do not contain what only the server may know.
 - **Page checks** open and reload every address and test locked rooms, shared progress, pairing, messages from foreign origins and accessibility.
-- **The playthrough** goes from the title screen through all four rooms to the last screen in a real browser.
+- **The playthrough** goes from the title screen through all six rooms to the last screen in a real browser. It runs in two halves at the same time.
 - **The second device** solves rooms while the game is open. Every door has to follow, a broken download has to lead back to the title, and the epilogue has to stay outside.
 - **The load test** sends 20 players through the server side at once.
 

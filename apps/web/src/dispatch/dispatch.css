@@ -29,7 +29,7 @@
 .tube:hover:not(:disabled) { background: linear-gradient(color-mix(in srgb, var(--lane) 42%, #0d1511), color-mix(in srgb, var(--lane) 12%, #0d1511)); } .tube:disabled { opacity: 1; }
 .tube svg { color: var(--lane); } .tube b { font: 600 21px/1.1 var(--cond); letter-spacing: .05em; text-transform: uppercase; } .tube span { font-size: 14.5px; line-height: 1.3; color: #dad6ca; }
 .tube kbd { position: absolute; right: 14px; top: 14px; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid #f3efe666; border-radius: 6px; font: 600 16px/1 var(--cond); }
-.tube em { position: absolute; right: 14px; top: 50px; font: 600 17px/1 var(--cond); font-style: normal; color: var(--lane); }
+.tube em { position: absolute; right: 54px; top: 20px; font: 600 17px/1 var(--cond); font-style: normal; color: var(--lane); }
 .lane ul { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px; overflow: auto; }
 .lane li button { width: 100%; display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; border: 0; border-left: 4px solid var(--lane); border-radius: 4px; background: #f3efe617; text-align: left; font-size: 14.5px; line-height: 1.25; animation: deal .2s both; } .lane li button:hover { background: #f3efe62b; }
 .lane li small { flex: none; color: #cfcbbf; }

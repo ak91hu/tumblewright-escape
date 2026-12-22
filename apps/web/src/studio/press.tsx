@@ -22,12 +22,12 @@ function Sheet({ poster, width, label, blank }: { poster?: Poster; width: number
 }
 const Stars = ({ n }: { n: number }) => <span className="stars" role="img" aria-label={t('st.stars', { n })}>{[0, 1, 2].map((i) => <i key={i} className={i < n ? 'on' : ''}>★</i>)}</span>;
 
-function Order({ limit, busy, print, first }: { limit: number; busy: boolean; first: boolean; print(text: string): Promise<boolean> }) {
+function Order({ limit, busy, print, label, hint }: { limit: number; busy: boolean; label: Key; hint: Key; print(text: string): Promise<boolean> }) {
   const [text, setText] = useState(''), submit = async (e?: FormEvent) => { e?.preventDefault(); if (text.trim() && !busy && await print(text.trim())) setText(''); };
   return (
     <form className="order" onSubmit={(e) => void submit(e)}>
-      <label htmlFor="order">{t(first ? 'st.order' : 'st.orderNext')}</label>
-      <textarea id="order" value={text} maxLength={limit} rows={4} placeholder={t(first ? 'st.placeholder' : 'st.placeholderNext')} disabled={busy} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(); } }} />
+      <label htmlFor="order">{t(label)}</label>
+      <textarea id="order" value={text} maxLength={limit} rows={4} placeholder={t(hint)} disabled={busy} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(); } }} />
       <div><small className={text.length > limit * 0.9 ? 'near' : ''}>{t('st.count', { n: text.length, total: limit })}</small><button className="primary" disabled={busy || !text.trim()}>{t(busy ? 'st.printing' : 'st.print')}</button></div>
     </form>
   );
@@ -72,7 +72,7 @@ export function Press() {
       <section className="own">
         <h2>{t('st.own')}<small>{t('st.ownNote')}</small></h2>
         <Sheet poster={free?.poster} width={236} label={t('st.own')} blank={t('st.empty')} />
-        <Order limit={commissions[0].limit} busy={busy} print={print} first />
+        <Order limit={commissions[0].limit} busy={busy} print={print} label="st.ownOrder" hint="st.placeholder" />
         {error && <p role="alert">{error}</p>}
       </section>
     </>
@@ -85,7 +85,7 @@ export function Press() {
       <figure className={`print ${busy ? 'busy' : ''} ${c.done ? 'done' : ''}`}><figcaption>{c.prints ? t('st.printN', { n: c.prints }) : t('st.noPrint')}</figcaption><Sheet poster={c.last?.poster} width={420} label={t('st.printLabel')} blank={t('st.empty')} />{c.done && !busy && <strong>{t('st.stamp')}</strong>}</figure>
       <section className="desk">
         {c.done && !busy ? <div className="matched"><Stars n={c.stars} /><h2>{t('st.matched')}</h2><p>{t(c.prints === 1 ? 'st.onePrint' : 'st.prints', { n: c.prints })}</p><button className="primary" autoFocus onClick={() => setAt(at + 1)}>{t(at + 1 < total ? 'st.nextPoster' : 'st.finish')}</button></div>
-          : <Order key={at} limit={c.limit} busy={busy} print={print} first={!c.prints} />}
+          : <Order key={at} limit={c.limit} busy={busy} print={print} label={c.prints ? 'st.orderNext' : 'st.order'} hint={c.prints ? 'st.placeholderNext' : 'st.placeholder'} />}
         <Marks c={c} />
         <p role="status">{error ? <b>{error}</b> : c.last && !c.done && !busy ? t(open === 1 ? 'st.openOne' : 'st.open', { n: open }) : t('st.rule')}</p>
       </section>
