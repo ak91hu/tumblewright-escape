@@ -83,7 +83,7 @@ You come to in a stairwell that is filling with water. Between you and the stree
 | **Runs in** | Chrome and Chromium, with WebGPU or WebGL2. Other browsers are [untested](#known-gaps) |
 | **Input** | Mouse and keyboard, or two thumbs on a touchscreen |
 | **Languages** | English (default) and Hungarian |
-| **Download** | About 31 MB on Lite, 54 MB on Standard and High, music included. The prologue starts before all of it has arrived |
+| **Download** | About 38 MB on Lite, 61 MB on Standard and High, music included. The prologue starts before all of it has arrived |
 | **Price** | Free, without advertising, tracking or an account |
 | **Built with** | TypeScript, three.js, React Three Fiber, Rapier, Hono, QuickJS, Blender Cycles |
 
@@ -343,16 +343,16 @@ The first start picks a preset from the name of the graphics chip. After that th
 | Part | Size | Budget |
 |---|---|---|
 | Application core | 1.1 MB | 1.2 MB |
-| Prologue | 2.6 MB | 10 MB |
-| Room 1, with the physics engine | 24.1 MB | 46 MB |
-| Room 3 | 2.4 MB | 4 MB |
+| Prologue | 3.2 MB | 10 MB |
+| Room 1, with the physics engine | 25.0 MB | 46 MB |
+| Room 3 | 2.5 MB | 4 MB |
 | Room 4 | 3.3 MB | 4 MB |
 | Room 5 | 3.4 MB | 3.5 MB |
 | Room 6 | 3.3 MB | 3.5 MB |
 | Epilogue | 11.9 MB | 12 MB |
-| Music, one piece after the other | 1.6 MB | 1.6 MB |
-| **Everything, Standard and High** | **53.7 MB** | 70 MB |
-| **Everything, Lite** | **31.3 MB** | 32 MB |
+| Music, one piece after the other | 7.7 MB | 8 MB |
+| **Everything, Standard and High** | **61.3 MB** | 70 MB |
+| **Everything, Lite** | **37.9 MB** | 40 MB |
 
 Room 2 stands in the office and needs next to nothing of its own.
 
@@ -420,7 +420,7 @@ You need Node.js 22.18 or newer and pnpm 10.
 git clone https://github.com/ak91hu/tumblewright-escape.git
 cd tumblewright-escape
 pnpm install
-pnpm assets    # downloads the baked textures, light and sounds (about 26 MB) and builds the models
+pnpm assets    # downloads the baked textures, light and sounds (about 35 MB) and builds the models
 pnpm dev       # http://localhost:5173, API on port 8787
 ```
 
@@ -632,7 +632,8 @@ The server hands out four new courses for every submission. The browser runs the
 - **Light:** Blender Cycles bakes the indirect light of the project's own rooms into lightmaps, probes and panoramas. The sun is real time, and the exposure adapts like an eye when you step from the dark stairwell into the afternoon.
 - **Wet and polished surfaces:** on High, soaked carpet, wet asphalt and dark screens mirror what stands in the picture; everywhere else, baked panoramas take over.
 - **Detail:** every room is cut into cells with up to three levels of detail, and what a closed door hides is not drawn. A scene stays below 300 draw calls; only the moment when the door bursts needs a few more.
-- **Flood:** a shallow water simulation, stored in a texture that moves the surface. 26 things float on it and bump into each other.
+- **Flood:** a shallow water simulation, stored in a texture that moves the surface: up to a metre deep behind the door and more than 200 m² of wet floor. Twenty kinds of things drift in the stairwell, from ceiling tiles and binders to a rubber duck. The flood sweeps 32 of them into the office, where they stay on the carpet and give way to your feet.
+- **Stairwell:** six storeys in one shaft, two of them above the office. Water falls from the upper flights, and a chained gate closes the way up.
 - **Walking:** speed has weight, and one gait drives the sway of the view, the shift of balance and the sound of each step, so a footfall is heard when the foot lands. Going down the stairs, your knees take the impact.
 - **Street:** rain, fire, sparks, smoke and lightning over a ruined boulevard; the storm lights the whole scene, and every drop catches the glow of the burning car.
 - **Papers:** about 280 sheets and notes, drawn in two calls. They slide away under your feet, and each has its own flight to its place.
@@ -644,7 +645,7 @@ Every sound is computed from physical models: vibrating modes for steel, glass a
 
 - **No place is silent.** Each of them has beds that go on all the time and things that happen now and then: wind and birds behind the office windows, the hum of the sorting hall, a radiator and capsules in the tubes of the night desk, drips and pipes in the stairwell, rain, fire and distant sirens on the street.
 - **Controls answer.** Buttons, switches, sliders and doors, a message sent and one received, a right and a wrong answer each have a sound of their own, in the menus and on the page of every room.
-- **Music stays in the background.** Five quiet pieces follow the story. Each is played for a while and then leaves the room to itself, and it steps back when somebody speaks or the game rests.
+- **Music stays in the background.** Seven composed pieces of two to three minutes share one theme and follow the story. Each is played once from beginning to end and then leaves the room to itself. A mood that returns goes on where it was left, and the music steps back when somebody speaks or the game rests.
 - **Levelled by loudness, not by peak.** The workflow measures every sound in LUFS, once for headphones and once for the small speaker of a phone, and a test checks that what happens in a place stands out of its air.
 
 ### Loading

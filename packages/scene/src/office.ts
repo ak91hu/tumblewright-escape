@@ -213,6 +213,9 @@ function kitchen(b: Builder) {
   b.box('anthracite', [x + 0.2, -14.45, 0.945], [0.1, 0.26, 0.05], { bevel: 0.006 });
   b.box('chrome', [x + 0.19, -14.45, 1.16], [0.07, 0.1, 0.06], { bevel: 0.008 });
   b.label('coffeePanel', [x + 0.1605, -14.45, 1.245], [0.22, 0.07], Math.PI / 2);
+  // Notes on masking tape, as people leave them for each other.
+  b.label('tapeCoffee', [x + 0.1606, -14.547, 1.19], [0.1, 0.02], Math.PI / 2, 0.03);
+  b.label('tapeFridge', [x + 0.3306, -15.63, 1.64], [0.3, 0.042], Math.PI / 2, -0.03);
   mug(b, x + 0.205, -14.45, 0.9745, 'ceramic', 0.8, false);
   b.anchor('coffee', [x + 0.15, -14.45, 1.15]);
   for (let k = 0; k < 3; k++) mug(b, x - 0.1, -14.74 - k * 0.115, 0.921, k % 2 ? 'ceramicBlue' : 'ceramic', 0.3, false);
@@ -258,6 +261,7 @@ function printerCorner(b: Builder) {
   b.box('anthracite', [x - 0.1, y + 0.312, 0.985], [0.36, 0.006, 0.035], { bevel: 0 });
   b.box('plastic', [x + 0.18, y + 0.31, 1.13], [0.2, 0.12, 0.02], { bevel: 0.006 });
   b.label('printerPanel', [x + 0.18, y + 0.31, 1.1406], [0.16, 0.09], Math.PI, 0, true);
+  b.label('tapePrinter', [x - 0.12, y + 0.3106, 0.7], [0.22, 0.03], Math.PI, 0.025);
   // Output tray where the guest pass appears.
   b.box('anthracite', [x - 0.1, y + 0.39, 0.955], [0.34, 0.16, 0.012], { bevel: 0.004 });
   b.anchor('printer', [x - 0.1, y + 0.39, 0.963]);
@@ -310,7 +314,7 @@ function booths(b: Builder) {
       b.box('notebook', [0.1, 0.34, 1.002], [0.15, 0.21, 0.012], { rot: [0, 0, 0.2] });
       b.cyl('alu', [0.1, 0.34, 1.0125], 0.0045, 0.14, { segs: 10, rot: [Math.PI / 2, 0, 0.5] });
       b.anchor('notebook', [0.1, 0.34, 1]);
-    } else b.in([-0.2, 0.32, 0.245], 0.4, () => headphones(b, 0, 0, 0));
+    } else { b.label('tapeBooth', [0.1, 0.5392, 1.5], [0.3, 0.04], 0, -0.03); b.in([-0.2, 0.32, 0.245], 0.4, () => headphones(b, 0, 0, 0)); }
   });
 }
 

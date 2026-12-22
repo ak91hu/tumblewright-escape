@@ -248,6 +248,13 @@ function haze(m: N) {
   m.outputNode = vec4(mix(o.rgb, vec3(...FAR), exp(far.mul(far).negate()).oneMinus()), o.a);
 }
 
+/** Paint that has come off along the edges: what shows below it, and how much of it. */
+const WORN: Partial<Record<MaterialName, [RGB, number]>> = {
+  anthracite: [[0.3, 0.3, 0.29], 0.75], cabinetGrey: [[0.2, 0.19, 0.175], 0.6], stairSteel: [[0.42, 0.4, 0.37], 0.9], fireDoor: [[0.3, 0.27, 0.24], 0.85], plastic: [[0.16, 0.16, 0.16], 0.4], laminate: [[0.3, 0.26, 0.2], 0.4], oak: [[0.5, 0.37, 0.22], 0.35],
+};
+/** 1 on a rounded edge, 0 on a face: there the normal turns within a few millimetres. Edges thinner than a pixel stay as they are. */
+const edge = (): N => { const step: N = length(fwidth(positionWorld)).toVar(); return smoothstep(110, 260, length(fwidth(normalWorldGeometry)).div(step.max(1e-6))).mul(smoothstep(0.0032, 0.0012, step)); };
+
 /** Dry things that mirror the room. */
 const GLOSS: Partial<Record<MaterialName, number>> = { screenOff: 1, epoxy: 0.45, parquet: 0.35, tileDark: 0.3, checker: 0.4, paleFloor: 0.35 };
 
@@ -285,6 +292,13 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     m.alphaTest = 0.5;
   }
   else if (!s.emit) ({ color, rough } = wear(s, color, rough));
+  const worn = near ? WORN[name] : undefined;
+  if (worn) {
+    // Hands, shoes and carts reach the edges first, but not everywhere alike.
+    const p: N = uv(), bare: N = edge().mul(smoothstep(0.4, 0.62, noise(p.mul(2.3).add(0.21)).g.mul(0.6).add(noise(p.mul(9.7)).b.mul(0.4)))).mul(own(worn[1])).toVar();
+    color = mix(color, own(worn[0]), bare);
+    rough = mix(rough, 0.38, bare);
+  }
   // Wiped with a sleeve, never cleaned.
   if (name === 'screenOff') color = color.add(smoothstep(0.42, 0.85, noise(uv().mul(vec2(1.1, 2.3)).add(positionWorld.xz.mul(0.4).floor().mul(0.31))).r).mul(0.012).add(0.003));
   if (name === 'stairPaint') {

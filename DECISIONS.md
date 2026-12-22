@@ -211,10 +211,21 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Hangosság LUFS-ban, nem csúcsszint szerint.** A csúcsra igazított hangok közül a rövid kattanás és a hosszú zúgás hallásra 20 dB-lel is eltérhetett. A szintetizáló minden hangot kétszer mér meg: fülhallgatóra és telefon hangszórójára, amely 300 Hz alatt alig szól.
 - **Helyszínenként egy adatsor** (`apps/web/src/game/ambience.ts`): folyamatos alaphangok és időnként megszólaló események hellyel, sűrűséggel és erősséggel. Teszt ellenőrzi, hogy az események kiemelkednek az alaphangból.
 - **Két hangrendszer.** A térbeli hangok megállnak, ha a játék szünetel; a menük, az oldalak és a zene (`near.ts`) nem. A játékba ágyazott oldal a játékét használja, így nem szól két zene egyszerre.
-- **A zene halk és ritka:** öt rövid darab, mindegyik néhány kör után elhallgat, beszéd közben visszahúzódik. Darabonként külön fájl, és csak akkor töltődik le, amikor sorra kerül; aki kikapcsolja, le sem tölti.
+- **A zene halk és ritka:** beszéd közben visszahúzódik. (Az öt rövid, ismétlődő darabot az ADR-035 hét teljes darabra cserélte.) Darabonként külön fájl, és csak akkor töltődik le, amikor sorra kerül; aki kikapcsolja, le sem tölti.
 - **Külön szabályozható** az összes hang, a hatások, a környezet és a zene.
 - **Az ablakon túli táj saját fényértéket kapott** (`OFFICE_VIEW`): a szobák megvilágításához való égbolt a képen fehérre égett. A sütött fény nem változott.
 - **Nem ellenőrizte emberi fül.** A mérés a hangosságot igazolja, azt nem, hogy szép is.
+
+## ADR-035 – Hatszintes lépcsőház, valódi árvíz, komponált zene
+**Cél:** a nyitó jelenet legyen hihető, és ami benne történik, annak maradjon nyoma.
+
+- **Épület felfelé is.** A lépcsőház az iroda fölött két szinttel folytatódik, tetővel és felülvilágítóval. A felfelé vezető utat leláncolt rács zárja el, így a játékos feje sehol sem kerülhet a födém fölé; teszt járja be.
+- **Egy vízszint, egy képlet** (`floodLevel`): a szimuláció, a lépcsőházi víz és a kamera ugyanazt használja, ezért az ajtóban nem nyílik rés a két víztömeg között.
+- **A sodort tárgyak megmaradnak.** 32 tárgy útját a szimuláció számolja ki; a víz elszivárgása után a szőnyegen hevernek, és a játékos lába félretolja őket. Nem fizikai testek: elbotlani bennük nem lehet, így utat sem zárhatnak el.
+- **Anyagonként egy háló** (`Flotsam`): a részletes tárgyak nem növelik darabonként a rajzolási hívásokat.
+- **Zene:** hét teljes, két-három perces darab közös témával, a rövid ismétlődő részek helyett. Minden darab egyszer szól végig, utána csend következik.
+- **Megemelt keretek:** zene 1,6 → 8 MB, a teljes Lite-letöltés 32 → 40 MB. A hosszú darabok 7,7 MB-ot tesznek ki; csak az töltődik le, amelyik sorra kerül, kikapcsolt zenénél egyik sem.
+- **A verziószám nem látszik a játékban.**
 
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |

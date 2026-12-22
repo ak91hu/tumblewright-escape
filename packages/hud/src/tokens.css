@@ -12,6 +12,8 @@
 :root {
   --ink: #090b0e; --bone: #f3efe6; --brass: #e2b04a; --signal: #5fd4e0; --alert: #ff6a55;
   --panel: rgb(9 11 14 / 74%); --solid: #0d1013; --soft: rgb(243 239 230 / 74%); --faint: rgb(243 239 230 / 62%); --line: rgb(243 239 230 / 14%);
+  /* Text over the picture stands on a shadow that fades out at both ends, not in a box. */
+  --wash: linear-gradient(90deg, transparent, rgb(9 11 14 / 78%) 2.2em calc(100% - 2.2em), transparent);
   --serif: 'Instrument Serif', Georgia, serif; --cond: 'Barlow Condensed', 'Arial Narrow', sans-serif; --sans: 'Inter Variable', system-ui, sans-serif;
   color-scheme: dark;
 }

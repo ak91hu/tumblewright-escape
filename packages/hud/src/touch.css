@@ -61,7 +61,7 @@
 :root[data-small] .s-notice, :root[data-small] .s-voicemail { right: auto; left: 50%; top: calc(74px + var(--st)); width: 18em; margin-left: -9em; padding: .6em .8em; }
 :root[data-small] .s-voicemail:not([hidden]) ~ .s-notice, :root[data-small] .s-notice:not([hidden]) ~ .s-voicemail { top: calc(150px + var(--st)); }
 :root[data-small] .wave i { width: .12em; }
-:root[data-small] .s-pill { bottom: auto; top: calc(76px + var(--st)); white-space: normal; text-align: center; width: max-content; max-width: min(32em, 40vw); padding: .5em 1em; text-wrap: balance; }
+:root[data-small] .s-pill { bottom: auto; top: calc(76px + var(--st)); white-space: normal; text-align: center; width: max-content; max-width: min(32em, 40vw); padding: .5em 2.2em; text-wrap: balance; }
 :root[data-small] .s-chips { left: calc(14px + var(--sl)); top: calc(86px + var(--st)); bottom: auto; }
 :root[data-small] .s-chips .chip:not(.signal), :root[data-small] .s-chips small { display: none; }
 :root[data-small] .s-rhythm { width: 23em; margin-left: -11.5em; padding: .7em 1em; }

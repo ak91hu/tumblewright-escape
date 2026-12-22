@@ -134,6 +134,17 @@ const plain = (ppm: number, draw: Art['draw'], extra: Partial<Art> = {}): Art =>
 const sign = (text: string): Art => plain(900, (c, w, h) => write(c, text, w / 2, h / 2, `600 ${h * 0.6}px ${INTER}`, '#15171b'));
 const onFloor = (text: string, color: string): Art => plain(700, (c, w, h) => write(c, text, w / 2, h / 2, `700 ${h * 0.75}px ${INTER}`, color));
 
+/** A strip of masking tape, torn off at both ends, with a few words in felt pen. */
+const tape = (text: string): Art => plain(2600, (c, w, h) => {
+  c.beginPath(); c.moveTo(h * 0.1, 0);
+  for (const [from, to, y0, y1] of [[w - h * 0.12, w - h * 0.12, 0, h], [h * 0.1, h * 0.1, h, 0]]) for (let i = 0; i <= 9; i++) c.lineTo(from + ((to - from) * i) / 9 + jitter(h * 0.07), y0 + ((y1 - y0) * i) / 9);
+  c.closePath(); c.fillStyle = '#d8cda6'; c.fill(); c.save(); c.clip();
+  // Fine creases across, and a shade where the thumb pressed it down.
+  for (let i = 0; i < w / 5; i++) { c.fillStyle = i % 2 ? 'rgba(255,250,225,.2)' : 'rgba(120,98,50,.1)'; c.fillRect(i * 5 + jitter(4), 0, 1 + Math.abs(jitter(2)), h); }
+  c.fillStyle = 'rgba(90,70,35,.13)'; c.fillRect(0, h * 0.9, w, h * 0.1); c.restore();
+  hand(c, text, w / 2, h * 0.52, h * 0.72, '#20222c', 'center', 0.006);
+});
+
 /** Dark plate with the number of the floor, as in flood.py. */
 const floorSign = (n: string, name: string, detail: string): Art => ({ ppm: 1100, rough: 0.45, draw(c, w, h) {
   fill(c, w, h, '#14171a');
@@ -216,6 +227,7 @@ const ART: Record<string, Art> = {
   }),
   whiteboardRobot: plain(650, (c, w, h) => drawRobotBoard(c, w, h, false)),
   floor5: floorSign('5', t('sign.archive'), t('sign.staff')), floor4: floorSign('4', 'TUMBLEWRIGHT', t('sign.offices')), floor3: floorSign('3', 'TUMBLEWRIGHT', t('sign.offices')), floor2: floorSign('2', t('sign.dispatch'), t('sign.staff')), floor1: floorSign('1', t('sign.studio'), t('sign.staff')), floor0: floorSign(t('sign.ground'), t('sign.entrance'), t('sign.lobby')),
+  tapeCoffee: tape(t('tape.coffee')), tapeFridge: tape(t('tape.fridge')), tapePrinter: tape(t('tape.printer')), tapeBooth: tape(t('tape.booth')),
   gateSign: plain(900, (c, w, h) => {
     fill(c, w, h, '#e9e8e2'); c.fillStyle = '#a3170f'; c.fillRect(0, 0, w, h * 0.34); write(c, t('sign.stop'), w / 2, h * 0.185, `700 ${h * 0.24}px 'Barlow Condensed', ${INTER}`, '#f6f3ea', 'center', w * 0.9);
     write(c, t('sign.closedUp').toUpperCase(), w / 2, h * 0.54, `700 ${h * 0.16}px 'Barlow Condensed', ${INTER}`, '#1b1e22', 'center', w * 0.9); write(c, t('sign.noEntry'), w / 2, h * 0.79, `600 ${h * 0.12}px ${INTER}`, '#1b1e22', 'center', w * 0.9);
