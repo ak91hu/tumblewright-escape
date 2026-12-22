@@ -1,0 +1,62 @@
+name: e2e
+on:
+  workflow_dispatch:
+    inputs:
+      part: { description: "One part only; empty for all", type: choice, default: "", options: ["", pages, game, descent, elsewhere, hungarian, phone, phone-pages, load] }
+  push: { branches: [main], paths-ignore: ["**/*.md"] }
+  pull_request: { paths-ignore: ["**/*.md"] }
+permissions: { contents: read }
+concurrency: { group: "e2e-${{ github.ref }}-${{ inputs.part }}", cancel-in-progress: true }
+jobs:
+  play:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { E2E_RUNTIME: pages }
+    strategy:
+      fail-fast: false
+      matrix: { part: "${{ fromJSON(inputs.part && format('[\"{0}\"]', inputs.part) || '[\"pages\",\"game\",\"descent\",\"elsewhere\",\"hungarian\",\"phone\",\"phone-pages\",\"load\"]') }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      # The key opens packages/vault, which holds the answers of the game. Pull requests from forks get the sample texts.
+      - run: pnpm install --frozen-lockfile
+        env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
+      # On the runtime and the database of the static host, with the rule-based opponent.
+      - run: pnpm assets && pnpm build:pages --test
+      - if: matrix.part == 'load'
+        run: pnpm load --players=20
+      - if: matrix.part != 'load'
+        run: pnpm exec playwright-core install --with-deps chromium
+      - if: matrix.part == 'pages'
+        run: pnpm test:pages
+        env: { E2E_HEADLESS: "1" }
+      - if: matrix.part == 'game'
+        run: pnpm e2e --to=exit
+        env: { E2E_HEADLESS: "1" }
+      # The second half, from the safe to the last screen.
+      - if: matrix.part == 'descent'
+        run: pnpm e2e --from=exit
+        env: { E2E_HEADLESS: "1" }
+      - if: matrix.part == 'elsewhere'
+        run: pnpm e2e:elsewhere
+        env: { E2E_HEADLESS: "1" }
+      - if: matrix.part == 'hungarian'
+        run: pnpm e2e:hungarian
+        env: { E2E_HEADLESS: "1" }
+      # An emulated phone: the game with fingers only, then the sizes of targets and text on every page.
+      - if: matrix.part == 'phone'
+        run: pnpm e2e:phone --only=game
+        env: { E2E_HEADLESS: "1" }
+      - if: matrix.part == 'phone-pages'
+        run: pnpm e2e:phone --only=pages
+        env: { E2E_HEADLESS: "1" }
+      # The pictures show how the rooms are solved, so they are encrypted: node tools/vault.mjs unlock <file> <folder>
+      - if: ${{ !cancelled() }}
+        env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
+        run: if [ -n "$VAULT_KEY" ]; then node tools/vault.mjs lock qa/shots/e2e > shots.bin; fi
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "e2e-shots-${{ matrix.part }}", path: shots.bin, retention-days: 7, if-no-files-found: ignore }
