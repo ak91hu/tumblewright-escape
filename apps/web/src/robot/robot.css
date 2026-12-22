@@ -54,7 +54,7 @@
 :root[data-small] .rb > header :is(.path, .pill) { display: none; }
 :root[data-small] .pair { flex-wrap: nowrap; } :root[data-small] .pair input { width: 118px; }
 :root[data-small] .view > .glass { gap: 8px; padding: 4px 8px; }
-:root[data-small] .seg.cams { left: 8px; top: 8px; } :root[data-small] .seg.speed { right: 8px; top: 8px; } :root[data-small] .seg.glass { padding: 0; gap: 0; }
+:root[data-small] .seg.cams { left: 8px; top: 8px; } :root[data-small] .seg.speed { right: auto; left: 8px; top: 58px; } :root[data-small] .seg.glass { padding: 0; gap: 0; }
 :root[data-small] .seg.glass button { min-width: 44px; min-height: 44px; padding: 0 9px; font-size: 14px; letter-spacing: .04em; }
 :root[data-small] .readout { left: 8px; right: 8px; bottom: 8px; gap: 4px 16px; } :root[data-small] .readout :is(.sensors, .sensors + div, .course) { display: none; } :root[data-small] .readout .tools { margin-left: auto; } :root[data-small] .readout b.num { font-size: 17px; } :root[data-small] .readout b { font-size: 14px; } :root[data-small] .readout .state { gap: 8px; }
 :root[data-small] .certificate { max-height: 96%; overflow: auto; padding: 18px; } :root[data-small] .certificate h2 { font-size: 25px; }

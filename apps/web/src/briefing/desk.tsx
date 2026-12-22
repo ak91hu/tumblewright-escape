@@ -86,6 +86,8 @@ export function Desk({ pile: { docs } }: { pile: Pile }) {
   const busy = Boolean(asked), words = useMemo(() => docs.reduce((n, d) => n + wordsOf(d), 0), [docs]), log = useRef<HTMLDivElement>(null), all = chosen.length === docs.length;
   const toggle = (id: string) => setChosen((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   useEffect(() => { log.current?.scrollTo({ top: 0 }); }, [b.asked, busy]);
+  // On an upright phone the assistant is further down than the button.
+  useEffect(() => { if (handheld && (settle || busy)) log.current?.scrollIntoView({ block: 'start' }); }, [settle, busy]);
   const ask = async () => {
     const request = text.trim();
     if (!request || busy) return;

@@ -70,11 +70,12 @@
 :root[data-small] .table footer .primary { min-width: 0; padding: 10px 16px; }
 .score { display: none; }
 :root[data-small] .score { display: block; font: 600 19px/1.1 var(--cond); color: var(--brass) !important; white-space: nowrap; }
-:root[data-small] .released { position: static; min-height: 100%; padding: 16px; gap: 12px; }
+:root[data-small] .released { position: static; min-height: 100%; padding: 16px; gap: 12px; grid-template-columns: minmax(0, 100%); }
 :root[data-small] .released h1 { font-size: 32px; }
 :root[data-small] .released > div { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); width: 100%; max-width: 560px; }
 :root[data-small] .released canvas { width: 100% !important; height: auto !important; }
 :root[data-small] .released p { font-size: 16px; }
+@media (max-width: 639px) { :root[data-small] .table footer { flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; } :root[data-small] .table footer p { flex: 1 0 100%; order: -1; } }
 @media (min-width: 640px) {
   :root[data-small] .sorting:not(:has(.released)) { display: grid; grid-template-columns: 1fr 1fr; align-content: start; align-items: start; }
   :root[data-small] .sorting > :is(.top, .rack), :root[data-small] .table footer { grid-column: 1 / -1; }

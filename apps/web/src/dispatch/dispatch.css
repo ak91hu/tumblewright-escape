@@ -76,6 +76,7 @@
 :root[data-small] .ledger { padding: 18px 16px; gap: 12px; border: 0; } :root[data-small][data-embed] .ledger { padding-left: 60px; }
 :root[data-small] .ledger h1 { font-size: 28px; }
 :root[data-small] .sent { padding: 12px !important; overflow: visible; } :root[data-small] .sent li { padding: 9px 12px; gap: 10px; } :root[data-small] .sent em { font-size: 16px; }
+@media (max-width: 639px) { :root[data-small] .dispatch > footer { grid-template-columns: 1fr; } :root[data-small] .dispatch > footer .primary { grid-column: 1; grid-row: auto; } }
 @media (min-width: 640px) {
   :root[data-small] .dispatch:not(:has(.morning, .under-way)) { display: grid; grid-template-columns: minmax(0, 52%) minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
   :root[data-small] .dispatch > :is(.top, footer) { grid-column: 1 / -1; }

@@ -40,7 +40,7 @@
 :root[data-small] .studio .top h1 { flex: 0 1 auto; min-width: 0; } :root[data-small] .studio .top ol { gap: 5px; } :root[data-small] .studio .top li { padding: 4px 8px; gap: 4px; } :root[data-small] .studio .top .stars { font-size: 13px; }
 :root[data-small] .studio .top > button { flex: none; padding: 0 12px; }
 :root[data-small] .studio > figure { position: static; min-width: 0; }
-:root[data-small] .studio > .print { position: relative; }
+:root[data-small] .studio > .print { position: relative; left: 0; top: 0; }
 :root[data-small] .studio figcaption { height: auto; min-height: 26px; font-size: 14px; letter-spacing: .04em; }
 :root[data-small] .studio canvas { width: 100% !important; height: auto !important; }
 :root[data-small] .studio:not(:has(.gallery)) { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 10px 12px; }

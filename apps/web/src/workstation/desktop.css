@@ -184,7 +184,7 @@ form.read { display: flex; flex-direction: column; gap: 10px; }
 :root[data-small] .pw { width: min(360px, 100%); height: 56px; } :root[data-small] .pw button { width: 46px; }
 :root[data-small] .icons { inset: 64px 12px auto; grid-template-columns: repeat(4, 1fr); } :root[data-small] .icons button { width: auto; font-size: 14px; }
 :root[data-small] .window { inset: 0 0 50px; width: auto; height: auto; border-radius: 0; animation: none; }
-:root[data-small] .window > header { height: 48px; padding: 0 6px 0 12px; } :root[data-small] .window > header .url { visibility: hidden; } :root[data-small] .window > header button { width: 44px; height: 44px; }
+:root[data-small] .window > header { height: 48px; padding: 0 6px 0 12px; } :root[data-small] .window > header .url { display: none; } :root[data-small] .window > header > :is(i, button) { flex: none; } :root[data-small] .window > header b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } :root[data-small] .window > header button { width: 44px; height: 44px; }
 :root[data-small][data-embed] .window > header button:not(:last-child) { display: none; }
 :root[data-small] .taskbar { gap: 4px; } :root[data-small] .taskbar button { width: 64px; height: 46px; }
 :root[data-small] .window .helpdesk { grid-template-columns: minmax(0, 1fr) 232px; } :root[data-small] .window .helpdesk aside { padding: 12px; gap: 9px; }
@@ -203,8 +203,9 @@ form.read { display: flex; flex-direction: column; gap: 10px; }
 :root[data-small] .toast .card { zoom: .62; }
 /* Who writes needs the room; the log is back as soon as the mail is sent. */
 :root[data-small] .window .mail:has(form.read) .log { display: none; } :root[data-small] .window .mail form.read { grid-row-end: -1; } :root[data-small] .window .mail form.read textarea { flex: 1 0 90px; }
-:root[data-small] .window :is(.row, .guide, .deck) small { font-size: 13px; }
+:root[data-small] .window small { font-size: 13px; }
 @media (max-width: 639px) {
+  :root[data-small] .taskbar { justify-content: flex-start; padding-left: 6px; } :root[data-small] .taskbar span { right: 14px; }
   :root[data-small] .window .helpdesk { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); } :root[data-small] .window .helpdesk aside { max-height: 24vh; border: 0; border-top: 1px solid #e6e9ee; }
   :root[data-small] .window .mail { grid-template: auto auto minmax(0, 1fr) minmax(0, 24%) / minmax(0, 1fr); }
   :root[data-small] .window .mail > nav { flex-direction: row; flex-wrap: wrap; max-height: 26vh; } :root[data-small] .window .mail > nav > button { flex: 1 1 auto; justify-content: center; gap: 8px; margin: 0; } :root[data-small] .mail-hints { width: 100%; }
