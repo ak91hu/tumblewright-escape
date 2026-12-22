@@ -120,7 +120,7 @@
 :root[data-small] .screen.list .tile { padding: .7em .8em; aspect-ratio: 16 / 9; }
 :root[data-small] .screen.list .tile small { font-size: 13px; }
 
-:root[data-small] .screen.settings { grid-template-columns: 13.5em 1fr; gap: 0 1.6em; padding: 0 calc(18px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl)); align-items: start; }
+:root[data-small] .screen.settings { grid-template-columns: 13.5em 1fr; grid-auto-rows: max-content; gap: 0 1.6em; padding: 0 calc(18px + var(--sr)) calc(14px + var(--sb)) calc(14px + var(--sl)); align-items: start; }
 :root[data-small] .screen.settings nav { position: sticky; top: 0; align-self: start; max-height: 100dvh; padding: calc(12px + var(--st)) 0 8px; gap: .1em; overflow-y: auto; }
 :root[data-small] .screen.settings nav > button:not(.plainkey), :root[data-small] .screen.casefile nav > button { min-height: 46px; padding: .4em .7em; font-size: 15px; letter-spacing: .06em; gap: .6em; max-width: none; }
 :root[data-small] .screen.settings nav .plainkey { order: -1; margin: 0; }

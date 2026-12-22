@@ -22,6 +22,8 @@ export class Screens {
   host: HTMLElement;
   onAct?: (act: string, value?: unknown) => void;
   #el?: HTMLElement;
+  /** Somebody drags a slider. A new one in its place would let go of the finger. */
+  #held = false;
   #name = '';
   #model?: SettingsModel;
   #page = 'accessibility';
@@ -46,6 +48,12 @@ export class Screens {
       this.host.append(el);
       el.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-act]'); if (b && !(b as HTMLButtonElement).disabled) this.#act(b.dataset.act!, b.dataset.value); });
       el.addEventListener('input', (e) => { const i = e.target as HTMLInputElement; if (i.type === 'range') { const c = this.#control(i.dataset.key!)!; i.nextElementSibling!.textContent = c.show?.(Number(i.value)) ?? i.value; this.onAct?.('set', { key: i.dataset.key, value: Number(i.value) }); } });
+      el.addEventListener('pointerdown', (e) => {
+        if (!(e.target as HTMLElement).matches('input[type=range]')) return;
+        this.#held = true;
+        const free = () => { window.removeEventListener('pointerup', free); window.removeEventListener('pointercancel', free); setTimeout(() => { this.#held = false; if (this.#name === 'settings') this.settings(this.#model!); }); };
+        window.addEventListener('pointerup', free); window.addEventListener('pointercancel', free);
+      });
       // The focus stays inside of the dialog.
       el.addEventListener('keydown', (e) => {
         if (e.key !== 'Tab' || this.#name === 'casefile') return;
@@ -83,6 +91,7 @@ export class Screens {
 
   settings(m: SettingsModel) {
     this.#model = m;
+    if (this.#held && this.#name === 'settings') return;
     const page = m.pages.find((p) => p.id === this.#page) ?? m.pages[0], v = m.values;
     const control = (c: Control) => {
       const body = c.type === 'switch' ? `<button class="switch" role="switch" aria-checked="${Boolean(v[c.key])}" aria-label="${esc(c.label)}" data-act="toggle" data-value="${c.key}" data-id="${c.key}"><i></i></button>`
