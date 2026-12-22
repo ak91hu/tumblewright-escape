@@ -127,5 +127,5 @@
 .threads { position: absolute; inset: 0; pointer-events: none; } .threads path { fill: none; stroke: var(--brass); stroke-width: 2.4; stroke-dasharray: 1; animation: draw .5s both; filter: drop-shadow(0 1px 3px #000); }
 @keyframes draw { from { stroke-dashoffset: 1; } }
 .lesson { position: absolute; left: 28px; bottom: 22px; width: 470px; color: #d9d4c9; font-size: 16px; }
-.compare > .primary { position: absolute; left: 520px; bottom: 24px; } .compare > .fault { position: absolute; left: 520px; bottom: 74px; }
+.compare > .primary { position: absolute; left: 520px; bottom: 24px; }
 :root[data-motion='reduced'] .briefing *, :root[data-motion='reduced'] .briefing *::before { animation: none !important; transition: none !important; }

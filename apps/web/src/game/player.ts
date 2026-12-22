@@ -130,7 +130,7 @@ export class Player {
     const w = this.#worlds.get(this.#now!);
     if (!w) return false;
     const cell = COURSE.cell / 2, course: Solid[] = (this.#course?.obstacles ?? []).map(({ x, y }) => { const [cx, cy] = cellCentre(x, y); return { center: [cx, 0.9, -cy], half: [cell, 0.9, cell], yaw: 0 }; });
-    const way = route([...w.solids, ...w.doors.filter(([d]) => d.target === 0).map(([d]) => d.solid), ...course], [this.position.x, -this.position.z], [to.x, -to.z]);
+    const way = route([...w.solids, ...w.doors.filter(([d]) => d.target === 0).map(([d]) => d.solid), ...course], [this.position.x, -this.position.z], [to.x, -to.z], this.position.y);
     if (!way) return false;
     this.#way = way;
     this.#look = to.clone();

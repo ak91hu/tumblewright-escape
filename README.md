@@ -24,7 +24,7 @@
 
 </div>
 
-<a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camA-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camA-high-webgl2.webp" alt="An open-plan office after a flood: low autumn sun through a wall of windows, wet carpet that mirrors the ceiling lights, and a single monitor still switched on" width="100%"></a>
+<a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camA-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camA-high-webgl2.webp" alt="An open-plan office after a flood: low autumn sun through a wall of windows, wet carpet that mirrors the ceiling lights, and a single monitor still switched on" width="100%"></a>
 
 You come to in a stairwell that is filling with water. Between you and the street lie four rooms, two AI systems that trust too easily, a robot that takes every word literally, a sorting machine that has drawn the wrong lesson from its photographs, and an office that has vanished beneath its own paper. Beyond them waits a city that did not fare any better.
 
@@ -32,16 +32,16 @@ You come to in a stairwell that is filling with water. Between you and the stree
 
 <table>
 <tr>
-<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camP1-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camP1-high-webgl2.webp" alt="A flooded stairwell at eye level: emergency light and a green exit sign over dark water with drifting debris" width="100%"></a><br><sub>The prologue</sub></td>
-<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camP3-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camP3-high-webgl2.webp" alt="A fire door bursts open and brown water pours into an office" width="100%"></a><br><sub>The door gives way</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP1-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP1-high-webgl2.webp" alt="A flooded stairwell at eye level: emergency light and a green exit sign over dark water with drifting debris" width="100%"></a><br><sub>The prologue</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP3-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP3-high-webgl2.webp" alt="A fire door bursts open and brown water pours into an office" width="100%"></a><br><sub>The door gives way</sub></td>
 </tr>
 <tr>
-<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/meeting-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/meeting-high-webgl2.webp" alt="A meeting room in low sun: cartons, chairs and a plant stand on a floor marked with a white grid" width="100%"></a><br><sub>Room 2: the robot course</sub></td>
-<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/sorting-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/sorting-high-webgl2.webp" alt="A parcel sorting line with a camera tunnel, a wire cage marked Sturdy and a wall of labelled photographs" width="100%"></a><br><sub>Room 3: the sorting line</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/meeting-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/meeting-high-webgl2.webp" alt="A meeting room in low sun: cartons, chairs and a plant stand on a floor marked with a white grid" width="100%"></a><br><sub>Room 2: the robot course</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/sorting-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/sorting-high-webgl2.webp" alt="A parcel sorting line with a camera tunnel, a wire cage marked Sturdy and a wall of labelled photographs" width="100%"></a><br><sub>Room 3: the sorting line</sub></td>
 </tr>
 <tr>
-<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/suite-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/suite-high-webgl2.webp" alt="A director’s office with a wall screen that reads One page, please, and papers all over the floor" width="100%"></a><br><sub>Room 4: ten minutes to the board call</sub></td>
-<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camD-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-22/camD-high-webgl2.webp" alt="A ruined boulevard in a thunderstorm: rain, lightning, a burning car and a small robot on wet asphalt" width="100%"></a><br><sub>The way out</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/suite-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/suite-high-webgl2.webp" alt="A director’s office with a wall screen that reads One page, please, and papers all over the floor" width="100%"></a><br><sub>Room 4: ten minutes to the board call</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camD-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camD-high-webgl2.webp" alt="A ruined boulevard in a thunderstorm: rain, lightning, a burning car and a small robot on wet asphalt" width="100%"></a><br><sub>The way out</sub></td>
 </tr>
 </table>
 

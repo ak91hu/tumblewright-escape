@@ -4,10 +4,10 @@ const CELL = 0.15, X0 = -19, Y0 = -22, W = 254, H = 345, BODY = 0.26;
 
 /**
  * Finds the way over the office floor. `solids` are the colliders that block the way now; places are [x, y] in Blender
- * axes. The target may lie on a desk or a wall: the way ends at the nearest free spot. Undefined when there is none.
+ * axes, and `floor` is the height of the storey. The target may lie on a desk or a wall: the way ends at the nearest free spot. Undefined when there is none.
  */
-export function route(solids: Solid[], from: [number, number], to: [number, number]): [number, number][] | undefined {
-  const walls = solids.filter((s) => !s.pitch && s.center[1] + s.half[1] > 0.3 && s.center[1] - s.half[1] < 1.6);
+export function route(solids: Solid[], from: [number, number], to: [number, number], floor = 0): [number, number][] | undefined {
+  const walls = solids.filter((s) => !s.pitch && s.center[1] + s.half[1] > floor + 0.3 && s.center[1] - s.half[1] < floor + 1.6);
   const cost = new Float32Array(W * H).fill(1), at = (c: number): [number, number] => [X0 + (c % W) * CELL, Y0 + Math.floor(c / W) * CELL];
   for (const s of walls) {
     const cos = Math.cos(s.yaw), sin = Math.sin(s.yaw), reach = Math.hypot(s.half[0], s.half[2]) + BODY + 0.35, cx = s.center[0], cy = -s.center[2];

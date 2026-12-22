@@ -51,8 +51,8 @@ export function PairForm() {
 }
 
 /** The rooms open in their order; a page that is opened too early says where to go first. */
-export function LockedRoom({ room }: { room: 2 | 3 | 4 }) {
-  const game = useSession((s) => s.state!.mode === 'game'), link = game ? '/' : { 2: '/prompt-injection/', 3: '/robot/', 4: '/sorting/' }[room];
+export function LockedRoom({ room }: { room: 2 | 3 | 4 | 5 | 6 }) {
+  const game = useSession((s) => s.state!.mode === 'game'), link = game ? '/' : { 2: '/prompt-injection/', 3: '/robot/', 4: '/sorting/', 5: '/briefing/', 6: '/dispatch/' }[room];
   return <main className="locked-room"><Icon name="lock" size={44} /><h1>{t('gate.title', { n: room })}</h1><p>{t('gate.text', { n: room - 1 })}</p><a className="primary" href={link} target="_top">{t(game ? 'gate.game' : 'gate.page', { n: room - 1 })}</a></main>;
 }
 

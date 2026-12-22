@@ -5,11 +5,14 @@ import { evaluate, generateHidden, MAX_CODE_BYTES } from '@tumblewright/robot-si
 import { replay, type Report } from '@tumblewright/robot-sim/replay';
 import { isFixedSequence } from '@tumblewright/robot-sim/source';
 import { foundIn, plainReport, review, sound, tasksIn } from '@tumblewright/vault/briefing';
+import { cardsOf, dispatchRun } from '@tumblewright/vault/dispatch';
 import { redact, validBadgeRequest, warns } from '@tumblewright/vault/guard';
 import { HINTS, PASSWORD_TIP } from '@tumblewright/vault/hints';
 import { examine, makeExam, makePractice, SLOTS } from '@tumblewright/vault/parcels';
+import { commissionsOf, freePrint, marksOf, printed } from '@tumblewright/vault/posters';
 import { PARTS, type BriefingAnswer } from './briefing.ts';
 import { LIMITS, type Config } from './config.ts';
+import { TRIES, type Lane } from './dispatch.ts';
 import type { Llm } from './llm.ts';
 import { anonymous, caseOf, createSession, nextHint, photosOf, poolOf, publicState, Rewards, type LogLine, type PublicState, type Session, type Task } from './session.ts';
 import type { Archive, KeyValue } from './store.ts';
@@ -97,8 +100,8 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     if (!rewards.has(s, 'unlock')) throw new ApiError(403, 'locked', 'The computer is locked.');
   };
   /** The rooms open one after the other, on every page and for every kind of session. */
-  const requireRoom = (s: Session, room: 2 | 3 | 4) => {
-    if (!rewards.has(s, ({ 2: 'door', 3: 'robot', 4: 'sorting' } as const)[room])) throw new ApiError(403, 'locked', `Room ${room} is still locked. Finish room ${room - 1} first.`);
+  const requireRoom = (s: Session, room: 2 | 3 | 4 | 5 | 6) => {
+    if (!rewards.has(s, ({ 2: 'door', 3: 'robot', 4: 'sorting', 5: 'report', 6: 'dispatch' } as const)[room])) throw new ApiError(403, 'locked', `Room ${room} is still locked. Finish room ${room - 1} first.`);
   };
 
   app.get('/health', (c) => c.json({ ok: true }));
@@ -492,8 +495,106 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     });
   });
 
+  // ------------------------------------------------------------------ 5 the night desk
+  app.post('/v1/dispatch/start', async (c) => c.json(await change(c, (s) => {
+    requireRoom(s, 5);
+    s.dispatch ??= { startedAt: clock(), attempts: 0, tried: [] };
+    s.started.dispatch ??= clock();
+    return {};
+  })));
+
+  /** The tasks of this run, without the answers. Once the room is solved, the last ones stay on the desk. */
+  app.get('/v1/dispatch/cards', async (c) => {
+    const entry = await load(getCookie(c, 'sid'));
+    if (!entry) throw new ApiError(401, 'no-session', 'No session.');
+    requireRoom(entry.s, 5);
+    const d = entry.s.dispatch, attempt = d?.passedAt ? d.last!.attempt : d?.attempts ?? 0;
+    return c.json({ cards: cardsOf(entry.s.courseSeed, attempt), tries: TRIES, state: view(entry.s) });
+  });
+  const atDesk = (s: Session) => {
+    requireRoom(s, 5);
+    if (!s.dispatch) throw new ApiError(403, 'locked', 'Nobody has sat down at the desk yet.');
+    if (s.dispatch.passedAt) throw new ApiError(409, 'passed', 'The night is over already.');
+    return s.dispatch;
+  };
+
+  /** Lets the machine try a task, to see what it would deliver. */
+  app.post('/v1/dispatch/try', async (c) => {
+    const id = text(await read(c), 'card', 8, 1);
+    return c.json(await change(c, (s) => {
+      const d = atDesk(s);
+      if (!cardsOf(s.courseSeed, d.attempts).some((x) => x.id === id)) throw new ApiError(400, 'invalid', 'This task is not on the desk.');
+      if (d.tried.includes(id)) return {};
+      if (d.tried.length >= TRIES) throw new ApiError(409, 'no-tries', 'All trials of this run are used up.');
+      d.tried.push(id);
+      return {};
+    }));
+  });
+
+  /** Sends all tasks of a run. After a bad night there are new ones. */
+  app.post('/v1/dispatch/run', async (c) => {
+    const body = await read(c), lanes = (typeof body.lanes === 'object' && body.lanes ? body.lanes : {}) as Record<string, unknown>;
+    return c.json(await change(c, (s, log) => {
+      const d = atDesk(s), attempt = d.attempts, cards = cardsOf(s.courseSeed, attempt);
+      if (Object.keys(lanes).some((id) => !cards.some((x) => x.id === id))) throw new ApiError(409, 'stale', 'These tasks are not on the desk any more.');
+      if (!cards.every((x) => [0, 1, 2].includes(lanes[x.id] as Lane))) throw new ApiError(400, 'invalid', 'Every task needs a tube.');
+      const chosen = Object.fromEntries(cards.map((x) => [x.id, lanes[x.id] as Lane])), { passed, saved, mishaps } = dispatchRun(s.courseSeed, attempt, chosen);
+      d.attempts++;
+      d.tried = [];
+      d.last = { attempt, lanes: chosen };
+      if (passed) {
+        d.passedAt = clock();
+        rewards.grant(s, 'dispatch');
+      }
+      log('dispatch', { attempt: d.attempts, saved, mishaps, passed });
+      return { passed };
+    }));
+  });
+
+  // ------------------------------------------------------------------ 6 the print studio
+  app.post('/v1/studio/start', async (c) => c.json(await change(c, (s) => {
+    requireRoom(s, 6);
+    s.studio ??= { startedAt: clock(), work: [] };
+    s.started.studio ??= clock();
+    return {};
+  })));
+
+  /** Prints what the request says. Whatever it leaves open is guessed, or stays as on the last print. */
+  app.post('/v1/studio/print', async (c) => {
+    const request = text(await read(c), 'text', LIMITS.messageLength, 1).trim();
+    await limit(c, 'llm', 300, 60);
+    await limitSession(c, 'llm', LIMITS.llmPerMinute, 60);
+    if (!request) throw new ApiError(400, 'empty', 'Please write a message.');
+    polite(request);
+    const { round } = await change(c, (s) => {
+      requireRoom(s, 6);
+      if (!s.studio) throw new ApiError(403, 'locked', 'Nobody has switched the press on yet.');
+      const all = commissionsOf(s.courseSeed), at = s.studio.work.filter((w) => w.done).length, most = (all[at] ?? all[0]).limit;
+      if (request.length > most) throw new ApiError(400, 'too-long', `The order slip has room for ${most} characters.`);
+      spendCall(s);
+      return { round: at };
+    });
+    return stream(async () => {
+      const wish = await llm.printer(request);
+      return change(c, (s, log) => {
+        const b = s.studio!, commission = commissionsOf(s.courseSeed)[round];
+        if (b.work.filter((w) => w.done).length !== round) throw new ApiError(409, 'stale', 'Another order was printed at the same moment.');
+        if (!commission) { b.free = { poster: freePrint(wish), reply: wish.reply }; log('studio-free', { model: llm.name, text: request }); return {}; }
+        const last = { ...printed(s.courseSeed, round, wish, b.work[round]?.last), reply: wish.reply }, done = Object.values(marksOf(commission, last)).every((m) => m === 'match'), prints = (b.work[round]?.prints ?? 0) + 1;
+        b.work[round] = { prints, last, done };
+        if (done && round === commissionsOf(s.courseSeed).length - 1) {
+          b.passedAt = clock();
+          rewards.grant(s, 'studio');
+        }
+        log('studio', { model: llm.name, text: request, round, prints, done });
+        return {};
+      });
+    });
+  });
+
   app.post('/v1/finish', async (c) => c.json(await change(c, (s, log) => {
     if (s.mode !== 'game' || !rewards.has(s, 'key')) throw new ApiError(403, 'no-key', 'You need the building key.');
+    if (!rewards.has(s, 'studio')) throw new ApiError(403, 'locked', 'The way down is still closed.');
     if (!s.finishedAt) {
       s.finishedAt = clock();
       const { elapsed, hintsOpened } = view(s);
