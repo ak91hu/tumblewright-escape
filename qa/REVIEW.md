@@ -82,3 +82,20 @@ Súlyosság: **A** blokkoló · **B** látható · **C** apróság.
 | 53 | C | iroda, High | a tükörkép ferde élein apró lépcsők, a takart részeken szemcse | enyhítve, nyitott |
 | 54 | C | 07 utca | a bal oldali fal és a lomb belseje közelről még mindig nagyon sötét | nyitott |
 | 55 | C | minden szoba | a távoli lomb lapokból áll, közelről nézve felismerhető | nyitott |
+
+## 7. kör – részletek karnyújtásnyira (a futtatón készült képekkel, High, WebGL2)
+| # | Súly | Hely | Hiba | Állapot |
+|---|---|---|---|---|
+| 56 | A | 3. szoba | az alagút, a pult és a szalag oldala varratok nélküli, gipszszerűen foltos tömb | javítva: hajlított lemezek, ajtók zsanérral és zárral, szellőzők, csavarok, adattábla, kábelek, állítható lábak |
+| 57 | A | 07 utca | a kiégett autó a kép közepén sötét hasáb csövekből álló kerettel | javítva: ívelt karosszéria, ajtóhézagok, felnik, üléskeretek rugókkal, megnyílt motorháztető, behorpadt tető |
+| 58 | B | 4. szoba | az íróasztal, az iratrendezők és a szekrénysor egyszerű dobozok | javítva: fiókok réssel, sínnel és fogantyúval, egy nyitva; iratrendező címkével és fémgyűrűvel; felkunkorodó lapok |
+| 59 | B | iroda | a monitorok, a billentyűzetek és az asztallábak egy darabból állnak, a mennyezet rácsa csak rajzolt | javítva: képernyőkeret, csatlakozók, belógó kábelek, külön billentyűk, kábeltálca, varrott térelválasztó, valódi mennyezeti sínek |
+| 60 | B | robot | olcsónak ható fej, sima test | javítva: lekerekített élek, panelhézagok, mély lencsék, futófelület, gumi lökhárító, hátsó ajtó |
+| 61 | B | tárgyaló | az asztal két lapon áll, a kábeldob sima henger | javítva: hegesztett keret, feltekert kábel, a tábla csíptetője és tolltartója |
+| 62 | B | 07 utca | az ablakok törése fekete csillag, minden táblán ugyanaz | javítva: táblánként más repedés, a kiütött keretekben szilánkok |
+| 63 | B | iroda és 3. szoba ablakai | egyenletesen megvilágított, sík lombkártyák | javítva: hajlított, kisebb és sűrűbb lapok, ágvégek; az #55 közelről enyhült, távol nyitott |
+| 64 | B | lépcsőház | nagy, elmosódott foltok a falon | javítva: finomabb vakolat, csavarozott karimák, korlátkonzolok, hornyolt lépcsőélek |
+| 65 | B | 3. szoba, High | fogazott perem a padló tükörképében, ahol a sugár éppen csak eltalál valamit | javítva: a bizonytalan találat elhalványul; ezzel az #53 legfeltűnőbb része megszűnt |
+| 66 | C | High | több képkockán átívelő élsimítás (TRAA) próbája mozgó kamerával | elvetve: a lomb elkenődött, a képernyők és cédulák betűi megkettőződtek, az élek nem lettek nyugodtabbak |
+| 67 | C | 07 utca | a bal oldali fal és a borostyán továbbra is sötét, a fák belseje csak kissé világosabb (#54) | nyitott |
+| 68 | C | minden szoba, High | 1-2 képpontos élek és rések ferde szögben szaggatott vonalnak látszanak | nyitott |

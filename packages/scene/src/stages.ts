@@ -19,6 +19,9 @@ export const PATTERNED: Record<StageName, MaterialName[]> = {
   street: ['lobbyFloor', 'benchWood', 'plywood', 'paving', 'sidewalk', 'sandbag', 'tarp'],
 };
 
+/** Where the light probes of each stage are. The game needs no more than this of the builders, which stay out of its download. */
+export const VOLUMES: Record<StageName, Volume> = { office: OFFICE_VOLUME, stairs: STAIRS_VOLUME, sorting: SORTING_VOLUME, suite: SUITE_VOLUME, street: STREET_VOLUME };
+
 export const STAGES: Record<StageName, Stage> = {
   office: { build: buildOffice, outside: buildOutside, volume: OFFICE_VOLUME, sun: OFFICE_SUN },
   stairs: { build: buildStairs, volume: STAIRS_VOLUME },

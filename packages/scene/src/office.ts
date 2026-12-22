@@ -1,5 +1,7 @@
 import type { Builder, V3 } from './builder.ts';
+import { around, book, ceiling, glazing, pull, screws, vent } from './fittings.ts';
 import type { MaterialName } from './palette.ts';
+import { tube } from './ruin.ts';
 import { FIRE_DOOR, WELL } from './stairs.ts';
 import { SORTING_DOOR } from './sorting.ts';
 import { AUTUMN, chair, desk, GREEN, headphones, keyboard, laptop, monitor, mug, plant, tree } from './props.ts';
@@ -19,6 +21,8 @@ export const OFFICE_VOLUME = { min: [-8.2, -24.4, 0] as V3, max: [7.2, 15, 3] as
 const { x0: X0, x1: X1, y0: Y0, y1: Y1, y2: Y2, h: H } = OFFICE;
 /** Rectangles [x0, x1, y0, y1] of the office floor around the stair core. */
 const AROUND_WELL = [[X0, X1, Y0, WELL.y0 - 0.1], [X0, WELL.x0 - 0.1, WELL.y0 - 0.1, FIRE_DOOR.y], [WELL.x1 + 0.1, X1, WELL.y0 - 0.1, FIRE_DOOR.y], [X0, X1, FIRE_DOOR.y, Y2]];
+/** A crossing of the ceiling rails; the lamps hang in the fields between them. */
+const GRID: [number, number] = [0.5, 0.3];
 const DECOYS: Record<string, string> = { desk_R0_0_S: 'decoy0', desk_L1_2_N: 'decoy1', desk_L2_1_S: 'decoy2' };
 
 export function buildOffice(b: Builder) {
@@ -32,7 +36,7 @@ export function buildOffice(b: Builder) {
   quietZone(b);
   meetingRow(b);
   targetDesk(b);
-  ceiling(b);
+  lamps(b);
 }
 
 function shell(b: Builder) {
@@ -40,11 +44,11 @@ function shell(b: Builder) {
   // Floor and ceiling leave out the stairwell, which has its own landings.
   for (const [ax, bx, ay, by] of AROUND_WELL) {
     b.plane('carpet', [(ax + bx) / 2, (ay + by) / 2, 0], [bx - ax, by - ay]);
-    b.plane('ceiling', [(ax + bx) / 2, (ay + by) / 2, H], [bx - ax, by - ay], true);
+    ceiling(b, [ax, bx, ay, by], H, GRID);
     b.solid([(ax + bx) / 2, (ay + by) / 2, -0.1], [bx - ax, by - ay, 0.2]);
   }
   b.plane('tileDark', [cx, Y0 - 1.75, 0], [w, 3.5]);
-  b.plane('ceiling', [cx, Y0 - 1.75, H], [w, 3.5], true);
+  ceiling(b, [X0, X1, Y0 - 3.5, Y0], H, [0, Y0 - 1.5]);
   b.solid([cx, Y0 - 1.75, -0.1], [w, 3.5, 0.2]);
   const cyw = (Y0 - 3.5 + Y2) / 2, lw = Y2 - Y0 + 3.5;
   b.box('wall', [X0 - 0.1, cyw, H / 2], [0.2, lw, H], { bevel: 0, solid: true });
@@ -52,6 +56,7 @@ function shell(b: Builder) {
   // Window front.
   for (let i = 0; i <= (Y2 - Y0) / 1.5; i++) b.box('anthracite', [X1, Y0 + i * 1.5, H / 2], [0.14, 0.06, H], { bevel: 0.003 });
   const cy = (Y0 + Y2) / 2, len = Y2 - Y0;
+  glazing(b, X1, Array.from({ length: (Y2 - Y0) / 1.5 + 1 }, (_, i) => Y0 + i * 1.5), H, (i) => i % 4 === 2);
   b.box('anthracite', [X1, cy, 0.05], [0.16, len, 0.1], { bevel: 0.003 });
   b.box('anthracite', [X1, cy, H - 0.05], [0.16, len, 0.1], { bevel: 0.003 });
   b.box('anthracite', [X1 - 0.25, (Y0 + Y1) / 2, 0.06], [0.3, Y1 - Y0 - 0.1, 0.12], { bevel: 0.01 });
@@ -89,7 +94,9 @@ function core(b: Builder) {
   // Light switches and an electrical cabinet on the window side of the core.
   b.box('plasticWhite', [x - 0.85, FIRE_DOOR.y + 0.006, 1.1], [0.16, 0.012, 0.085], { bevel: 0.003 });
   for (const s of [-1, 1]) b.box('plasticWhite', [x - 0.85 + s * 0.035, FIRE_DOOR.y + 0.014, 1.1], [0.055, 0.008, 0.06], { bevel: 0.002, rot: [0.08, 0, 0] });
-  b.box('cabinetGrey', [x1 + 0.3, -15.2, 1.35], [0.16, 0.6, 0.9], { bevel: 0.006 });
+  b.box('cabinetGrey', [x1 + 0.295, -15.2, 1.35], [0.15, 0.6, 0.9], { bevel: 0.004 });
+  b.box('cabinetGrey', [x1 + 0.3755, -15.2, 1.35], [0.009, 0.586, 0.886], { bevel: 0.003 });
+  b.in([x1 + 0.38, -15.2, 1.35], Math.PI / 2, () => { screws(b, around(0.586, 0.886, 0.02, 1)); vent(b, 'cabinetGrey', [0, 0, -0.32], 0.3, 6); });
   b.box('anthracite', [x1 + 0.385, -14.98, 1.35], [0.012, 0.03, 0.1], { bevel: 0.003 });
   b.label('hazard', [x1 + 0.3812, -15.25, 1.55], [0.13, 0.115], -Math.PI / 2 + Math.PI);
   b.anchor('fireDoor', [x, FIRE_DOOR.y + 0.1, 1.2]);
@@ -262,6 +269,15 @@ function islands(b: Builder) {
       // Three panels in a slim frame.
       for (const s of [-0.5, 0.5]) b.box('anthracite', [xs[1] + s * 1.6, cy, 0.908], [0.006, 0.0312, 0.401], { bevel: 0 });
       b.box('alu', [xs[1], cy, 1.1095], [4.79, 0.016, 0.004], { bevel: 0 });
+      b.trim(() => {
+        // The cloth is sewn around its board: a welt along the edge of each panel, on both sides.
+        for (const k of [-1, 0, 1]) for (const s of [-1, 1]) {
+          const px = xs[1] + k * 1.6, w = 0.784, y = cy + s * 0.0152;
+          tube(b, 'felt', [[px - w, y, 0.722], [px + w, y, 0.722], [px + w, y, 1.094], [px - w, y, 1.094], [px - w, y, 0.722]], 0.0016, 4);
+        }
+        for (const s of [-1, 1]) b.box('anthracite', [xs[1] + s * 2.4, cy, 0.908], [0.008, 0.036, 0.404], { bevel: 0.002 });
+        for (const k of [-0.75, 0.75]) b.box('anthracite', [xs[1] + k * 1.6, cy, 0.75], [0.05, 0.044, 0.1], { bevel: 0.003 });
+      });
       b.box('anthracite', [xs[1], cy, 0.69], [4.7, 0.05, 0.06]);
       b.cyl('plastic', [xs[1] + 0.6, cy, 0.33], 0.025, 0.66, { segs: 12 });
       xs.forEach((x, ix) => {
@@ -338,7 +354,8 @@ function quietZone(b: Builder) {
       const end = b.uniform(-0.1, 0.7);
       while (x < end) {
         const w = b.uniform(0.018, 0.045), h = b.uniform(0.2, 0.29);
-        b.box(b.pick(['bookA', 'bookB', 'bookC', 'notebook', 'paper'] as const), [x + w / 2, 0.02, 0.0635 + k * 0.365 + h / 2], [w - 0.001, 0.2, h], { bevel: 0.002 });
+        const m = b.pick(['bookA', 'bookB', 'bookC', 'notebook', 'paper'] as const);
+        b.in([x + w / 2, 0.02 + 0.007 * Math.sin(x * 70 + k), 0.063 + k * 0.365], 0, () => book(b, m, [w - 0.001, 0.2, h]));
         x += w;
       }
     }
@@ -357,7 +374,7 @@ function quietZone(b: Builder) {
       b.anchor('locker', [x - 0.2, y, 1.6]);
     } else {
       b.box('laminate', [x, y, 0.95], [0.48, 0.49, 1.9]);
-      b.box('anthracite', [x + 0.25, y + 0.17, 1], [0.02, 0.015, 0.12]);
+      b.in([x + 0.24, y, 1], Math.PI / 2, () => { pull(b, [0.17, 0, 0], 0.13, { upright: true, m: 'anthracite', reach: 0.024 }); vent(b, 'cabinetGrey', [0, 0, 0.8], 0.2, 3, 0.022); vent(b, 'cabinetGrey', [0, 0, -0.86], 0.2, 3, 0.022); });
       b.label(`locker${j + 1}`, [x + 0.2405, y, 1.65], [0.09, 0.06], Math.PI / 2);
     }
   }
@@ -427,8 +444,21 @@ function meeting(b: Builder) {
   b.label('start', [cellCentre(0, 0)[0], oy - 0.12, 0.003], [0.44, 0.13], 0, 0, true);
   b.label('goal', [ox + 5 + 0.12, gy, 0.003], [0.44, 0.13], Math.PI / 2, 0, true);
   // Table against the back wall, TV, video bar.
-  b.box('oak', at(3.7, 5.46, 0.73), [2.9, 0.95, 0.04], { bevel: 0.008 });
-  for (const s of [-1, 1]) b.box('anthracite', at(3.7 + s * 1.2, 5.46, 0.355), [0.08, 0.8, 0.71]);
+  b.box('oak', at(3.7, 5.46, 0.73), [2.9, 0.95, 0.04], { bevel: 0.006 });
+  for (const s of [-1, 1]) {
+    // Welded frames: a foot on glides, two posts, and the bar that the top is screwed to.
+    b.box('anthracite', at(3.7 + s * 1.2, 5.46, 0.03), [0.08, 0.8, 0.036], { bevel: 0.004 });
+    for (const y of [-0.24, 0.24]) b.box('anthracite', at(3.7 + s * 1.2, 5.46 + y, 0.365), [0.06, 0.06, 0.634], { bevel: 0.005 });
+    b.box('anthracite', at(3.7 + s * 1.2, 5.46, 0.695), [0.08, 0.8, 0.03], { bevel: 0.003 });
+    b.trim(() => { for (const y of [-0.36, 0.36]) b.cyl('rubber', at(3.7 + s * 1.2, 5.46 + y, 0.006), 0.022, 0.012, { segs: 14 }); });
+  }
+  for (const y of [-0.24, 0.24]) b.box('anthracite', at(3.7, 5.46 + y, 0.685), [2.32, 0.05, 0.05], { bevel: 0.003 });
+  b.trim(() => {
+    // A flap over the sockets, with a brush for the cables.
+    b.box('anthracite', at(4.35, 5.46, 0.7508), [0.36, 0.13, 0.0016], { bevel: 0.0006 });
+    b.box('alu', at(4.35, 5.452, 0.7525), [0.344, 0.098, 0.003], { bevel: 0.001 });
+    b.box('hole', at(4.35, 5.5135, 0.7518), [0.3, 0.012, 0.0008], { bevel: 0 });
+  });
   b.solid(at(3.7, 5.46, 0.4), [2.9, 0.95, 0.8]);
   for (const [x, y, yaw] of [[1.7, 5.45, -Math.PI / 2 + 0.15], [0.65, 5.3, Math.PI + 0.4]] as const) chair(b, mx + x, my + y, yaw, { fabric: 'fabricBlue' });
   b.lathe('plastic', at(3.4, 5.35, 0.751), [[0, 0], [0.12, 0], [0.13, 0.012], [0.09, 0.035], [0.05, 0.045], [0, 0.046]], 36);
@@ -448,7 +478,7 @@ function meeting(b: Builder) {
   b.cyl('screenOff', at(4.08, 2.745, 2.68), 0.03, 0.012, { rot: [Math.PI / 2, 0, 0] });
 }
 
-function ceiling(b: Builder) {
+function lamps(b: Builder) {
   for (const x of [-6.4, -4, -1.6, 0.8, 3.2, 5.6]) for (let y = -19.5; y < 8; y += 3) if (x < WELL.x0 - 0.5 || x > WELL.x1 + 0.5 || y > FIRE_DOOR.y + 0.7 || y < WELL.y0 - 0.8) b.plane('panel', [x, y, H - 0.004], [0.6, 1.2], true);
   for (const x of [1.2, 3.2, 5.2]) for (const y of [11, 13]) {
     b.cyl('downlight', [x, y, H - 0.003], 0.08, 0.004);
@@ -473,7 +503,7 @@ export function buildOutside(b: Builder) {
   b.plane('grass', [60, 0, -12], [400, 400]);
   for (let k = 0; k < 18; k++) {
     const h = b.uniform(13, 17.5);
-    tree(b, b.uniform(12, 30), -30 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 900, size: 0.52, seed: k + 3, tone: k % 5 === 2 ? AUTUMN : GREEN });
+    tree(b, b.uniform(12, 30), -30 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1700, size: 0.4, twigs: 2, seed: k + 3, tone: k % 5 === 2 ? AUTUMN : GREEN });
   }
   for (let k = 0; k < 9; k++) {
     const h = 24 + b.uniform(-6, 12), x = b.uniform(95, 150), y = -80 + k * 22;
@@ -483,6 +513,6 @@ export function buildOutside(b: Builder) {
   // The trees go on past the rooms in the north.
   for (let k = 0; k < 3; k++) {
     const h = b.uniform(13, 17.5);
-    tree(b, b.uniform(12, 30), 24 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 900, size: 0.52, seed: k + 21, tone: k === 1 ? AUTUMN : GREEN });
+    tree(b, b.uniform(12, 30), 24 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1700, size: 0.4, twigs: 2, seed: k + 21, tone: k === 1 ? AUTUMN : GREEN });
   }
 }

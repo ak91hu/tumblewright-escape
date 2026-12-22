@@ -15,6 +15,9 @@ export const qa = {
   /** Changes single values of a preset for a measurement: `?set=samples:1,shadow:1024`. */
   override: Object.fromEntries((allowed ? query.get('set') ?? '' : '').split(',').filter(Boolean).map((x) => x.split(':')).map(([k, v]) => [k, Number(v)])) as Record<string, number>,
   scale: 0,
+  /** Metres that a photo camera moves sideways in every frame, for sequences. */
+  drift: 0,
+  moved: 0,
   stats: { calls: 0, triangles: 0, backend: '' },
   /** Frame times since the last reset, for tools/qa/shots.mjs. */
   times,

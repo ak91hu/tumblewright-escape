@@ -34,9 +34,9 @@ for (const stage of STAGES) {
   place(name, cache + name, sha(readFileSync(cache + name)));
 }
 // The models are written in seconds and follow every change of the generator, so a local copy is never reused.
-const missing = [...STAGES, 'desk', 'robot'].filter((stage) => !names[`${stage}.glb`]);
+const missing = [...STAGES, 'desk', 'robot'].filter((stage) => !names[`${stage}.glb`] || (STAGES.includes(stage) && !names[`${stage}.fine.glb`]));
 if (missing.length) execFileSync(process.execPath, [at('tools/assets/models.mjs'), ...missing], { stdio: 'inherit' });
-for (const stage of missing) place(`${stage}.glb`, `${cache}${stage}.glb`, sha(readFileSync(`${cache}${stage}.glb`)));
+for (const stage of missing) for (const name of [`${stage}.glb`, ...(STAGES.includes(stage) ? [`${stage}.fine.glb`] : [])]) place(name, cache + name, sha(readFileSync(cache + name)));
 // Baked light and encoded textures need Blender and the encoder, so they only come from the workflow: from a release, or
 // from a trial run whose files were put into assets-cache/ by hand (gh run download <id> -p 'baked-*').
 for (const name of [...['rules', 'role', 'filter', 'secret', 'voice', 'tool'].map((x) => `clue.${x}.avif`), ...['prologue', 'office', 'meeting', 'sorting', 'suite', 'street'].map((x) => `chapter.${x}.avif`), 'water.webm', 'rooms.webm', 'sounds.json', 'key.avif', 'burst.vat.ktx2', 'burst.tracks.json', 'leaves.leafcolor.ktx2', 'leaves.leafnormal.ktx2', 'desk.leaves.leafcolor.ktx2', 'desk.leaves.leafnormal.ktx2', 'desk.office.pano.ktx2', ...STAGES.flatMap((s) => [`${s}.light.ktx2`, `${s}.pano.ktx2`]), ...Object.values(PATTERNED).flat().flatMap((s) => [`${s}.color.ktx2`, `${s}.normal.ktx2`, `${s}.orm.ktx2`]), ...PATTERNED.office.flatMap((s) => ['color', 'normal', 'orm'].map((kind) => `desk.${s}.${kind}.ktx2`))]) {

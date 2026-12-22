@@ -830,7 +830,7 @@ export class Director {
   #idle(camera: THREE.PerspectiveCamera, dt: number) {
     const t = this.world.time, shot = qa.on && qa.shot ? (POSES as Record<string, Pose>)[qa.shot] : undefined;
     this.robot.update(dt, t);
-    if (shot) { this.#rig.cut(); this.#rig.update(camera, shot, 1); if (qa.shot!.startsWith('camP')) this.#photo(camera, qa.shot!); return; }
+    if (shot) { this.#rig.cut(); this.#rig.update(camera, shot, 1); if (qa.shot!.startsWith('camP')) this.#photo(camera, qa.shot!); camera.translateX(qa.moved += qa.drift); camera.updateMatrixWorld(); return; }
     const p = POSES.camP1, water = this.world.water!;
     water.level = WATER_LEVEL.high;
     this.world.stages.get('stairs')!.doors.fire.set(false, true);

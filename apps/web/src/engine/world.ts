@@ -3,7 +3,7 @@ import { uniform } from 'three/tsl';
 import { buildDirectorChair, buildFireDoor, buildPushBar, buildTargetChair, ENTRANCE, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, PROBES, STORM, toWorld, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
-import { loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
+import { closeUp, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
 import { loadModel, SMALL, type Detail } from './models';
 import { Papers } from './papers';
 import { part, signs } from './parts';
@@ -70,6 +70,7 @@ export class World {
     this.scene = scene;
     this.quality = quality;
     this.#password = password;
+    closeUp(quality !== 'lite');
     prepareTextures(renderer);
     prepareRooms(renderer);
     this.#anisotropy = quality === 'lite' ? 4 : 8;

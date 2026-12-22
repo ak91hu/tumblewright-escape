@@ -3,7 +3,7 @@ import {
   abs, atan, cameraPosition, clearcoatRoughness, dot, exp, float, floor, Fn, fract, fwidth, length, materialColor, materialRoughness, max, min, mix, normalize, normalViewGeometry, normalWorld, normalMap, normalWorldGeometry, output, property,
   pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
-import { OFFICE_SUN, SOAKED, STAGES, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3 } from '@tumblewright/scene';
+import { OFFICE_SUN, SOAKED, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3, VOLUMES } from '@tumblewright/scene';
 import { bakedUrl } from './baked';
 import { leafTextures, surfaceTextures } from './ktx';
 import { noiseTexture, slopeTexture } from './textures';
@@ -55,7 +55,7 @@ export class Room {
   constructor(probes: boolean) { this.probes = probes; }
 
   setProbes(stage: StageName, { textures, mean }: ProbeSet) {
-    const { min: lo, max: hi, res } = STAGES[stage].volume;
+    const { min: lo, max: hi, res } = VOLUMES[stage];
     [this.#r.value, this.#g.value, this.#b.value] = textures;
     this.#min.value.set(...lo);
     this.#size.value.set(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
@@ -168,12 +168,24 @@ let noiseNode: THREE.Texture | undefined;
 /** Tileable noise: r large and soft, g medium, b fine, a scratches. Cheaper to compile than noise in the shader. */
 export const noise = (at: N): N => texture((noiseNode ??= noiseTexture()), at);
 let slopeNode: THREE.Texture | undefined;
+/** Standard and High draw what only shows within arm's reach: a second, finer grain, scratches, dirt over the floor. */
+export let near = false;
+export const closeUp = (on: boolean) => { near = on; };
 /** Colour, roughness and bumps of plaster, plastic, concrete and similar surfaces, from the shared noise maps. */
-function grain(m: N, s: Surface): { color: N; rough: N } {
+function grain(m: N, s: Surface, card: boolean): { color: N; rough: N } {
   const { m: tile, cells = 64, bump = 0.2 } = s.tex!, fineScale = cells / 2 / 128 / tile, at: N = uv().mul(own(fineScale)), large: N = noise(uv().mul(own(1 / tile))).r, t: N = noise(at).b.mul(0.62).add(large.mul(0.2)).add(0.09);
-  const slope: N = texture((slopeNode ??= slopeTexture()), at).rg.sub(0.5).mul(own(bump * 0.85));
+  const bumps = (p: N): N => texture((slopeNode ??= slopeTexture()), p).rg.sub(0.5);
+  let slope: N = bumps(at), color: N = mix(own(s.c), own(s.c2 ?? s.c), t);
+  if (near) slope = slope.add(bumps(at.mul(5.3).add(0.37)).mul(0.6));
+  slope = slope.mul(own(bump * 0.85));
+  if (near && card) {
+    // The flutes inside the board press through its face, 7 mm apart; long fibres run across them.
+    const u: N = uv().x.div(0.007), wave: N = u.mul(2 * Math.PI), seen: N = smoothstep(0.45, 0.12, fwidth(u)).toVar();
+    slope = slope.add(vec2((sin(wave) as N).mul(seen).mul(0.035), 0));
+    color = color.mul((sin(wave.add(1.2)) as N).mul(seen).mul(0.022).add(1)).mul(noise(uv().mul(vec2(2.1, 11))).b.sub(0.5).mul(0.11).add(1));
+  }
   m.normalNode = normalMap(vec3(slope.add(0.5), 1), vec2(1, 1));
-  return { color: mix(own(s.c), own(s.c2 ?? s.c), t), rough: large.mul(0.16).add(0.92).mul(own(s.rough)) };
+  return { color, rough: large.mul(0.16).add(0.92).mul(own(s.rough)) };
 }
 
 /** Soaked share of the office carpet, 0 before the door bursts. */
@@ -196,6 +208,13 @@ function wear(s: Surface, color: N, rough: N): { color: N; rough: N } {
   const p: N = uv(), a: N = noise(p.mul(0.37)).toVar(), b: N = noise(p.mul(1.9).add(0.31)), up: N = smoothstep(0.75, 0.98, normalWorldGeometry.y);
   const dust: N = up.mul(smoothstep(0.42, 0.8, a.g)).mul(own(s.rough < 0.6 ? 0.07 : 0.04));
   const tone: N = a.r.sub(0.5).mul(0.07).add(b.g.sub(0.5).mul(0.05)).mul(own((s.metal ?? 0) > 0.4 ? 0.35 : 1)).add(1);
+  if (near) {
+    // Scratches come in groups where things were pushed along; low on every upright face the floor has left its dirt.
+    const scratch: N = smoothstep(0.6, 0.78, noise(p.mul(3.1).add(0.13)).a).mul(smoothstep(0.5, 0.72, b.g)).mul(own(s.rough > 0.25 && s.rough < 0.6 ? 0.14 : 0)).toVar();
+    const dirt: N = smoothstep(0.2, 0, abs(positionWorld.y)).mul(up.oneMinus()).mul(a.g.mul(0.5).add(0.1));
+    color = color.mul(scratch.mul(0.7).add(1)).mul(dirt.mul(-0.55).add(1));
+    rough = rough.add(scratch).add(dirt.mul(0.2));
+  }
   const greasy = s.rough < 0.5, smudge: N = smoothstep(0.5, 0.78, b.r).mul(own(greasy ? 0.06 : 0)).add(a.a.sub(0.5).mul(0.05)).add(a.g.sub(0.5).mul(own(greasy ? 0 : 0.1)));
   return { color: mix(color.mul(tone), color.mul(0.6).add(vec3(0.15, 0.14, 0.125)), dust), rough: rough.add(smudge).add(dust).clamp(0.02, 1) };
 }
@@ -242,7 +261,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   if (s.coat) { m.clearcoat = s.coat; m.clearcoatRoughness = 0.08; }
 
   let color: N = (materialColor as N).rgb, rough: N = materialRoughness, mirror: N = name in GLOSS ? own(GLOSS[name]!) : undefined, over: N;
-  if (plain) ({ color, rough } = grain(m, s));
+  if (plain) ({ color, rough } = grain(m, s, name === 'cardboard' || name === 'boxWhite'));
   else if (s.tex) {
     const t = surfaceTextures(name), range = surfaceRange(s), orm: N = texture(t.orm), between = ([lo, hi]: readonly [number, number] | readonly [RGB, RGB] | readonly number[], at: N): N => mix(own(lo), own(hi), at);
     m.normalMap = t.normal;
@@ -314,14 +333,19 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   return lit(m, s.outdoor ? sky : room, id === 'street' && !s.outdoor ? sky : undefined, name === 'glass' ? 0.8 : s.glass ? 0.4 : soaked ? 0.75 : cloth ? 0.35 : 1, false, mapped);
 }
 
-/** Dark glass with a fracture: radial and ring cracks catch the light as thin pale lines around a hole with jagged edges. */
+/** Dark glass that something flew through: uneven cracks run out from the hole, others join them, and the hole follows their splinters. The whole part of the uv is the number of the pane. */
 function cracked(): { color: N; rough: N; solid: N } {
-  const q: N = uv().sub(vec2(0.6, 0.42)).toVar(), d: N = length(q), a: N = atan(q.y, q.x), n: N = noise(uv().mul(0.45)).toVar();
-  const radial: N = smoothstep(0.05, 0, abs(sin(a.mul(7).add(n.r.mul(3))))).mul(smoothstep(0.7, 0.1, d));
-  const ring: N = smoothstep(0.06, 0, abs(sin(d.add(n.g.mul(0.05)).mul(38)))).mul(smoothstep(0.35, 0.05, d)), crack: N = max(radial, ring).toVar();
-  // The panes are about 2.2 times as high as wide. Eleven uneven teeth close the circle without a seam.
-  const round: N = q.mul(vec2(1, 2.2)), turn: N = atan(round.y, round.x).div(2 * Math.PI).mul(11), tooth: N = abs(fract(turn).sub(0.5)).mul(2), uneven: N = fract(sin(turn.floor().add(11).mod(11).mul(12.9898)).mul(43758.5453));
-  const solid: N = step(tooth.mul(uneven.mul(0.16).add(0.05)).add(0.15), length(round));
+  const pane: N = uv().floor().toVar(), at: N = fract(uv()), roll = (n: N): N => fract(sin(n.mul(12.9898).add(pane.x.mul(78.233))).mul(43758.5453));
+  // In widths of a pane; the panes are about 2.2 times as high as wide.
+  const q: N = at.sub(vec2(roll(float(31)).mul(0.4).add(0.3), roll(float(32)).mul(0.4).add(0.3))).mul(vec2(1, 2.2)).toVar(), d: N = length(q).toVar(), n = 13;
+  // Every sector between two cracks has its own width and splinters.
+  const turn: N = atan(q.y, q.x).div(2 * Math.PI).add(0.5).mul(n).toVar(), k: N = turn.floor().toVar(), side = (i: N): N => i.add(roll(i.add(n).mod(n)).mul(0.62));
+  const from: N = k.sub(step(turn, side(k))).toVar(), lo: N = side(from).toVar(), hi: N = side(from.add(1)).toVar(), part: N = turn.sub(lo).div(hi.sub(lo)).toVar();
+  const of = (seed: number, i: N): N => roll(i.add(n).mod(n).add(seed)), line = (off: N, wide: number): N => { const w: N = max(fwidth(off), 0.0004); return smoothstep(w.add(wide), 0, off.abs()); };
+  const between2 = (seed: number, low: number, span: number): N => mix(of(seed, from), of(seed, from.add(1)), part).mul(span).add(low);
+  const arc: N = min(part, part.oneMinus()).mul(hi.sub(lo)).mul(2 * Math.PI / n).mul(d), reach: N = mix(of(50, from), of(50, from.add(1)), step(0.5, part)).mul(0.95).add(0.2);
+  const radial: N = line(arc, 0.0012).mul(step(d, reach)), joined: N = max(line(d.sub(between2(70, 0.17, 0.16)), 0.001), line(d.sub(between2(90, 0.36, 0.3)), 0.001).mul(step(0.45, of(110, from)))), crack: N = max(radial, joined).toVar();
+  const solid: N = step(between2(130, 0.02, 0.17), d);
   return { solid, color: mix(vec3(0.02, 0.025, 0.028), vec3(0.4, 0.42, 0.43), crack), rough: crack.mul(0.5).add(0.04) };
 }
 
@@ -332,7 +356,7 @@ function foliage(sky: Room): THREE.NodeMaterial {
   const m: N = new THREE.MeshLambertNodeMaterial({ map: leafTextures[0], alphaTest: 0.42, side: THREE.DoubleSide }), day = sky === skies.day;
   m.name = 'leaves';
   // The picture is taken under an even sky; a deeper shade between the leaves keeps a spray from looking like one flat leaf.
-  const shade: N = pow((materialColor as N).rgb, vec3(day ? 1.8 : 1.3)).mul(1.3), full: N = shade.mul(tint()).mul(day ? vec3(0.66, 0.74, 0.62) : vec3(1.1, 1.16, 0.95));
+  const shade: N = pow((materialColor as N).rgb, vec3(day ? 1.8 : 1.2)).mul(day ? 1.3 : 1.65), full: N = shade.mul(tint()).mul(day ? vec3(0.66, 0.74, 0.62) : vec3(1.1, 1.16, 0.95));
   const albedo: N = mix(full, vec3(dot(full, vec3(0.3, 0.6, 0.1))), day ? 0.22 : 0).toVar();
   m.colorNode = vec4(albedo, (materialColor as N).a);
   // Both sides of a card take the normal of the crown, or every second leaf would face away from the light; the picture only ruffles it.
@@ -378,7 +402,7 @@ export async function loadProbes(stage: StageName): Promise<ProbeSet> {
   if (!response.ok) throw new Error(`Light data of ${stage} is missing`);
   // tools/assets/pack.mjs: all high bytes, then all low bytes, deflated.
   const bytes = new Uint8Array(await new Response(response.body!.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), count = bytes.length / 2;
-  const all = Uint16Array.from({ length: count }, (_, i) => (bytes[i] << 8) | bytes[count + i]), [x, y, z] = STAGES[stage].volume.res, n = x * y * z * 4;
+  const all = Uint16Array.from({ length: count }, (_, i) => (bytes[i] << 8) | bytes[count + i]), [x, y, z] = VOLUMES[stage].res, n = x * y * z * 4;
   if (all.length !== n * 3) throw new Error(`Light data of ${stage} does not match the scene`);
   let sum = 0;
   for (let i = 3; i < all.length; i += 4) sum += THREE.DataUtils.fromHalfFloat(all[i]);

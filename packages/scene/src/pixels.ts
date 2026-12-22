@@ -57,9 +57,9 @@ export function surfacePixels(s: Surface, size = N) {
       mix[i] = 0.35 * rings + 0.65 * grain;
       height[i] = grain * 0.6 + rings * 0.15;
     } else if (kind === 'brushed') {
-      // Fine scratches along x.
-      const line = grainField[y * size + (x >> 6)], cross = fine[(y * 7 % size) * size + (x >> 3)];
-      mix[i] = 0.7 * line + 0.3 * cross;
+      // Hairlines along x, each a pixel wide; they fade out and set in again somewhere else.
+      const part = (x / size) * 4, k = Math.floor(part), f = fract(part), line = hash(y, k, 1) * (1 - f) + hash(y, (k + 1) % 4, 1) * f;
+      mix[i] = 0.5 * line + 0.25 * grainField[y * size + (x >> 5)] + 0.25 * large[i];
       height[i] = line;
     } else if (kind === 'weave') {
       const u = (x / size) * n, v = (y / size) * n, over = (Math.floor(u) + Math.floor(v)) % 2;

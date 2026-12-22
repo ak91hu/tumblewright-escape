@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { Builder, type Label } from '@tumblewright/scene';
 import { picture, type Picture } from './labels';
-import { material, PLACES, type Place } from './materials';
+import { material, near, PLACES, type Place } from './materials';
 
 const NO_SHADOW = new Set(['panel', 'downlight', 'guardYellow', 'carpet', 'paving', 'sidewalk', 'asphalt', 'mud', 'grass', 'weeds', 'bulkheadLit', 'duskGlass', 'ember', 'fireWindow', 'farWindow', 'farBuilding']);
 
@@ -33,6 +33,7 @@ export function signs(labels: Label[], group: THREE.Group, place: Place, anisotr
 /** Turns collected geometry into meshes, one per material. */
 export function meshes(b: Builder, place: Place): { group: THREE.Group; pictures: Map<string, Picture> } {
   const group = new THREE.Group();
+  if (!near) for (const [name, list] of b.parts) { const rest = list.filter((g) => !g.userData.trim); if (rest.length) b.parts.set(name, rest); else b.parts.delete(name); }
   for (const [name, geometry] of b.merged()) { const m = material(name, place); group.add(prepare(new THREE.Mesh(geometry, m), name, m)); }
   return { group, pictures: signs(b.labels, group, place) };
 }
@@ -40,6 +41,7 @@ export function meshes(b: Builder, place: Place): { group: THREE.Group; pictures
 /** A separate object, by default lit as something that moves between rooms. */
 export function part(work: (b: Builder) => void, place: Place = PLACES.moving, seed = 7): THREE.Group {
   const b = new Builder(seed);
+  b.lean = !near;
   work(b);
   return meshes(b, place).group;
 }
