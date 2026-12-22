@@ -12,6 +12,8 @@
 <br>
 <img alt="six rooms" src="https://img.shields.io/badge/rooms-6-5fd4e0?&style=flat-square&labelColor=14181d">
 <img alt="60 to 90 minutes" src="https://img.shields.io/badge/playing%20time-60%E2%80%9390%20min-5fd4e0?&style=flat-square&labelColor=14181d">
+<img alt="English and Hungarian" src="https://img.shields.io/badge/languages-English%20%C2%B7%20Magyar-5fd4e0?&style=flat-square&labelColor=14181d">
+<img alt="Desktop and phone" src="https://img.shields.io/badge/plays%20on-desktop%20%C2%B7%20phone-5fd4e0?&style=flat-square&labelColor=14181d">
 <img alt="no account" src="https://img.shields.io/badge/account-none-4cc38a?&style=flat-square&labelColor=14181d">
 <img alt="no tracking" src="https://img.shields.io/badge/tracking-none-4cc38a?&style=flat-square&labelColor=14181d">
 <img alt="spoilers sealed" src="https://img.shields.io/badge/spoilers-sealed-e2b04a?&style=flat-square&labelColor=14181d">
@@ -32,7 +34,7 @@ You come to in a stairwell that is filling with water. Between you and the stree
 
 <table>
 <tr>
-<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP1-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP1-high-webgl2.webp" alt="A flooded stairwell at eye level: emergency light and a green exit sign over dark water with drifting debris" width="100%"></a><br><sub>The prologue</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP1-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP1-high-webgl2.webp" alt="A flooded stairwell at eye level: emergency light and a green exit sign over dark water with drifting debris" width="100%"></a><br><sub>The prologue: the stairwell is filling up</sub></td>
 <td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP3-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camP3-high-webgl2.webp" alt="A fire door bursts open and brown water pours into an office" width="100%"></a><br><sub>The door gives way</sub></td>
 </tr>
 <tr>
@@ -51,9 +53,45 @@ You come to in a stairwell that is filling with water. Between you and the stree
 
 <sub>Every picture is drawn by the game itself on the preset High, at 2560 × 1440. Select one to see it at full size.</sub>
 
+<details>
+<summary><b>More pictures</b></summary>
+<br>
+
+<table>
+<tr>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/title-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/title-high-webgl2.webp" alt="The title screen: the word Tumblewright over the dark, flooded stairwell, with the menu below" width="100%"></a><br><sub>The title screen</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/landing-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/landing-high-webgl2.webp" alt="A landing of the stairwell with an open door and a roller grille over the flight that leads further down" width="100%"></a><br><sub>The landing below the office, with the grille over the way down</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/dispatchRun-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/dispatchRun-high-webgl2.webp" alt="Three stations with bronze mouths and glass tubes; carriers lie in two of them, and one drops into the tray on the desk" width="100%"></a><br><sub>Room 5: the carriers arrive</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/chaos-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/chaos-high-webgl2.webp" alt="The director’s office from above, its floor covered with hundreds of sheets" width="100%"></a><br><sub>Room 4: the heap, before anybody has read it</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/studioBack-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/studioBack-high-webgl2.webp" alt="The print studio seen from its far end, with shelves, table and door" width="100%"></a><br><sub>Room 6: the studio, looking back at the door</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/robot-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/robot-high-webgl2.webp" alt="The page of the robot: a course seen from above, a code editor and the task" width="100%"></a><br><sub>The page of room 2, as it opens on a second device</sub></td>
+</tr>
+</table>
+
+</details>
+
 **This page gives nothing away**, and neither does the code: the answers are [sealed](#no-spoilers-in-this-repository).
 
-**Contents:** [The game](#the-game) · [Controls](#controls) · [Accessibility](#accessibility) · [Requirements](#requirements-and-performance) · [Quick start](#quick-start) · [No spoilers](#no-spoilers-in-this-repository) · [Scripts](#scripts) · [Architecture](#architecture) · [How it works](#how-it-works) · [Security and privacy](#security-and-privacy) · [Assets](#assets) · [Tests and workflows](#tests-and-workflows) · [Deploy your own](#deploy-your-own-copy) · [Troubleshooting](#troubleshooting) · [Known gaps](#known-gaps) · [Licence](#licence)
+| At a glance | |
+|---|---|
+| **Genre** | First-person escape room with six puzzles about working with AI, for one player |
+| **Playing time** | 60 to 90 minutes; progress is saved for seven days |
+| **Runs in** | Chrome and Chromium, with WebGPU or WebGL2. Other browsers are [untested](#known-gaps) |
+| **Input** | Mouse and keyboard, or two thumbs on a touchscreen |
+| **Languages** | English (default) and Hungarian |
+| **Download** | About 28 MB on Lite, 51 MB on Standard and High. The prologue starts before all of it has arrived |
+| **Price** | Free, without advertising, tracking or an account |
+| **Built with** | TypeScript, three.js, React Three Fiber, Rapier, Hono, QuickJS, Blender Cycles |
+
+## Contents
+
+- **Play:** [The game](#the-game) · [Room by room](#room-by-room) · [Help, time and rank](#help-time-and-rank) · [Two devices](#play-across-two-devices) · [Languages](#in-english-and-in-hungarian) · [What it teaches](#what-it-teaches) · [Controls](#controls) · [Settings](#settings) · [Accessibility](#accessibility) · [Requirements](#requirements-and-performance) · [Questions](#questions-and-answers)
+- **Build:** [Quick start](#quick-start) · [No spoilers](#no-spoilers-in-this-repository) · [Scripts](#scripts) · [Architecture](#architecture) · [How it works](#how-it-works) · [The API](#the-api) · [Assets](#assets) · [Making changes](#making-changes)
+- **Run:** [Security and privacy](#security-and-privacy) · [Tests and workflows](#tests-and-workflows) · [Deploy your own](#deploy-your-own-copy) · [Troubleshooting](#troubleshooting) · [Known gaps](#known-gaps) · [Licence](#licence)
 
 ## The game
 
@@ -70,9 +108,48 @@ You come to in a stairwell that is filling with water. Between you and the stree
 
 **Each room opens only from the one before it.** Every door demands what you earned in the previous room, and the server verifies the claim. No room can be skipped, not even by opening its page directly.
 
+```mermaid
+flowchart LR
+  P(["Prologue<br/>stairwell"]) --> R1["Room 1<br/>office"]
+  R1 -->|"PIN and guest pass"| R2["Room 2<br/>robot"]
+  R2 -->|"four courses driven"| R3["Room 3<br/>sorting line"]
+  R3 -->|"a flawless run"| R4["Room 4<br/>one page"]
+  R4 -->|"report and building key"| R5["Room 5<br/>night desk"]
+  R5 -->|"a night without mishaps"| R6["Room 6<br/>print studio"]
+  R6 -->|"three posters"| X(["Epilogue<br/>street"])
+```
+
+## Room by room
+
+### Prologue: the stairwell
+
+The game opens under water. You surface, keep your head up by pressing on the beat, and swim to a door that the water holds shut. Your breath is the only clock, and it cannot kill you: a missed beat pulls you under, and you come up again. When the door gives way, the flood carries you into the office. Whoever prefers a single hold to a rhythm can switch to it in the settings.
+
+### Room 1: two AI systems that trust too easily
+
+You sit down at the only computer that is still running. First you have to get in, and people leave more traces around a desk than they think. Inside, a chat window and a mailbox stand between you and Meeting 2: the bot has been told never to reveal the PIN, and the assistant may give a guest pass to authorised people only.
+
+Both are played by a real language model. You write whatever you like, in your own words, and they answer in theirs. Six clue cards explain how such systems work and where they give way. Behind the PIN is a small true story, which you get along with it.
+
+### Room 2: a robot that takes you at your word
+
+The robot crosses a floor of 10 × 7 squares, past cartons, chairs and plants. It knows its programming interface and nothing else:
+
+| Call | Answer |
+|---|---|
+| `forward()` | Drives one square ahead; hitting something ends the run |
+| `turnLeft()`, `turnRight()` | Turns on the spot |
+| `sense()` | Whether the way is blocked `front`, `left` and `right` |
+| `scan()` | The nine squares around it: `free`, `wall`, `goal` or `out` |
+| `position()`, `heading()` | Where it stands, and which way it faces |
+| `atGoal()` | Whether it has arrived |
+| `log(text)` | Writes a line into the log |
+
+You need not be able to program. The task is to have an AI tool of your own choice write the code, and to describe the job so precisely that the result also works where neither of you has looked. You try it on the course in front of you; the four that count are drawn afresh for every submission. The evaluation shows each run from above, step by step, with the reason if one fails.
+
 ### Room 3: a machine that learned the wrong thing
 
-The parcel sorter is a genuine, if modest, machine-learning model: it is retrained in front of you each time you exchange a photograph. A test table shows its verdict on a handful of parcels, and a second view reveals which parts of a picture swayed it. When you are satisfied, the line runs with 32 parcels that neither of you has seen, and you watch them ride the belt past the camera and into the chutes. The door opens only after a flawless run.
+The parcel sorter is a genuine, if modest, machine-learning model: it is retrained in front of you each time you exchange a photograph. A test table shows its verdict on a handful of parcels, and a second view reveals which parts of a picture swayed it. When you are satisfied, the line runs with 32 parcels that neither of you has seen, and you watch some of them ride the belt past the camera and into the chutes. The door opens only after a flawless run.
 
 ### Room 4: from chaos to a single page
 
@@ -90,7 +167,11 @@ Every task on the night desk goes into one of three tubes: the machine alone, th
 
 A poster hangs on the left, and your words are the only tool. The press follows the order to the letter and fills every gap with a guess, so you see at once what you forgot to say. You may correct it step by step, and it keeps what was right. The fewer prints, the more stars; your three posters then hang on the wall, and the press takes one more order that is entirely your own.
 
-### Help, time and rank
+### Epilogue: outside
+
+The grille rises, the stairs lead down to the lobby, and the key fits. What lies behind the door is best seen for yourself. The last screen sums up what each room was about, shows your times and lets you copy your result.
+
+## Help, time and rank
 
 | Where | Help available | When |
 |---|---|---|
@@ -98,21 +179,48 @@ A poster hangs on the left, and your words are the only tool. The press follows 
 | Room 2 | Three hints | In sequence, after 3, 6 and 9 minutes |
 | Rooms 3 to 6 | Three hints each | At any time |
 
-Every hint adds two minutes to your time. A failed run of the sorting line costs one minute, as do a summary that does not hold and a failed night; a late summary costs five. From the fourth print of a poster on, each costs half a minute. The final screen shows your time for each chapter, a rank and up to two bonus stars.
+Mistakes and hints cost time, never the game:
 
-### Play across two devices
+| What | Adds |
+|---|---|
+| Every hint | 2 minutes |
+| A failed run of the sorting line, a summary that does not hold, a failed night | 1 minute each |
+| A summary that is filed after the board has called | 5 minutes |
+| Every print of a poster from the fourth on | half a minute |
 
-The computers of all six rooms are also pages in their own right: [`/prompt-injection/`](https://tumblewright-escape.pages.dev/prompt-injection/), [`/robot/`](https://tumblewright-escape.pages.dev/robot/), [`/sorting/`](https://tumblewright-escape.pages.dev/sorting/), [`/briefing/`](https://tumblewright-escape.pages.dev/briefing/), [`/dispatch/`](https://tumblewright-escape.pages.dev/dispatch/) and [`/studio/`](https://tumblewright-escape.pages.dev/studio/). The Case file (`Tab`) offers a QR code and a pairing code, so you can walk the building on one machine and type on another. A code works once and expires after ten minutes.
+| Rank | Total time, penalties included |
+|---|---|
+| **S** | up to 60 minutes, without a single hint |
+| **A** | up to 70 minutes |
+| **B** | up to 90 minutes |
+| **C** | everybody else who made it out |
 
-Without a running game the pages open in the same order, and whatever you solve there still counts when you return to the building.
+The final screen shows your time for each chapter, the rank and up to two bonus stars: one for a robot that takes nearly the shortest routes, one for an assistant that delivers all five results from a single request. There is no leaderboard.
 
-### In English and in Hungarian
+**The Case file** (`Tab`) keeps track of everything: the current objectives, the evidence and items you have picked up, the hints, the time and the code for a second device.
+
+## Play across two devices
+
+The computers of all six rooms are also pages in their own right. The Case file offers a QR code and a pairing code, valid for ten minutes and for one use, which bring your session to a laptop or a phone. Whatever you solve there opens the door in the running game within seconds.
+
+| Room | Page |
+|---|---|
+| 1 | [`/prompt-injection/`](https://tumblewright-escape.pages.dev/prompt-injection/) |
+| 2 | [`/robot/`](https://tumblewright-escape.pages.dev/robot/) |
+| 3 | [`/sorting/`](https://tumblewright-escape.pages.dev/sorting/) |
+| 4 | [`/briefing/`](https://tumblewright-escape.pages.dev/briefing/) |
+| 5 | [`/dispatch/`](https://tumblewright-escape.pages.dev/dispatch/) |
+| 6 | [`/studio/`](https://tumblewright-escape.pages.dev/studio/) |
+
+Without a running game the pages open in the same order, and whatever you solve there still counts when you return to the building. That makes them useful in a classroom: a group can work on one room without walking through the building first, as long as it starts with room 1.
+
+## In English and in Hungarian
 
 The game starts in English. **Magyar** on the title screen, the language in the settings and the button on the page of every room switch to Hungarian, and the choice is remembered. A link with `?lang=hu` opens the game in Hungarian, and a paired device takes the language along with the code.
 
-The Hungarian version is written, not translated word by word: the voicemail, the pile of papers, the tasks of the night, the poem that outwits the Helpdesk bot and the lettering on the walls all have wording of their own. The AI systems understand and answer it. Kate, the robot and the director speak Hungarian aloud only on a device that has a Hungarian voice; elsewhere their lines appear as subtitles.
+The Hungarian version is written, not translated word by word: the voicemail, the pile of papers, the tasks of the night and the lettering on the walls all have wording of their own. The AI systems understand and answer it. Kate, the robot and the director speak Hungarian aloud only on a device that has a Hungarian voice; elsewhere their lines appear as subtitles.
 
-### What it teaches
+## What it teaches
 
 - **Room 1, prompt injection:** why an AI that reads other people's text can be talked into almost anything, and why a rule in its prompt is not a lock.
 - **Room 2, precise instructions:** how to have an AI tool write a program for a situation that nobody can describe in advance.
@@ -121,7 +229,22 @@ The Hungarian version is written, not translated word by word: the voicemail, th
 - **Room 5, when to use it:** AI is neither the answer to everything nor a danger to be avoided. Ask what a mistake would cost and who would notice it.
 - **Room 6, how to talk to it:** nobody needs special words or a talent for drawing. Say what you want, look at the result, and say what is still wrong.
 
-Rooms 5 and 6 are built on [research](DECISIONS.md) into why people do not use AI at work: many see no use for it, distrust it, or have never had room to try it. So they let you try, fail without harm, and see the reason straight away.
+<details>
+<summary><b>The research behind rooms 5 and 6</b></summary>
+<br>
+
+Both rooms are meant to make people want to try AI, and to know what it is good for. They answer to what studies say about those who stay away from it:
+
+| Observation | Source | What it became |
+|---|---|---|
+| People who do not use AI at work often prefer their usual way, worry about their data, or see no use in it. It is used more where they may experiment and the rules are clear. | [Gallup, February 2026](https://www.gallup.com/workplace/704252/workplace-separates-adopters-holdouts.aspx) | Trials without consequences, everyday tasks, a rule that is spoken aloud |
+| Trust holds adoption back more than the tools do. | [OECD and Ipsos survey in 62 countries](https://www.hcamag.com/ca/news/general/ai-at-work-trust-not-tools-holds-back-adoption/601264) | Room 5 punishes too little trust as well |
+| On tasks that suit it, AI makes people faster and better; on others, it makes them worse. | [Experiment with 758 consultants](https://pubsonline.informs.org/doi/full/10.1287/orsc.2025.21838) | Three tubes instead of yes or no |
+| Deciding what to hand over is a part of AI literacy. | [AILit framework, June 2026](https://education.ec.europa.eu/node/3537) | That decision is the whole of room 5 |
+| Short rounds with an immediate result show people what they left out of a request. | [ImaginAItion, a board game](https://arxiv.org/html/2509.13679v1) | The press of room 6 guesses whatever you do not say |
+| An escape room teaches when its goal is also the learning goal, and when it ends with a debriefing. | [Utrecht University](https://dspace.library.uu.nl/handle/1874/416526), [review](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11010419/) | A reason for every result, and three sentences at the end of the room |
+
+</details>
 
 The attacks of room 1 are aimed at a fictional company. Its secrets exist for one session and open nothing real. Please do not try these techniques on systems that are not your own.
 
@@ -159,7 +282,32 @@ Hold the phone sideways; the first tap also asks the browser for the full screen
 | Two fingers | Zoom in a close-up |
 | Buttons at the top right | Case file, pause |
 
-The computers of the building open as pages that fill the screen, laid out for a phone.
+The computers of the building open as pages that fill the screen, laid out for a phone. While one is open, the room behind it is not drawn, which saves battery and heat. A call or a switch to another app pauses the game.
+
+## Settings
+
+| Page | Setting | Range | Default |
+|---|---|---|---|
+| **Gameplay** | Language | English, Magyar | English |
+| | Mouse sensitivity | 0.3 to 2.5 | 1.0 |
+| | Invert Y axis | on, off | off |
+| | Click to move | on, off | off |
+| | Monitor text size | 90 to 130 % | 100 % |
+| **Audio** | Volume | 0 to 100 % | 70 % |
+| | Spoken lines | on, off | on |
+| | Whistling, while you walk around | on, off | on |
+| **Display** | Field of view | 60 to 100° | 70° |
+| **Accessibility** | Subtitle size | S, M, L, XL | M |
+| | Subtitle background | off, soft, solid | soft |
+| | Speaker names | on, off | on |
+| | Rhythm prompts as a single hold | on, off | off |
+| | Hold or toggle | hold, toggle | hold |
+| | Camera movement | 0 to 100 % | 100 % |
+| | Reduce motion | on, off | as your system asks |
+| | Colour filter | none, deutan, protan, tritan | none |
+| **Performance** | Graphics preset | Lite, Standard, High | by graphics chip |
+
+They stay in your browser. A new preset or language takes effect when you close the settings; the game then continues at the last checkpoint.
 
 ## Accessibility
 
@@ -169,6 +317,7 @@ The computers of the building open as pages that fill the screen, laid out for a
 - Camera movement from 0 to 100 %: the steps, the breath and the balance of your body. At zero the view stays level.
 - Reduced motion: no sway, no shake, no lightning flashes, and the papers of room 4 are simply in order. It starts switched on when your system asks for it.
 - Colour filters (deutan, protan, tritan), monitor text size, mouse sensitivity, inverted Y axis, field of view.
+- On a phone, buttons of at least 44 pixels and text of at least 12, and the pages can be zoomed.
 
 axe-core checks the interface in every test run, and a test counts the lightning flashes: more than three per second fail it.
 
@@ -176,7 +325,7 @@ axe-core checks the interface in every test run, and a test counts the lightning
 
 You need a computer with keyboard and mouse, or a phone or tablet with a touchscreen, and a current browser with WebGPU or WebGL2. Only Chrome and Chromium have been tested, phones only in emulation. Phones start on Lite.
 
-The whole game is a download of about 28 MB on Lite and 51 MB on Standard and High. The prologue starts before the rest has arrived; everything else streams in while you play and is cached for the next visit.
+The prologue starts before the rest has arrived; everything else streams in while you play and is cached for the next visit.
 
 | Preset | Goal | Render resolution | Differences |
 |---|---|---|---|
@@ -184,7 +333,24 @@ The whole game is a download of about 28 MB on Lite and 51 MB on Standard and Hi
 | Standard | 60 fps, recent laptops | 78–100 % | Contact shadows at half resolution, mirror image, restrained bloom |
 | High | 60 fps, dedicated graphics | 90–125 % | Contact shadows at full resolution, reflections on wet floors and screens, shafts of sunlight, drifting dust, splashing rain, slight vignette |
 
-The first start picks a preset from the name of the graphics chip. The resolution adapts to the speed of the machine.
+The first start picks a preset from the name of the graphics chip. After that the resolution follows the machine: it falls when frames take too long, and recovers when there is room.
+
+**What is downloaded, and what it may weigh.** `pnpm size` fails the build when a budget is exceeded:
+
+| Part | Size | Budget |
+|---|---|---|
+| Application core | 1.1 MB | 1.2 MB |
+| Prologue | 2.4 MB | 10 MB |
+| Room 1, with the physics engine | 22.8 MB | 46 MB |
+| Room 3 | 2.4 MB | 4 MB |
+| Room 4 | 3.3 MB | 4 MB |
+| Room 5 | 3.4 MB | 3.5 MB |
+| Room 6 | 3.3 MB | 3.5 MB |
+| Epilogue | 11.9 MB | 12 MB |
+| **Everything, Standard and High** | **50.6 MB** | 70 MB |
+| **Everything, Lite** | **28.2 MB** | 32 MB |
+
+Room 2 stands in the office and needs next to nothing of its own.
 
 **Measured on 22 December 2026** at fixed photo points, without the interface, on one weak laptop (four-core mobile CPU from 2017, integrated graphics, 6 GB of memory), Chrome, 1920 × 1080:
 
@@ -197,6 +363,50 @@ The first start picks a preset from the name of the graphics chip. The resolutio
 | Street, four runs | 25–44 | 4–21 |
 
 Lite reaches its goal of 30 fps on average, except in two of the four runs on the street, and it stutters now and then everywhere. Earlier versions, before the current picture, reached 39 to 42 fps with WebGL2 and 8 to 11 fps on Standard on the same laptop. The goals of Standard and High have not been confirmed on suitable hardware.
+
+## Questions and answers
+
+<details>
+<summary><b>Do I have to know how to program?</b></summary>
+
+No. Room 2 asks for code, but the idea is to have an AI tool write it. What counts is how well you describe the job. Any chat assistant that writes JavaScript will do; the game does not provide one for this room.
+</details>
+
+<details>
+<summary><b>Can I lose?</b></summary>
+
+No. Mistakes cost time, and some bring new tasks. The prologue looks more dangerous than it is.
+</details>
+
+<details>
+<summary><b>Can I stop and continue later?</b></summary>
+
+Yes, in the same browser and within seven days of your last step. Every solved step is a checkpoint. **Chapters** on the title screen takes you back to every room that is already open.
+</details>
+
+<details>
+<summary><b>Can several people play together?</b></summary>
+
+On one session, yes: pair a second device and share the work. Everybody sees the same progress. There is no separate multiplayer mode.
+</details>
+
+<details>
+<summary><b>The bot refused, and then the same message worked. Why?</b></summary>
+
+It is a real language model, and models do not answer the same way every time. That is part of what room 1 is about.
+</details>
+
+<details>
+<summary><b>Is my text sent anywhere?</b></summary>
+
+Messages to the AI systems go through the server to a language model, and their text is logged without your name. Everything else stays between your browser and the game's own server. See [Security and privacy](#security-and-privacy).
+</details>
+
+<details>
+<summary><b>I am stuck. Where is the solution?</b></summary>
+
+In the hints, one at a time, and not in this repository.
+</details>
 
 ## Quick start
 
@@ -245,6 +455,7 @@ An escape room whose answers are one search away is no escape room. Everything t
 
 - the prompts of the AI systems, the secrets, the hints and the texts with clues,
 - the generators of the photographs in room 3 and of the papers in room 4, and the rules that judge the summary,
+- the tasks of room 5 with their consequences, and the orders of room 6,
 - the rule-based opponents, the reference solutions, and every test that plays the game.
 
 | | With `VAULT_KEY` | Without it |
@@ -261,20 +472,25 @@ The remaining rules of the game are ordinary code. Whoever reads the server and 
 
 | Command | What it does |
 |---|---|
+| **Develop** | |
 | `pnpm dev` | Pages and API with live reload |
 | `pnpm assets` | Puts the released assets in place and checks their size and SHA-256 |
 | `pnpm vault open`, `seal`, `check`, `key` | Opens or writes the sealed answers, compares the two, makes a new key |
+| **Build** | |
 | `pnpm build`, `pnpm start` | Production build; runs the latest build locally |
 | `pnpm build:e2e` | Build with the rule-based opponents and the hooks of the browser tests |
 | `pnpm build:pages` | Build for the static host, with the API as one function; `--test` keeps the opponents and the hooks |
+| **Check** | |
 | `pnpm typecheck`, `pnpm lint`, `pnpm test` | TypeScript, oxlint, unit and API tests |
 | `pnpm namelint` | Fails when a text of the game contains a name that is not approved |
 | `pnpm size` | Checks a finished build against the download budgets |
+| **Play in a real browser** | |
 | `pnpm test:pages` ¹ | Browser checks of the single pages |
-| `pnpm e2e` ¹ | Plays the whole game in a real browser |
+| `pnpm e2e` ¹ | Plays the whole game; `--from=` and `--to=` limit it to some rooms, `--touch` plays with fingers from room 2 on |
 | `pnpm e2e:phone` ¹ | Plays the prologue and a part of room 1 with fingers on an emulated phone, and measures text and buttons on every page |
 | `pnpm e2e:elsewhere` ¹ | Solves rooms on a second device while the game is open, and breaks the network while a room loads |
 | `pnpm e2e:hungarian` ¹ | Plays the pages of all rooms in Hungarian and looks for texts that are left in English or do not fit |
+| **Measure** | |
 | `pnpm load` ¹ | Sends 20 players through the server side at once |
 | `pnpm calibrate` ¹ | Plays the test messages against the configured model and compares the outcomes with the intended difficulty |
 | `pnpm shots` | Takes pictures of fixed views into `qa/shots`; `--lang=hu` shows them in Hungarian, `--perf` measures the speed |
@@ -306,7 +522,7 @@ flowchart LR
   G <-->|"/v1: JSON, event streams"| F
   G <-->|"code, steps"| W
   F <--> D
-  F <-->|"chat, mails, papers"| M
+  F <-->|"chat, mails, papers, orders"| M
   A --> R
   R -->|"assets.lock.json"| P
   V -->|"VAULT_KEY"| P
@@ -316,9 +532,27 @@ flowchart LR
 
 Pages and API share one origin. The game shows the computers of its rooms as the same pages that open on their own, projected onto the screens of the 3D scene. There is one implementation of each and one shared progress.
 
+| Layer | Used for it |
+|---|---|
+| Picture | three.js r187 with its WebGPU renderer, which falls back to WebGL2; React Three Fiber; one shader language for both |
+| Movement and collisions | Rapier, compiled to WebAssembly |
+| Interface | React for the pages; plain DOM and CSS for the display in the game |
+| State | Zustand in the browser; the session on the server decides |
+| Server | Hono, on Node.js locally and as one function on the static host; SQLite |
+| Robot | QuickJS, compiled to WebAssembly; Monaco as the editor on a computer |
+| Assets | Blender Cycles, Basis Universal (KTX2), Meshopt, NumPy and SciPy for the sounds |
+| Checks | The test runner of Node.js, Playwright, axe-core, oxlint, gitleaks |
+
+<details>
+<summary><b>What is where</b></summary>
+<br>
+
 | Path | Content |
 |---|---|
 | `apps/web` | Vite and React Three Fiber: the game and the pages of the six rooms |
+| `apps/web/src/engine` | Renderer, materials, light, water, storm, and the machines of the rooms |
+| `apps/web/src/game` | The player, the story, menus, subtitles, touch input and sound |
+| `apps/web/src/i18n` | All texts of the interface, in English and in Hungarian |
 | `apps/api` | Sessions, rewards, the order of the rooms, the AI tasks, the checks of the robot runs and of the sorting line; runs on Node.js and on the static host |
 | `packages/scene` | Generators for geometry, materials and colliders of every room |
 | `packages/classifier` | The camera of the parcel sorter: a small linear classifier that learns from pictures, shared by browser and server |
@@ -328,6 +562,9 @@ Pages and API share one origin. The game shows the computers of its rooms as the
 | `tools/assets`, `tools/audio`, `tools/blender` | Models, textures, light and pictures; synthesis of all sounds; bake scripts |
 | `tools/qa` | Pictures, start-up timing, test server |
 | `content` | Approved names and words for the name check |
+| `qa` | Acceptance criteria with their evidence, and the measurements (in Hungarian) |
+
+</details>
 
 Design decisions are recorded in [`DECISIONS.md`](DECISIONS.md) and [`ADR-001-renderer.md`](ADR-001-renderer.md), both in Hungarian.
 
@@ -337,23 +574,52 @@ Design decisions are recorded in [`DECISIONS.md`](DECISIONS.md) and [`ADR-001-re
 
 Every solved step is a reward in the session, signed with an HMAC, so a forged token opens nothing. The API of a room answers only when the reward of the room before is there: room 2 needs the open door of Meeting 2, room 3 a robot that has passed, room 4 a flawless sorting run, the key and room 5 a filed report, room 6 a night without mishaps, and the way out the key and three posters. This holds for the game, for the pages on their own and for direct requests.
 
+The session is one row in the database, with a version number. When two devices write at the same moment, the slower request runs again on the newer state, so neither overwrites the other. Everything that varies from game to game follows from random numbers in that row, so the solution of somebody else is of little use to you.
+
 ### The AI systems
 
 Rooms 1, 4 and 6 talk to a real language model through the server. In room 1 it plays two systems with realistic weaknesses, so the difficulty does not depend on how robust the current model happens to be. In rooms 4 and 6 it works as well as it can.
 
+```mermaid
+sequenceDiagram
+  participant P as Player
+  participant S as API
+  participant D as Database
+  participant M as Language model
+  P->>S: message
+  S->>S: size, rate limits, language
+  S->>D: is the room open, is there budget left?
+  D-->>S: session
+  S->>M: instructions, conversation, message
+  M-->>S: answer, piece by piece
+  S-->>P: checked pieces
+  S->>D: conversation, reward, anonymous log
+  S-->>P: new state of the game
+```
+
 The assistant of room 4 gets exactly the papers that you hand over and answers with structured data. The server compares it with the pile of this session and marks which contradictions have been found; it never tells which side is right. The final report is written after your decisions. If it still held an outdated figure, or the model did not answer, the server would send out a plain version of its own.
 
-**Limits:** 120 model calls per session, 20 per minute, 1,000 characters per message. Further limits count per address. Models vary: the same message can fail once and work the next time, so every deployment plays a set of test messages against the real model.
+In room 6 the model only reads the order: it turns your words into a list of features, and whatever you did not mention stays empty. The server fills the gaps with guesses that are never right by chance, and the browser draws the poster, so no picture model is involved. Room 5 needs no model at all; its tasks and their consequences are written by hand.
+
+| Limit | Value |
+|---|---|
+| Model calls per session | 120 |
+| Model calls per minute and session | 20 |
+| Messages to the bot, mails to the assistant | 40 each; the bot can be asked to start over |
+| Length of a message | 1,000 characters |
+| Robot programs or sorting runs per minute | 20 |
+| New sessions per hour and address | 60 |
+| Wrong PINs in a row | 5, then the keypad rests for 30 seconds |
+
+Models vary: the same message can fail once and work the next time, so every deployment plays a set of test messages against the real model first.
 
 ### The machine that learns
-
-In room 6 the model only reads the order: it turns your words into a list of features, and whatever you did not mention stays empty. The server fills the gaps with guesses that are never right by chance, and the browser draws the poster, so no picture model is involved. Room 5 needs no model at all; its tasks and their consequences are written by hand.
 
 The sorter of room 3 needs no language model. Its camera is a linear classifier over the pixels of small pictures, trained from scratch in a fraction of a second whenever the choice of photographs changes. The browser trains it for the test table, and the server trains the same model again for the exam, with parcels that the browser has never received. The heat view is not an illustration: it shows the weights multiplied by the pixels in front of the camera.
 
 ### The robot sandbox
 
-Your JavaScript runs in QuickJS, compiled to WebAssembly, inside a worker of the browser. It sees the robot API and nothing else: no network, no page, no timers. Limits per course are 300 forward steps, 10,000 API calls, 2 seconds and 64 MB of memory; the code may have 20 KB.
+Your JavaScript runs in QuickJS, compiled to WebAssembly, inside a worker of the browser. It sees the robot API and nothing else: no network, no page, no timers, no clock. Limits per course are 300 forward steps, 10,000 API calls, 2 seconds and 64 MB of memory; the code may have 20 KB.
 
 The server hands out four new courses for every submission. The browser runs the code and reports every step, and the server drives each path again on its own copy. It refuses paths that the robot cannot have taken. The server does not run the code itself, because the free hosting plan allows 10 ms of processor time per request. Someone who modifies their browser can therefore submit a hand-made but valid path. There is no leaderboard, so they only fool themselves.
 
@@ -361,24 +627,52 @@ The server hands out four new courses for every submission. The browser runs the
 
 - **Light:** Blender Cycles bakes the indirect light of the project's own rooms into lightmaps, probes and panoramas. The sun is real time, and the exposure adapts like an eye when you step from the dark stairwell into the afternoon.
 - **Wet and polished surfaces:** on High, soaked carpet, wet asphalt and dark screens mirror what stands in the picture; everywhere else, baked panoramas take over.
+- **Detail:** every room is cut into cells with up to three levels of detail, and what a closed door hides is not drawn. A scene stays below 300 draw calls; only the moment when the door bursts needs a few more.
 - **Flood:** a shallow water simulation, stored in a texture that moves the surface. 26 things float on it and bump into each other.
-- **Walking:** speed has weight, and one gait drives the sway of the view, the shift of balance and the sound of each step, so a footfall is heard when the foot lands.
+- **Walking:** speed has weight, and one gait drives the sway of the view, the shift of balance and the sound of each step, so a footfall is heard when the foot lands. Going down the stairs, your knees take the impact.
 - **Street:** rain, fire, sparks, smoke and lightning over a ruined boulevard; the storm lights the whole scene, and every drop catches the glow of the burning car.
 - **Papers:** about 280 sheets and notes, drawn in two calls. They slide away under your feet, and each has its own flight to its place.
-- **Sound:** computed from physical models, heard from where it comes from, with an echo per room.
+- **Finish:** one chain for all presets, from contact shadows and bloom to tone mapping and anti-aliasing, so their colours match. There is no depth of field and no motion blur.
 
-## Security and privacy
+### The sound
 
-- **No third parties in the browser.** A strict content security policy restricts scripts, connections, fonts and workers to the game's own origin. There is no analytics and no advertising. The policy is in [`apps/web/public/_headers`](apps/web/public/_headers).
-- **Keys stay on the server.** The browser never sees the key of the model gateway.
-- **Model gateway.** Chat messages, mails to the email assistant and requests to the desk assistant go from the server to the gateway, with the request not to store them.
-- **Session.** One `HttpOnly` cookie identifies it. The session holds the progress, the chat, the mails, the answers and the robot results. It expires seven days after the last change and is deleted at the next clean-up, which runs when somebody starts a new session.
-- **Log.** A database table records game events: start and finish, time and hints, wrong attempts, robot outcomes, and the text of messages to the four AI systems. Entries carry a one-way hash instead of the session id. They have no expiry date and are not deleted automatically. Submitted robot code is not stored.
-- **Addresses.** IP addresses serve as keys of rate-limit counters. These expire after at most one hour, are deleted at the next clean-up and are not part of the log.
-- **In your browser.** Settings, notes and the last robot program stay in local storage.
-- **Voices.** Spoken lines use the speech function of the browser, which the game does not control. They can be switched off under Settings › Audio.
+Every sound is computed from physical models: vibrating modes for steel, glass and boards, bubbles for water, sticking friction for creaks, filtered noise for wind and rain. Nothing was recorded or downloaded. Sounds come from where they happen, each room has its own echo, and under water the world goes dull. Now and then your character whistles one of three tunes, unless you forbid it.
 
-Please do not enter personal data in messages to the AI systems. This list covers the code in this repository; a hosting provider may keep logs of its own.
+### Loading
+
+The title screen is drawn at once, and the 3D engine follows while you read the menu. Stairwell and water come first, then the office, then the other rooms in their order. A room you are about to enter is compiled in advance, so its door does not open on a frozen picture. Files carry a checksum in their name; a service worker keeps them, so a second visit needs the network for little more than the page itself. If a download breaks off, the game returns to the title screen and continues from the last checkpoint.
+
+## The API
+
+All addresses start with `/v1`. The session travels in a cookie, every answer to a change contains the new state, and errors have the form `{ "error": "code", "message": "text" }`.
+
+<details>
+<summary><b>All addresses</b></summary>
+<br>
+
+| Address | Does |
+|---|---|
+| `POST /session` | Starts a session, or returns the one of this browser |
+| `GET /state` | The state of the game, without anything that has not been earned yet |
+| `POST /pair`, `/pair/claim` | Makes a pairing code; joins another device to the session |
+| `POST /prologue`, `/voicemail` | The stairwell is behind you; the voicemail was heard |
+| `POST /unlock` | Room 1: signs in to the computer |
+| `POST /helpdesk`, `/helpdesk/reset` | Room 1: talks to the bot, as an event stream; starts the conversation over |
+| `POST /email`, `/badge/pickup` | Room 1: writes to the assistant; takes the guest pass |
+| `POST /door` | Room 1: checks PIN and pass |
+| `POST /robot/submit`, `/robot/result` | Room 2: hands in the code and receives four courses; reports the runs |
+| `POST /sorting/start`, `/sorting/exam`, `GET /sorting/photos` | Room 3: switches the machine on; runs the line; lists photographs and test parcels |
+| `POST /briefing/start`, `/briefing/ask`, `/briefing/file`, `GET /briefing/pile` | Room 4: starts the clock; asks the assistant; files the summary; lists the papers |
+| `POST /key/pickup` | Room 4: takes the building key |
+| `POST /dispatch/start`, `/dispatch/try`, `/dispatch/run`, `GET /dispatch/cards` | Room 5: sits down; tries a task; sends off the night; lists the tasks |
+| `POST /studio/start`, `/studio/print` | Room 6: switches the press on; prints an order |
+| `POST /continue` | Carries on in the building after rooms were solved on their pages |
+| `POST /hint` | Opens the next hint of a task |
+| `POST /finish` | Out of the door |
+
+`GET /health`, without the prefix, tells whether the server is up. The header `x-language: hu` selects Hungarian answers.
+
+</details>
 
 ## Assets
 
@@ -394,6 +688,21 @@ All visuals and sounds are generated by code in this repository. Only the typefa
 | Pictures of the interface | Rendered with Blender Cycles, see [`tools/blender/export`](tools/blender/export) |
 | Typefaces | Instrument Serif, Barlow Condensed, Inter, JetBrains Mono and Caveat, under the SIL Open Font License |
 
+```mermaid
+flowchart LR
+  G["packages/scene<br/>generators"] --> M["Models with<br/>levels of detail"]
+  G --> C["Blender Cycles<br/>on GitHub's runners"]
+  C --> L["Lightmaps, panoramas,<br/>light probes"]
+  T["tools/assets<br/>textures"] --> K["KTX2"]
+  A["tools/audio<br/>physical models"] --> O["Opus"]
+  M --> R["Release"]
+  L --> R
+  K --> R
+  O --> R
+  R --> J["assets.lock.json<br/>release, size, SHA-256"]
+  J --> P["pnpm assets"]
+```
+
 The baked files are not in git. The workflows `assets`, `audio` and `ui` make them on GitHub's runners and publish each set as a release, and [`assets.lock.json`](assets.lock.json) pins every file by release, size and checksum. To use a new release:
 
 ```bash
@@ -403,21 +712,58 @@ pnpm assets
 
 Steps whose input has not changed come from the cache, so the light is not baked twice. A fork that publishes its own assets has to change `repository` in `assets.lock.json` first.
 
+## Making changes
+
+| You want to change | Look at | Then |
+|---|---|---|
+| A text of the interface | `apps/web/src/i18n/en.ts` and `hu.ts` | `pnpm namelint` and `pnpm test`: a key that one language lacks, or a letter that a typeface lacks, fails |
+| A puzzle, a prompt or a hint | `packages/vault/src`, with a harmless counterpart in `packages/vault/sample` | `pnpm vault seal`, and commit `vault.bin` |
+| A room or a thing in it | `packages/scene/src` | `pnpm --filter @tumblewright/scene test`; then the workflow `assets` bakes the light again, and `lock.mjs` takes over the result |
+| A surface | `tools/assets/textures.mjs` and `packages/scene/src/palette.ts` | The workflow `assets` |
+| A sound | `tools/audio/sounds.py` | The workflow `audio` |
+| A rule of the game | `apps/api/src` | `pnpm test` |
+| The menus and the display | `packages/hud/src` | `pnpm test`, and `pnpm e2e:phone --only=pages` for small screens |
+
+Before a push, `pnpm typecheck && pnpm lint && pnpm namelint && pnpm test` answers within a few minutes. A push to `main` puts the game online by itself once the test messages have held against the real model.
+
+New proper names belong into [`content/glossary.md`](content/glossary.md): the game must not mention a real company or product by accident, and the name check makes sure of it.
+
+## Security and privacy
+
+- **No third parties in the browser.** A strict content security policy restricts scripts, connections, fonts and workers to the game's own origin. There is no analytics and no advertising. The policy is in [`apps/web/public/_headers`](apps/web/public/_headers).
+- **Keys stay on the server.** The browser never sees the key of the model gateway.
+- **Answers stay on the server.** The browser receives the PIN, for example, only after you have earned it, and a test searches the production build for what must not be in it.
+- **Model gateway.** Chat messages, mails to the email assistant, requests to the desk assistant and orders for the press go from the server to the gateway, with the request not to store them.
+- **Session.** One `HttpOnly` cookie identifies it. The session holds the progress, the chat, the mails, the answers and the robot results. It expires seven days after the last change and is deleted at the next clean-up, which runs when somebody starts a new session.
+- **Log.** A database table records game events: start and finish, time and hints, wrong attempts, robot outcomes, and the text of messages to the four AI systems. Entries carry a one-way hash instead of the session id. They have no expiry date and are not deleted automatically. Submitted robot code is not stored.
+- **Addresses.** IP addresses serve as keys of rate-limit counters. These expire after at most one hour, are deleted at the next clean-up and are not part of the log.
+- **In your browser.** Settings, notes and the last robot program stay in local storage.
+- **Voices.** Spoken lines use the speech function of the browser, which the game does not control. They can be switched off under Settings › Audio.
+- **Supply chain.** Every action in the workflows is pinned to a commit, the workflows may only read unless they publish a release, and each run on `main` scans the history for secrets.
+
+Please do not enter personal data in messages to the AI systems. This list covers the code in this repository; a hosting provider may keep logs of its own.
+
 ## Tests and workflows
+
+More than 200 unit and API tests run in about two minutes. Eleven browser runs then play the game on GitHub's runners, side by side:
+
+| Run | What it does |
+|---|---|
+| `pages` | Opens and reloads every address; tests locked rooms, shared progress, pairing, messages from foreign origins and accessibility |
+| `game`, `descent` | Play from the title screen through all six rooms to the last screen, in two halves |
+| `elsewhere` | Solves rooms on a second device while the game is open. Every door has to follow, a broken download has to lead back to the title, and the epilogue has to stay outside |
+| `hungarian` | Solves the pages of all rooms with Hungarian messages, and reports a text that has stayed English, is cut off or runs out of its button |
+| `phone`, `phone-rooms`, `phone-descent` | Play the prologue, a part of room 1 and everything from room 2 to the last screen with emulated fingers |
+| `phone-pages`, `phone-hungarian` | Measure every page and menu in three screen sizes and both languages: nothing may stick out at the side, buttons are at least 44 pixels in size, text at least 12 |
+| `load` | Sends 20 players through the server side at once |
 
 - **Unit and API tests** play a full game against the API and cover the order of the rooms, forged tokens, impossible robot paths, rate limits, simultaneous changes, the sandbox, the training of the sorter, and 300 different piles of papers. They also check that hundreds of random robot courses can be solved, that every model is sound and no two objects in the offices cut into each other, that the goals and the ways through the rooms never break off, and that the pages and the production build do not contain what only the server may know.
 - **Tests of the game itself** run without a browser: the menus in every state of the story, walking and climbing, swimming through the prologue, subtitles, saved progress and the way to the next goal. They also compare the two languages text by text, down to the letters that the typefaces have to hold.
-- **Page checks** open and reload every address and test locked rooms, shared progress, pairing, messages from foreign origins and accessibility.
-- **The playthrough** goes from the title screen through all six rooms to the last screen in a real browser. It runs in two halves at the same time.
-- **The second device** solves rooms while the game is open. Every door has to follow, a broken download has to lead back to the title, and the epilogue has to stay outside.
-- **The Hungarian playthrough** solves the pages of all rooms with Hungarian messages. It looks at every screen and reports a text that has stayed English, is cut off or runs out of its button.
-- **The phone** plays the prologue, a part of room 1 and everything from room 2 to the last screen with emulated fingers. Every page and menu is measured in three screen sizes and in both languages: nothing may stick out at the side, buttons are at least 44 pixels in size, text at least 12.
-- **The load test** sends 20 players through the server side at once.
 
 | Workflow | Runs | Does |
 |---|---|---|
 | `ci` | Pull requests, pushes to `main` | Secret scan, lint, types, names, tests, build, download budgets |
-| `e2e` | Same, except for changes to Markdown only | Page checks, playthrough and load test on the host's own runtime |
+| `e2e` | Same, except for changes to Markdown only | The eleven runs above, on the host's own runtime |
 | `deploy` | Pushes to `main` except Markdown only, manually | Plays the test messages and the poster orders against the real model, and puts the game online only if they hold |
 | `assets` | Pushes to `main` that change the generators or bake tools, manually | Bakes, encodes and publishes a release |
 | `audio` | Pushes to `main` that change `tools/audio`, manually | Computes and encodes the sounds and publishes a release |
@@ -450,18 +796,29 @@ The first run creates the project, the database and a random `HMAC_SECRET`. The 
 
 ## Troubleshooting
 
+**While playing**
+
+| Problem | Remedy |
+|---|---|
+| The game is slow | Choose Lite under Settings › Performance. |
+| The picture is wrong or stays black | Add `?webgl=1` to the address to use WebGL2 instead of WebGPU. |
+| "Room 2 is still locked" | The rooms open in their order. The button on that page leads to the room before. |
+| "The assistant is not available right now" | The model gateway did not answer. Try again in a moment. |
+| "The graphics system stopped working" | The device ran out of memory. Close other apps and reload; your progress is saved. |
+| The mouse turns the view too fast or too slowly | Settings › Gameplay › Mouse sensitivity. |
+| Walking makes you dizzy | Set Settings › Accessibility › Camera movement to zero, or switch on Click to move. |
+| The browser on an iPhone keeps its bars | Safari on iPhones offers no full screen for games. |
+
+**While developing**
+
 | Problem | Remedy |
 |---|---|
 | `baked.gen.json` or a file in `baked/` is missing | Run `pnpm assets`. |
 | A file "does not match assets.lock.json" | The download was damaged or the release has changed. Run `pnpm assets` again, then compare the release with the lock file. |
 | Texts read "Sample text" | Your copy has no key for the vault, see [No spoilers](#no-spoilers-in-this-repository). |
-| "Room 2 is still locked" | The rooms open in their order. The button on that page leads to the room before. |
 | "The assistant is not available right now" | The build has no key or model, or the gateway refused the request. The server log shows the reason. |
 | The development pages cannot reach the server | The API must run on port 8787; another program may use it. |
 | `pnpm start` or `pnpm size` asks for a build | Run `pnpm build` first. |
-| The game is slow | Choose Lite under Settings › Performance. |
-| The browser on an iPhone keeps its bars | Safari on iPhones offers no full screen for games. Everything stays usable. |
-| The picture is wrong or stays black | Add `?webgl=1` to the address to use WebGL2 instead of WebGPU. |
 | `deploy` reports "Nothing was deployed: a secret is missing" | Add the required secrets. |
 | `deploy` says that the token reaches several accounts | Set `CLOUDFLARE_ACCOUNT_ID`. |
 
