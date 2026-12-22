@@ -16,6 +16,7 @@
     "e2e": "node packages/vault/src/checks/e2e.mjs",
     "e2e:elsewhere": "node packages/vault/src/checks/elsewhere.mjs",
     "e2e:hungarian": "node packages/vault/src/checks/hungarian.mjs",
+    "e2e:phone": "node packages/vault/src/checks/phone.mjs",
     "lint": "oxlint --deny-warnings apps packages tools",
     "namelint": "node tools/namelint/index.mjs",
     "size": "node tools/size-limit.mjs",

@@ -7,6 +7,7 @@ import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { qa } from '../qa';
 import type { StageName } from '@tumblewright/scene';
 import type { Quality } from '../settings';
+import { handheld } from '../ui/device';
 import { facet, gloss } from './materials';
 
 type N = any;
@@ -18,6 +19,8 @@ export const PRESETS: Record<Quality, Preset> = {
   high: { samples: 1, scale: 1.25, minScale: 0.9, shadow: 4096, ao: 1, smaa: true, bloom: 0.14, mirror: true, effects: 2, vignette: 0.16 },
 };
 
+// The pixels of a phone are small and few: there is room to draw more of them.
+if (handheld) Object.assign(PRESETS.lite, { scale: 1, minScale: 0.55 });
 for (const p of Object.values(PRESETS)) Object.assign(p, qa.override);
 
 /** Look of a place, applied after tone mapping. */

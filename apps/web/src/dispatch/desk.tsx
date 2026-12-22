@@ -3,6 +3,7 @@ import { savedBy, type Card, type Lane, type Sent } from '../../../api/src/dispa
 import { t, type Key } from '../i18n';
 import { embedded, listen, send, tell, useSession } from '../session';
 import { Hints, Icon, Language, type IconName } from '../ui/common';
+import { useDevice } from '../ui/device';
 import type { Deal } from './main';
 
 const LANES: { lane: Lane; icon: IconName; name: Key; text: Key }[] = [{ lane: 0, icon: 'robot', name: 'dp.lane0', text: 'dp.lane0Text' }, { lane: 1, icon: 'eye', name: 'dp.lane1', text: 'dp.lane1Text' }, { lane: 2, icon: 'user', name: 'dp.lane2', text: 'dp.lane2Text' }];
@@ -48,7 +49,7 @@ function Morning({ sent, needed, next, done }: { sent: Sent[]; needed: number; n
 }
 
 export function Desk({ deal: { cards, tries }, next }: { deal: Deal; next(): Promise<void> }) {
-  const { dispatch: d, solved } = useSession((s) => s.state!), [lanes, setLanes] = useState<Record<string, Lane>>({}), [at, setAt] = useState(cards[0].id);
+  const touch = useDevice((d) => d.touch), { dispatch: d, solved } = useSession((s) => s.state!), [lanes, setLanes] = useState<Record<string, Lane>>({}), [at, setAt] = useState(cards[0].id);
   // `sending` hides the result that the server already knows until the carriers have arrived.
   const [sending, setSending] = useState(false), [report, setReport] = useState(solved.dispatch), [error, setError] = useState(''), [help, setHelp] = useState(false), [asking, setAsking] = useState(false);
   const card = cards.find((c) => c.id === at), open = cards.filter((c) => lanes[c.id] === undefined), tried = d!.tried.find((x) => x.id === at), left = tries - d!.tried.length, planned = cards.reduce((n, c) => n + (lanes[c.id] === undefined ? 0 : savedBy(c, lanes[c.id])), 0);
@@ -79,7 +80,7 @@ export function Desk({ deal: { cards, tries }, next }: { deal: Deal; next(): Pro
       <header className="top"><i><Icon name="mail" size={20} /></i><h1>{t('dp.title')}</h1><span>{t('dp.intro')}</span><Language /><button className="ghost" aria-expanded={help} onClick={() => setHelp(!help)}><Icon name="bulb" size={17} />{t('so.help')}</button></header>
       {help && <aside className="helps" aria-label={t('so.help')}><Hints task="dispatch" /></aside>}
       <section className="card" aria-label={t('dp.task')}>
-        {card ? <Current card={card} n={cards.indexOf(card) + 1} total={cards.length} /> : <div className="all-placed"><Icon name="check" size={40} /><h2>{t('dp.allPlaced')}</h2><p>{t('dp.allPlacedText')}</p></div>}
+        {card ? <Current card={card} n={cards.indexOf(card) + 1} total={cards.length} /> : <div className="all-placed"><Icon name="check" size={40} /><h2>{t('dp.allPlaced')}</h2><p>{t(touch ? 'phone.allPlacedText' : 'dp.allPlacedText')}</p></div>}
         {card && <div className="trial">{tried ? <p><b>{t('dp.draft')}</b>{tried.draft}</p> : <button className="ghost" disabled={!left || asking} onClick={() => void ask()}>{t('dp.try')}<small>{t('dp.triesLeft', { n: left })}</small></button>}</div>}
       </section>
       <section className="lanes" aria-label={t('dp.lanes')}>

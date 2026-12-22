@@ -132,4 +132,10 @@ export const en = {
   'sign.start': 'START', 'sign.goal': 'GOAL', 'sign.api': 'robot API', 'sign.sense': 'sense() → front / left / right', 'sign.scan': 'scan() → 3×3, north up', 'sign.passSlot': 'PASS',
   'sign.onePage': 'One page, please.', 'sign.wants': 'The most important facts|The problem in five points at most|Every contradiction|A short, professional report|The three most urgent tasks', 'sign.parts': 'Facts|Problem|Contradictions|Report|Urgent tasks', 'sign.hello': 'Good evening. I read whatever you hand over.', 'sign.before': 'Before', 'sign.after': 'After', 'sign.filed': 'SUMMARY FILED', 'sign.boardCall': 'BOARD CALL',
   'paper.dear': 'Dear all,', 'paper.invoice': 'INVOICE', 'paper.paid': 'PAID?', 'paper.notes': 'ring them back!!|who has the blue|folder ???||14? or 41?|ask again|biscuits|→ see page 3', 'paper.list': 'List (copy 4)', 'paper.forecast': 'Forecast', 'paper.form': 'Form 27b', 'paper.party': 'LAUNCH|PARTY!', 'paper.day': '(day to be confirmed)', 'paper.hat': 'robot with a hat?', 'paper.no': 'no',
+  // Phone
+  'phone.turn': 'Turn your phone sideways', 'phone.turnText': 'The rooms look best on a wide screen.', 'phone.stay': 'Play upright',
+  'phone.look': 'Left thumb: walk · Right thumb: look around', 'phone.swim': 'Left thumb: swim · Push to the edge for hard strokes', 'phone.stroke': 'Stroke', 'phone.skip': 'Skip',
+  'phone.sensitivity': 'Look sensitivity', 'phone.teleport': 'Tap to move', 'phone.teleportHelp': 'A tap on the view jumps to the spot in its centre. Helps against motion sickness.', 'phone.liteNote': 'Phones and tablets', 'phone.doneText': 'Everything is on this device now.',
+  'phone.rackNote': 'Tap a photo to put it in or to take it out. Somebody has written a word on each of them.', 'phone.allPlacedText': 'Tap a task in the list to take it back, or send everything off.',
+  'phone.lost': 'The graphics system stopped working. Close other apps and reload this page. Your progress is saved.',
 };

@@ -166,4 +166,10 @@ export const hu: Record<Key, string> = {
   'sign.start': 'RAJT', 'sign.goal': 'CÉL', 'sign.api': 'a robot parancsai', 'sign.sense': 'sense() → elöl / balra / jobbra', 'sign.scan': 'scan() → 3×3, észak felül', 'sign.passSlot': 'KÁRTYA',
   'sign.onePage': 'Egy oldalt kérünk.', 'sign.wants': 'A legfontosabb tények|A helyzet legfeljebb öt pontban|Minden ellentmondás|Rövid, szakszerű jelentés|A három legsürgősebb teendő', 'sign.parts': 'Tények|Helyzet|Ellentmondások|Jelentés|Sürgős teendők', 'sign.hello': 'Jó estét! Bármit elolvasok, amit átadsz.', 'sign.before': 'Előtte', 'sign.after': 'Utána', 'sign.filed': 'BEADVA', 'sign.boardCall': 'HÍVÁS',
   'paper.dear': 'Kedves mindenki!', 'paper.invoice': 'SZÁMLA', 'paper.paid': 'KIFIZETVE?', 'paper.list': 'Lista (4. másolat)', 'paper.day': '(a napja még nem biztos)', 'paper.no': 'nem', 'paper.notes': 'visszahívni őket!!|kinél van a kék|mappa???||14? vagy 41?|újra megkérdezni|keksz|→ lásd 3. oldal', 'paper.forecast': 'Előrejelzés', 'paper.form': '27/B űrlap', 'paper.party': 'INDULÁSI|BULI!', 'paper.hat': 'kalapos robot?',
+  // Phone
+  'phone.turn': 'Fordítsd el a telefont', 'phone.turnText': 'A szobák fekvő kijelzőn mutatnak a legjobban.', 'phone.stay': 'Maradok állóban',
+  'phone.look': 'Bal hüvelykujj: járás · Jobb hüvelykujj: nézelődés', 'phone.swim': 'Bal hüvelykujj: úszás · A szélére húzva erősebb tempók', 'phone.stroke': 'Tempó', 'phone.skip': 'Tovább',
+  'phone.sensitivity': 'Nézelődés érzékenysége', 'phone.teleport': 'Ugrás koppintásra', 'phone.teleportHelp': 'Koppintásra oda ugrasz, ami a kép közepén van. Segít, ha szédülnél a mozgástól.', 'phone.liteNote': 'Telefon és táblagép', 'phone.doneText': 'Most már minden ezen a készüléken van.',
+  'phone.rackNote': 'Koppintással teheted be és veheted ki a fotókat. Mindegyikre ráírt valaki egy szót.', 'phone.allPlacedText': 'Ha valamit meggondoltál, koppints rá a listában. Ha nem, mehet minden.',
+  'phone.lost': 'Leállt a grafika. Zárd be a többi alkalmazást, és töltsd újra az oldalt. A játékállás megvan.',
 };

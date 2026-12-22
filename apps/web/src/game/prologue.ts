@@ -4,7 +4,7 @@ import { flood } from '../engine/materials';
 import type { World } from '../engine/world';
 import { useSettings } from '../settings';
 import { sound } from './audio';
-import type { Player } from './player';
+import { upright, type Player } from './player';
 import { game, say, set } from './store';
 
 const BEAT = 1.7, TARGET = 0.8, WINDOW = 0.085, HITS = 6, LANDING = WELL.y1 - 1.8;
@@ -124,7 +124,7 @@ export class Prologue {
     const roll = calm ? 0 : (Math.sin(t * 0.83) * 0.035 - 0.075 * (1 - standing)) * (1 - standing * 0.8);
     camera.rotation.set(this.player.pitch + (calm ? 0 : Math.sin(t * 1.1) * 0.012), this.player.yaw, roll, 'YXZ');
     const h = THREE.MathUtils.degToRad(useSettings.getState().fov + 9);
-    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / (16 / 9)));
+    camera.fov = upright(h, camera.aspect);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   }
@@ -152,10 +152,10 @@ export class Prologue {
   }
 
   #swim(dt: number) {
-    const k = this.player.keys, has = (...c: string[]) => Number(c.some((x) => k.has(x)));
-    const side = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft'), ahead = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown'), hard = has('ShiftLeft', 'ShiftRight');
+    const { keys: k, stick } = this.player, has = (...c: string[]) => Number(c.some((x) => k.has(x)));
+    const side = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + stick.x, ahead = has('KeyW', 'ArrowUp') - has('KeyS', 'ArrowDown') - stick.z, hard = has('ShiftLeft', 'ShiftRight') || Number(stick.run);
     const yaw = this.player.yaw, wish = new THREE.Vector2(side * Math.cos(yaw) - ahead * Math.sin(yaw), side * Math.sin(yaw) + ahead * Math.cos(yaw));
-    if (wish.lengthSq()) wish.normalize().multiplyScalar(hard ? 1.25 : 0.72);
+    if (wish.lengthSq()) { const push = Math.min(1, wish.length()); wish.normalize().multiplyScalar((hard ? 1.25 : 0.72) * push); }
     this.#velocity.lerp(wish, 1 - Math.exp(-dt * 2.2));
     const moving = wish.lengthSq() > 0;
     this.breath = THREE.MathUtils.clamp(this.breath + dt * (hard && moving ? -7 : moving ? -0.9 : 2.2), 12, 100);

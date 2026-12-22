@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { icon } from '@tumblewright/hud';
 import { toWorld } from '@tumblewright/scene';
 import { bakedUrl } from '../engine/baked';
 import { View3D } from '../engine/view';
@@ -13,9 +14,13 @@ import { Keypad } from './keypad';
 import { useLoading, type Menus } from './menus';
 import { beacon, Overlay } from './overlay';
 import { FREE, game, PROLOGUE, set, useGame } from './store';
+import { immerse, PAGES, Touch } from './touch';
+import { handheld, useDevice } from '../ui/device';
 
-let director: Director | undefined, overlay: Overlay, menus: Menus, keypad: Keypad, stage: HTMLDivElement | undefined;
-const lock = () => { if (FREE.includes(game().mode) && !game().menu) void Promise.resolve(stage?.requestPointerLock()).catch(() => {}); };
+let director: Director | undefined, overlay: Overlay, menus: Menus, keypad: Keypad, stage: HTMLDivElement | undefined, touch: Touch | undefined;
+/** The game began after a reload, without a tap that could have brought sound and fullscreen. */
+let asleep = false;
+const lock = () => { if (!useDevice.getState().touch && FREE.includes(game().mode) && !game().menu) void Promise.resolve(stage?.requestPointerLock()).catch(() => {}); };
 
 export function play(chapter?: Chapter) {
   if (!director) return;
@@ -24,11 +29,13 @@ export function play(chapter?: Chapter) {
   set({ started: true, menu: '', error: '' });
   void director.spawn(chapter);
   lock();
+  immerse();
 }
 export function resume() {
   sound.pause(false);
   set({ menu: '' });
   lock();
+  immerse();
 }
 function pause() {
   set({ menu: 'pause' });
@@ -111,11 +118,18 @@ function controls(d: Director, host: HTMLElement): () => void {
     else if (useSettings.getState().teleport && g.mode === 'walk') d.teleport();
   }, { signal });
   host.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
+  overlay.touch = touch = new Touch(d, host, overlay.hud.root, () => { if (!game().started || game().menu) return; sound.pause(false); if (asleep) { asleep = false; immerse(); } }, signal);
+  // A call or another app: the game waits. A mouse player leaves the pointer lock, which does the same.
+  document.addEventListener('visibilitychange', () => {
+    const g = game();
+    if (!useDevice.getState().touch || !g.started || g.menu) return;
+    if (document.hidden && FREE.includes(g.mode)) pause(); else sound.pause(document.hidden);
+  }, { signal });
   return () => off.abort();
 }
 
 function Game() {
-  const { ready, mode, fade, started, menu } = useGame(), state = useSession((s) => s.state!), [notes, setNotes] = useState<{ note: string; standup: string }>();
+  const { ready, mode, fade, started, menu } = useGame(), { small, upright } = useDevice(), [stay, setStay] = useState(false), [covered, setCovered] = useState(false), state = useSession((s) => s.state!), [notes, setNotes] = useState<{ note: string; standup: string }>();
   const host = useRef<HTMLDivElement>(null), monitor = useRef<HTMLIFrameElement>(null), tv = useRef<HTMLIFrameElement>(null), sorter = useRef<HTMLIFrameElement>(null), desk = useRef<HTMLIFrameElement>(null), board = useRef<HTMLIFrameElement>(null), dispatch = useRef<HTMLIFrameElement>(null), studio = useRef<HTMLIFrameElement>(null), opened = useRef({ seat: false, tv: false, sorter: false, desk: false, board: false, dispatch: false, studio: false });
   if (mode === 'seat') opened.current.seat = true;
   if (mode === 'tv') opened.current.tv = true;
@@ -125,6 +139,13 @@ function Game() {
   if (mode === 'studio') opened.current.studio = true;
   // The comparison is ready when the papers have landed.
   if ((mode === 'reveal' && state.solved.report) || mode === 'board') opened.current.board = true;
+
+  const layer = handheld ? 'layer' : '';
+  // On a phone a page fills the screen; as soon as it does, the room behind it is no longer drawn.
+  const page = handheld && PAGES.includes(mode) && !menu, turn = small && upright && started && !menu && !stay && !page;
+  useEffect(() => { if (!page) { setCovered(false); return; } const id = setTimeout(() => setCovered(true), 900); return () => clearTimeout(id); }, [page]);
+  // A phone has no memory to spare for the pages of rooms that are done.
+  if (handheld) { const { solved: s } = state, o = opened.current; if (mode === 'walk') { if (s.door) o.seat = false; if (s.robot) o.tv = false; if (s.sorting) o.sorter = false; if (s.report) o.desk = false; if (s.dispatch) o.dispatch = false; if (s.studio) o.studio = false; } }
 
   useEffect(() => { director?.stateChanged(); }, [JSON.stringify([state.solved, state.hints.robot.texts.length, state.submission?.at, state.sorting?.startedAt, state.sorting?.attempts, state.briefing?.parts, state.briefing?.filedAt, state.dispatch?.attempts, state.studio?.commissions.map((c) => c.done)])]);
   useEffect(() => {
@@ -162,7 +183,7 @@ function Game() {
   return (
     <main className={`game ${started ? '' : 'idle'} ${menu === 'end' ? 'ended' : ''}`}>
       <div className="stage" ref={host}>
-        <View3D stages={['office', 'stairs']} onError={(e) => set({ error: e.message })} running={!['settings', 'casefile', 'pause', 'credits', 'chapters'].includes(menu) || !started}
+        <View3D stages={['office', 'stairs']} onError={(e) => set({ error: e.message, ...(game().started && { ready: false, started: false, menu: 'title' }) })} covered={covered} running={(!['settings', 'casefile', 'pause', 'credits', 'chapters'].includes(menu) || !started) && !turn}
           onReady={async ({ world, post, camera }) => {
             useLoading.setState({ share: 0.7, label: 'load.rooms', text: 'load.prologueText' });
             const d = await Director.create(world, post);
@@ -179,35 +200,36 @@ function Game() {
             if (import.meta.env.DEV || __TEST_BUILD__) Object.assign(window, { director: d, game: { get: game, set } });
             set({ ready: true });
             void d.background(() => useLoading.setState({ share: 1, label: 'load.done', text: 'load.doneText' }));
-            if (sessionStorage.getItem('tw-autostart')) { sessionStorage.removeItem('tw-autostart'); play('prologue'); }
+            if (sessionStorage.getItem('tw-autostart')) { sessionStorage.removeItem('tw-autostart'); asleep = true; play('prologue'); }
           }}
-          onFrame={(f) => { director?.frame(f); overlay.update(); }} />
+          onFrame={(f) => { touch?.update(); director?.frame(f); overlay.update(); }} />
       </div>
       {/* The pages are laid over the projected screens; both stay alive while the player walks around. */}
-      <div className={`overlay ${mode === 'seat' && !menu ? '' : 'hidden'}`}>
+      <div className={`overlay ${layer} ${mode === 'seat' && !menu ? '' : 'hidden'}`}>
         {opened.current.seat && <iframe className="quad" title={t('ws.title')} width={1440} height={812} src="/prompt-injection/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { monitor.current = el; screens({ monitor: el }); }} />}
         {notes && <img className="quad paper" width={160} height={126} src={notes.standup} alt="standup 9:30" ref={(el) => screens({ standup: el })} />}
         {notes && <button className="quad paper" aria-label={`${t('ws.notePrev')}: ${state.note}`} onClick={() => director!.setMode('note')} ref={(el) => screens({ note: el })}><img src={notes.note} width={160} height={160} alt="" /></button>}
       </div>
-      <div className={`overlay ${mode === 'tv' && !menu ? '' : 'hidden'}`}>
+      <div className={`overlay ${layer} ${mode === 'tv' && !menu ? '' : 'hidden'}`}>
         {opened.current.tv && <iframe className="quad" title={t('rb.title')} width={1440} height={811} src="/robot/?embed=1" allow="clipboard-write; clipboard-read" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { tv.current = el; screens({ tv: el }); }} />}
       </div>
-      <div className={`overlay ${mode === 'sorter' && !menu ? '' : 'hidden'}`}>
+      <div className={`overlay ${layer} ${mode === 'sorter' && !menu ? '' : 'hidden'}`}>
         {opened.current.sorter && <iframe className="quad" title={t('so.title')} width={1440} height={812} src="/sorting/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { sorter.current = el; screens({ sorter: el }); }} />}
       </div>
-      <div className={`overlay ${mode === 'desk' && !menu ? '' : 'hidden'}`}>
+      <div className={`overlay ${layer} ${mode === 'desk' && !menu ? '' : 'hidden'}`}>
         {opened.current.desk && <iframe className="quad" title={t('bf.title')} width={1440} height={812} src="/briefing/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { desk.current = el; screens({ desk: el }); }} />}
       </div>
-      <div className={`overlay ${mode === 'dispatch' && !menu ? '' : 'hidden'}`}>
+      <div className={`overlay ${layer} ${mode === 'dispatch' && !menu ? '' : 'hidden'}`}>
         {opened.current.dispatch && <iframe className="quad" title={t('dp.title')} width={1440} height={812} src="/dispatch/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { dispatch.current = el; screens({ dispatch: el }); }} />}
       </div>
-      <div className={`overlay ${mode === 'studio' && !menu ? '' : 'hidden'}`}>
+      <div className={`overlay ${layer} ${mode === 'studio' && !menu ? '' : 'hidden'}`}>
         {opened.current.studio && <iframe className="quad" title={t('st.title')} width={1440} height={812} src="/studio/?embed=1" onLoad={(e) => typing(e.currentTarget)} ref={(el) => { studio.current = el; screens({ studio: el }); }} />}
       </div>
-      <div className={`overlay ${mode === 'board' && !menu ? '' : 'hidden'}`}>
+      <div className={`overlay ${layer} ${mode === 'board' && !menu ? '' : 'hidden'}`}>
         {opened.current.board && <iframe className="quad" title={t('mark.board')} width={1440} height={812} src="/briefing/?embed=1&view=board" ref={(el) => { board.current = el; screens({ board: el }); }} />}
       </div>
       <div className="fade" style={{ opacity: fade }} />
+      {turn && <div className="tw turn" role="dialog" aria-label={t('phone.turn')}><span dangerouslySetInnerHTML={{ __html: icon('turn', '5em') }} /><h2>{t('phone.turn')}</h2><p>{t('phone.turnText')}</p><button className="btn line" onClick={() => setStay(true)}>{t('phone.stay')}</button></div>}
     </main>
   );
 }

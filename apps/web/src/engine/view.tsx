@@ -2,10 +2,13 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three/webgpu';
 import { BELOW, BELT, BOARD, CONSOLE, CONSOLE_BELOW, DIRECTOR, DISPATCH, MEETING, POSTERS, PRINTER, SORTING, STUDIO, SUITE, TARGET, toWorld, type StageName, type V3 } from '@tumblewright/scene';
+import { t } from '../i18n';
 import { qa } from '../qa';
 import { useSession } from '../session';
 import { useSettings, type Quality } from '../settings';
+import { handheld } from '../ui/device';
 import type { Picture } from './labels';
+import { Pace } from './pace';
 import { Post, PRESETS } from './post';
 import { seeAll } from './models';
 import { World } from './world';
@@ -102,34 +105,15 @@ export function quadTransform(picture: Picture, camera: THREE.Camera, width: num
 }
 
 export interface Frame { world: World; post: Post; camera: THREE.PerspectiveCamera; width: number; height: number; dt: number }
-interface Props { stages: StageName[]; /** Decides how much of the office is loaded. */ page?: World['page']; onReady(f: Frame): Promise<void> | void; onFrame(f: Frame): void; onError(e: Error): void; /** Frames are drawn only while this is true. */ running?: boolean }
+interface Props { stages: StageName[]; /** Decides how much of the office is loaded. */ page?: World['page']; onReady(f: Frame): Promise<void> | void; onFrame(f: Frame): void; onError(e: Error): void; /** Frames are drawn only while this is true. */ running?: boolean; /** Something lies over the whole view: the world goes on, but nothing is drawn. */ covered?: boolean }
 
 let preset: Quality | undefined;
 /** The preset of this page. Materials and textures belong to one renderer, so a new preset waits for the reload that the menu does. */
 const pageQuality = () => (preset ??= useSettings.getState().quality);
 
-/** Lowers the resolution when the machine is too slow and raises it again when there is room. */
-class Pace {
-  scale: number;
-  #min: number;
-  #max: number;
-  #sum = 0;
-  #n = 0;
-  constructor(min: number, max: number) { this.#min = min; this.#max = this.scale = max; }
-  add(dt: number): number | undefined {
-    if (dt > 0.4) return undefined; // a loading hitch, not a slow frame
-    this.#sum += dt;
-    if (++this.#n < 45) return undefined;
-    const ms = (this.#sum / this.#n) * 1000, before = this.scale;
-    this.#sum = this.#n = 0;
-    if (ms > 21) this.scale = Math.max(this.#min, this.scale - 0.08); else if (ms < 13.5) this.scale = Math.min(this.#max, this.scale + 0.04);
-    return Math.abs(before - this.scale) > 0.001 ? this.scale : undefined;
-  }
-}
-
-function Scene({ stages, page = 'game', onReady, onFrame, onError, running = true }: Props) {
+function Scene({ stages, page = 'game', onReady, onFrame, onError, running = true, covered = false }: Props) {
   const { gl, scene, camera, size } = useThree(), setDpr = useThree((s) => s.setDpr), [made, setMade] = useState<{ world: World; post: Post }>(), quality = pageQuality(), started = useRef(false);
-  const pace = useRef(new Pace(PRESETS[quality].minScale, PRESETS[quality].scale)), renderer = gl as unknown as THREE.WebGPURenderer;
+  const pace = useRef(new Pace(PRESETS[quality].minScale, PRESETS[quality].scale, handheld)), renderer = gl as unknown as THREE.WebGPURenderer;
   const frame = (w: World, post: Post, dt: number): Frame => ({ world: w, post, camera: camera as THREE.PerspectiveCamera, width: size.width, height: size.height, dt });
   useEffect(() => {
     if (started.current) return;
@@ -156,6 +140,7 @@ function Scene({ stages, page = 'game', onReady, onFrame, onError, running = tru
     const { world, post } = made, step = qa.on ? 1 / 60 : Math.min(dt, 0.1);
     world.update(step, camera, world.shut(camera.position));
     onFrame(frame(world, post, step));
+    if (covered) return;
     world.below(camera.position);
     // Shaders may be compiling for another target right now; that work leaves its target behind whenever it pauses.
     renderer.setRenderTarget(null);
@@ -168,6 +153,16 @@ function Scene({ stages, page = 'game', onReady, onFrame, onError, running = tru
   return null;
 }
 
+/** The system may take the graphics away, above all from a page in the background. The page starts again at its checkpoint; if that does not help, it says so. */
+function lost(fail: (e: Error) => void) {
+  const again = () => {
+    const last = Number(sessionStorage.getItem('tw-lost'));
+    sessionStorage.setItem('tw-lost', String(Date.now()));
+    if (Date.now() - last < 60_000) fail(new Error(t('phone.lost'))); else location.reload();
+  };
+  if (document.hidden) document.addEventListener('visibilitychange', again, { once: true }); else again();
+}
+
 export function View3D(props: Props) {
   const quality = pageQuality();
   return (
@@ -175,6 +170,8 @@ export function View3D(props: Props) {
       gl={async (p) => {
         const renderer = new THREE.WebGPURenderer({ canvas: p.canvas as HTMLCanvasElement, antialias: false, powerPreference: 'high-performance', forceWebGL: qa.webgl });
         await renderer.init();
+        const report = renderer.onDeviceLost.bind(renderer);
+        renderer.onDeviceLost = (info) => { report(info); lost(props.onError); };
         return renderer as never;
       }}>
       <Scene {...props} />

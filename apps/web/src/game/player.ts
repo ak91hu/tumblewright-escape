@@ -16,6 +16,8 @@ const BACK = 0.72, SIDE = 0.86;
 /** Metres per second squared: a body needs a moment to start, and less to stop. */
 const START = 9.5, BRAKE = 13;
 const ease = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+/** Vertical angle for a horizontal one on a 16:9 screen. A phone that is held upright sees more of floor and ceiling instead of a slit. */
+export const upright = (h: number, aspect: number) => THREE.MathUtils.radToDeg(2 * Math.atan((Math.tan(h / 2) / (16 / 9)) * Math.max(1, 1.1 / aspect)));
 /** Length of one step at a speed. */
 const stride = (speed: number) => 0.5 + speed * 0.2;
 
@@ -26,6 +28,8 @@ export class Player {
   pitch = 0;
   eye = EYE;
   keys = new Set<string>();
+  /** The stick of a touchscreen: sideways, back (ahead is negative), 1 at a full walk, and whether it is pushed to its edge. */
+  stick = { x: 0, z: 0, run: false };
   moving = 0;
   /** Weight of wet clothes, 0 to 1. */
   soaked = 0;
@@ -161,7 +165,7 @@ export class Player {
     if (!w) return;
     const has = (...codes: string[]) => canMove && codes.some((c) => this.keys.has(c));
     for (const [door, collider] of w.doors) collider.setEnabled(door.target === 0);
-    const x = Number(has('KeyD', 'ArrowRight')) - Number(has('KeyA', 'ArrowLeft')), z = Number(has('KeyS', 'ArrowDown')) - Number(has('KeyW', 'ArrowUp'));
+    const x = Number(has('KeyD', 'ArrowRight')) - Number(has('KeyA', 'ArrowLeft')) + this.stick.x, z = Number(has('KeyS', 'ArrowDown')) - Number(has('KeyW', 'ArrowUp')) + this.stick.z;
     const wish = new THREE.Vector3(x, 0, z), way = this.#way[0];
     if (wish.lengthSq()) this.stop();
     else if (way) {
@@ -176,11 +180,11 @@ export class Player {
       if (this.#turn(to, dt, pitch) < 0.02 && Math.abs(pitch - this.pitch) < 0.02) this.stop();
     }
     // Running builds up over the first steps, and only ahead.
-    const run = z < 0 && has('ShiftLeft', 'ShiftRight') && this.moving > 0.8;
+    const run = z < 0 && (has('ShiftLeft', 'ShiftRight') || this.stick.run) && this.moving > 0.8;
     this.#sprint = THREE.MathUtils.clamp(this.#sprint + (run ? dt / 0.55 : -dt / 0.3), 0, 1);
     this.#effort = THREE.MathUtils.clamp(this.#effort + (run ? dt / 9 : -dt / 7), 0, 1);
     if (x || z) {
-      const speed = THREE.MathUtils.lerp(WALK, RUN, THREE.MathUtils.smoothstep(this.#sprint, 0, 1)) * (1 - 0.1 * this.soaked);
+      const speed = THREE.MathUtils.lerp(WALK, RUN, THREE.MathUtils.smoothstep(this.#sprint, 0, 1)) * (1 - 0.1 * this.soaked) * Math.min(1, wish.length());
       wish.normalize();
       wish.set(wish.x * SIDE, 0, wish.z * (z > 0 ? BACK : 1)).multiplyScalar(speed).applyAxisAngle(UP, this.yaw);
     }
@@ -268,7 +272,7 @@ export class Player {
     camera.rotation.set(seen.pitch + s * 0.0013 * Math.sin(2 * step) + k * (this.#lean.pitch + breath * 0.0011 * rest), seen.yaw + s * 0.0011 * Math.sin(step), k * this.#lean.roll - s * 0.0022 * Math.sin(step), 'YXZ');
     // The setting is the horizontal feel on a 16:9 screen; three.js expects the vertical angle.
     const h = THREE.MathUtils.degToRad(fov + 10 + k * 5 * THREE.MathUtils.smoothstep(this.#sprint, 0, 1));
-    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(h / 2) / (16 / 9)));
+    camera.fov = upright(h, camera.aspect);
     const g = this.#glide;
     if (g) {
       g.t = Math.min(1, g.t + dt / 0.55);

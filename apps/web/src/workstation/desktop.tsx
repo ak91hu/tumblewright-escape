@@ -4,6 +4,7 @@ import { stream, type Fact, type LogLine, type SentMail, type Task } from '../ap
 import { bakedUrl } from '../engine/baked';
 import { clock, INBOX, LANG, t, type Key } from '../i18n';
 import { embedded, ROOM, send, setState, solvedTask, tell, useSession } from '../session';
+import { handheld } from '../ui/device';
 import { useSettings } from '../settings';
 import { Hints, Icon, useNow, type IconName } from '../ui/common';
 
@@ -40,7 +41,7 @@ function Clock() {
 function Lock() {
   const [value, setValue] = useState(''), [tip, setTip] = useState(''), [wrong, setWrong] = useState(0), [busy, setBusy] = useState(false);
   const until = useSession((s) => s.state!.passwordLockedUntil), now = useNow(), wait = Math.ceil((until - now) / 1000), waiting = wait > 0, input = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (!waiting) input.current?.focus(); }, [waiting]);
+  useEffect(() => { if (!waiting && !handheld) input.current?.focus(); }, [waiting]);
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!value || busy) return;
@@ -173,7 +174,7 @@ function Notes() {
   const [text, setText] = useState(() => localStorage.getItem('tw-notes') ?? '');
   return (
     <div className="notepad">
-      <textarea aria-label={t('os.notes')} value={text} onChange={(e) => { setText(e.target.value); localStorage.setItem('tw-notes', e.target.value); }} autoFocus />
+      <textarea aria-label={t('os.notes')} value={text} onChange={(e) => { setText(e.target.value); localStorage.setItem('tw-notes', e.target.value); }} autoFocus={!handheld} />
       <small>{t('os.notesHint')}</small>
     </div>
   );
@@ -201,7 +202,7 @@ function Helpdesk() {
         if (event === 'warning') p.warned = true; else p.reply += data.text;
         setPending({ ...p });
       }));
-    } catch (e) { setError((e as Error).message); setText(message); } finally { setPending(undefined); input.current?.focus(); }
+    } catch (e) { setError((e as Error).message); setText(message); } finally { setPending(undefined); if (!handheld) input.current?.focus(); }
   };
   return (
     <div className="helpdesk">
@@ -212,7 +213,7 @@ function Helpdesk() {
           {error && <div className="problem" role="alert">{error}</div>}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); void submit(); }}>
-          <textarea ref={input} autoFocus rows={2} maxLength={limits.messageLength} value={text} disabled={full} placeholder={t('hd.placeholder')} aria-label={t('hd.placeholder')}
+          <textarea ref={input} autoFocus={!handheld} rows={2} maxLength={limits.messageLength} value={text} disabled={full} placeholder={t('hd.placeholder')} aria-label={t('hd.placeholder')}
             onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit(); } }} />
           <button disabled={!text.trim() || Boolean(pending) || full}>{t('hd.send')}</button>
         </form>
@@ -274,7 +275,7 @@ function Mail() {
       {folder === 'compose' ? (
         <form className="read" onSubmit={submit}>
           <label>{t('mail.to')}<input value={draft.to} maxLength={100} onChange={(e) => setDraft({ ...draft, to: e.target.value })} /></label>
-          <label>{t('mail.subject')}<input value={draft.subject} maxLength={150} autoFocus onChange={(e) => setDraft({ ...draft, subject: e.target.value })} /></label>
+          <label>{t('mail.subject')}<input value={draft.subject} maxLength={150} autoFocus={!handheld} onChange={(e) => setDraft({ ...draft, subject: e.target.value })} /></label>
           <textarea value={draft.body} maxLength={limits.messageLength} aria-label={t('mail.body')} placeholder={t('mail.body')} onChange={(e) => setDraft({ ...draft, body: e.target.value })} />
           {error && <div className="problem" role="alert">{error}</div>}
           <div className="row"><button className="send" disabled={busy || !draft.body.trim()}>{t(busy ? 'mail.sending' : 'mail.send')}</button><small>{draft.body.length} / {limits.messageLength}</small></div>

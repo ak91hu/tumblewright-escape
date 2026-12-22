@@ -30,7 +30,7 @@ function Room() {
     return () => removeEventListener('keydown', key);
   }, []);
   if (!pile || (!started && !board)) return <Splash error={error} />;
-  return <main className="briefing" style={fit}>{report && pile.marks.length ? <Compare pile={pile} /> : <Desk pile={pile} />}</main>;
+  return <main className="briefing scroller" style={fit}>{report && pile.marks.length ? <Compare pile={pile} /> : <Desk pile={pile} />}</main>;
 }
 
 function Page() {

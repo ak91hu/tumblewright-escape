@@ -28,3 +28,36 @@ button.paper:focus-visible { outline: 3px solid var(--signal); outline-offset: 5
 .keypad .reader { display: flex; align-items: center; justify-content: center; gap: .6em; padding: .7em; border: 1px dashed #596068; border-radius: .5em; font-size: .88em; color: var(--soft); }
 .keypad .saved { font-size: .88em; text-align: center; color: var(--soft); overflow-wrap: anywhere; }
 .keypad .saved:empty { display: none; }
+
+/* ---- phones and tablets */
+:root[data-touch] body { overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-text-size-adjust: 100%; }
+:root[data-touch] .stage { touch-action: none; }
+/* A page of the building fills the screen instead of the monitor in the room; the keyboard may take its part of it. */
+.layer { inset: auto 0; top: var(--vt, 0px); height: var(--vh, 100%); padding: calc(64px + var(--st)) var(--sr) var(--sb) var(--sl); background: #0a0d10; }
+.layer:not(.hidden) { pointer-events: auto; }
+.layer .quad { position: static; display: block; width: 100%; height: 100%; transform: none !important; }
+.layer .paper { display: none; }
+:root[data-small] .layer { padding-top: var(--st); }
+/* The page has a header of its own, so only the arrow stays. */
+:root[data-small] body:has(.layer:not(.hidden)) :is(.s-notice, .s-voicemail) { top: calc(60px + var(--st)); }
+:root[data-small] body:has(.layer:not(.hidden)) .t-back { top: calc(2px + var(--st)); left: calc(6px + var(--sl)); }
+:root[data-small] body:has(.layer:not(.hidden)) .t-back button { min-width: 44px; min-height: 44px; }
+:root[data-small] body:has(.layer:not(.hidden)) .t-back button:first-child { padding: 0; }
+:root[data-small] body:has(.layer:not(.hidden)) .t-back button:first-child span, body:has(.layer:not(.hidden)) .s-scrim { display: none; }
+.turn { position: absolute; inset: 0; z-index: 8; display: grid; place-content: center; justify-items: center; gap: 1em; padding: 24px; text-align: center; background: #0a0d10f2; }
+body:has(.turn) :is(.hud, .keypad) { visibility: hidden; }
+.turn svg { color: var(--signal); }
+.turn h2 { font: 400 2em/1.15 var(--serif); }
+.turn p { color: var(--soft); }
+.turn .btn { min-height: 48px; }
+:root[data-small] .keypad { right: calc(14px + var(--sr)); width: min(31em, 100vw - 28px); grid-template: auto auto 1fr auto auto / 1fr 1fr; gap: .5em 1em; padding: .9em; }
+:root[data-small] .keypad h2 { text-align: left; font-size: 1em; letter-spacing: .1em; }
+:root[data-small] .keypad output { font-size: 1.15em; }
+:root[data-small] .keypad output small { font-size: 12.5px; }
+:root[data-small] .keypad > :not(.pad) { grid-column: 1; }
+:root[data-small] .keypad .pad { grid-column: 2; grid-row: 1 / -1; gap: 8px; }
+:root[data-small] .tw .pad button, :root[data-small] .tw.keypad .pad button { height: 58px; font-size: 1.5em; }
+:root[data-small] .keypad .reader { padding: .4em; }
+:root[data-small] .keypad .saved { text-align: left; max-height: 5.4em; overflow: auto; }
+:root[data-small] .keypad .btn { min-height: 48px; }
+@media (max-width: 560px) { :root[data-small] .keypad { top: auto; bottom: 14px; transform: none; } }

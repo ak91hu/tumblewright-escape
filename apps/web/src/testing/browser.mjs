@@ -20,7 +20,7 @@ registerHooks({
 
 const events = new EventTarget(), stored = new Map(), page = { dataset: {}, style: { setProperty() {} } };
 Object.assign(globalThis, {
-  __VERSION__: '0.0.0', self: globalThis,
+  __VERSION__: '0.0.0', self: globalThis, innerWidth: 1280, innerHeight: 720, parent: globalThis,
   window: globalThis, location: new URL('https://game.example/'), matchMedia: () => ({ matches: false }),
   document: { documentElement: page, createElement: () => ({ getContext: () => null }), addEventListener() {}, removeEventListener() {} },
   localStorage: { getItem: (k) => stored.get(k) ?? null, setItem: (k, v) => void stored.set(k, v), removeItem: (k) => void stored.delete(k) },

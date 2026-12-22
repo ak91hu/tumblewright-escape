@@ -39,3 +39,20 @@ input, textarea { background: rgb(243 239 230 / 7%); border: 1px solid rgb(243 2
 .locked-room h1 { margin: 0; font: 400 44px/1.1 var(--serif); }
 .locked-room p { margin: 0; max-width: 520px; color: #cfcabf; }
 .locked-room a { text-decoration: none; }
+
+/* ---- phones: every page scrolls as one, and the keyboard takes its part of the height. 44 px is the least that a thumb hits. */
+:root[data-touch] body { overscroll-behavior: none; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+:root[data-small] #root { position: fixed; left: 0; right: 0; top: var(--vt, 0px); height: var(--vh, 100%); }
+:root[data-small] :is(input:not([type=checkbox], [type=radio]), textarea) { font-size: 16px; min-height: 44px; }
+:root[data-small] :is(.ghost, .primary) { min-height: 44px; min-width: 44px; }
+:root[data-small] .scroller { width: 100%; height: 100%; overflow: hidden auto; overscroll-behavior: contain; font-size: 15px; display: flex; flex-direction: column; }
+:root[data-small] .scroller > .top { position: sticky; top: 0; z-index: 8; flex: none; height: 48px; gap: 10px; padding: 0 12px; background: #0a0d11; }
+:root[data-small] .scroller > .top > i, :root[data-small] .scroller > .top > span { display: none; }
+:root[data-small] .scroller > .top > button { flex: none; } :root[data-small] .language { padding-inline: 10px; letter-spacing: .03em; }
+:root[data-small] .scroller > .top h1 { flex: 0 1 auto; min-width: 0; font-size: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The arrow that leads back into the room lies here. */
+:root[data-small][data-embed] :is(.scroller > .top, .window > header, .tv > header) { padding-left: 60px; }
+:root[data-small] .helps { position: fixed; inset: 52px 8px auto; width: auto; max-height: calc(100% - 60px); }
+:root[data-small] .locked-room h1 { font-size: 30px; }
+:root[data-small] .splash-logo { font-size: 34px; }
+@media (max-height: 270px) { :root[data-small] .scroller > :is(.top, footer) { position: static; } }

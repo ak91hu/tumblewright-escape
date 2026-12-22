@@ -18,7 +18,7 @@ function Room() {
   useEffect(() => { void next(); }, [next]);
   useEmbed();
   if (!deal || !started) return <Splash error={error} />;
-  return <main className="dispatch" style={fit}><Desk key={deal.cards[0].id} deal={deal} next={next} /></main>;
+  return <main className="dispatch scroller" style={fit}><Desk key={deal.cards[0].id} deal={deal} next={next} /></main>;
 }
 
 function Page() {

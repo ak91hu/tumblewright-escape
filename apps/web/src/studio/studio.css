@@ -33,3 +33,32 @@
 .gallery { position: absolute; left: 32px; top: 76px; width: 720px; bottom: 24px; display: flex; flex-direction: column; gap: 16px; align-items: start; } .wall { display: flex; gap: 40px; } .studio .wall figure { position: static; } .wall figcaption { display: flex; justify-content: space-between; margin-top: 12px; font-size: 14.5px; }
 .gallery h2 { font: 400 40px/1.1 var(--serif); } .gallery .lesson { display: grid; gap: 8px; } .gallery .lesson li { padding-left: 14px; border-left: 3px solid #c2392a; font-size: 17.5px; } .gallery > .primary { margin-top: auto; }
 .own { position: absolute; left: 800px; right: 32px; top: 76px; display: grid; grid-template-columns: 236px 1fr; gap: 16px 24px; align-items: start; } .own h2, .own p { grid-column: 1 / -1; } .own h2 { font: 400 32px/1.1 var(--serif); } .own h2 small { display: block; margin-top: 6px; font: 400 15px/1.4 var(--sans); color: #4c463a; } .own p { color: #a02d1f; }
+
+/* ---- phones: the two posters side by side, then the order */
+:root[data-small] .studio { width: 100%; height: 100%; font-size: 15px; }
+:root[data-small] .studio > .top { background: #23201a; }
+:root[data-small] .studio .top h1 { flex: 0 1 auto; min-width: 0; } :root[data-small] .studio .top ol { gap: 5px; } :root[data-small] .studio .top li { padding: 4px 8px; gap: 4px; } :root[data-small] .studio .top .stars { font-size: 13px; }
+:root[data-small] .studio .top > button { flex: none; padding: 0 12px; }
+:root[data-small] .studio > figure { position: static; min-width: 0; }
+:root[data-small] .studio > .print { position: relative; left: 0; top: 0; }
+:root[data-small] .studio figcaption { height: auto; min-height: 26px; font-size: 14px; letter-spacing: .04em; }
+:root[data-small] .studio canvas { width: 100% !important; height: auto !important; }
+:root[data-small] .studio:not(:has(.gallery)) { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 10px 12px; }
+:root[data-small] .studio > .top { grid-column: 1 / -1; }
+:root[data-small] .studio > .wanted { margin-left: 12px; } :root[data-small] .studio > .print { margin-right: 12px; }
+:root[data-small] .print strong { font-size: 24px; padding: 5px 12px; border-width: 3px; }
+:root[data-small] .studio > .desk { position: static; grid-column: 1 / -1; padding: 0 12px 16px; gap: 10px; }
+:root[data-small] .order { padding: 12px 14px; } :root[data-small] .order label { font-size: 21px; } :root[data-small] .order textarea { margin: 6px 0; } :root[data-small] .order > div { gap: 10px; }
+:root[data-small] .marks li { min-height: 40px; padding: 4px 10px; flex-wrap: wrap; gap: 2px 8px; }
+:root[data-small] .matched { padding: 16px; } :root[data-small] .matched h2 { font-size: 26px; }
+:root[data-small] :is(.gallery, .own) { position: static; width: auto; padding: 12px; }
+:root[data-small] .wall { width: 100%; gap: 12px; } :root[data-small] .wall figure { flex: 1; min-width: 0; } :root[data-small] .wall figcaption { flex-wrap: wrap; }
+:root[data-small] .gallery h2, :root[data-small] .own h2 { font-size: 26px; } :root[data-small] .gallery .lesson li { font-size: 15px; }
+:root[data-small] .own { grid-template-columns: minmax(110px, 30%) minmax(0, 1fr); gap: 12px; }
+@media (min-width: 640px) {
+  :root[data-small] .studio:not(:has(.gallery)) { grid-template-columns: minmax(0, 23%) minmax(0, 23%) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  :root[data-small] .studio > .print { margin-right: 0; }
+  :root[data-small] .studio > .desk { grid-column: 3; padding-left: 0; }
+  :root[data-small] .wall { max-width: 560px; }
+}
+@media (max-width: 480px) { :root[data-small] .studio .top .stars { display: none; } :root[data-small] .own { grid-template-columns: minmax(0, 1fr); } :root[data-small] .own canvas { max-width: 200px; } }

@@ -143,6 +143,20 @@ The attacks of room 1 are aimed at a fictional company. Its secrets exist for on
 | Door keypad | Digits, `Backspace`, `Enter` | Enter the PIN |
 | `/robot/` | `1` `2` `3`, `Space` | Change the camera, pause a run |
 
+### On a phone
+
+Hold the phone sideways; the first tap also asks the browser for the full screen. An upright phone works too, with less of the room in view.
+
+| Finger | Action |
+|---|---|
+| Left thumb, anywhere on the left | A stick appears under it: the further you push, the faster you walk. At its edge you run, or swim hard strokes |
+| Right thumb, anywhere else | Look around, also while you walk |
+| Round and wide buttons | Appear only when they do something: interact, inspect, walk to the goal, stroke, push, skip, back |
+| Two fingers | Zoom in a close-up |
+| Buttons at the top right | Case file, pause |
+
+The computers of the building open as pages that fill the screen, laid out for a phone.
+
 ## Accessibility
 
 - Subtitles with size, background and speaker names, and captions for important sounds.
@@ -156,7 +170,7 @@ axe-core checks the interface in every test run, and a test counts the lightning
 
 ## Requirements and performance
 
-You need a desktop or laptop with keyboard and mouse, and a current browser with WebGPU or WebGL2. Only Chrome and Chromium have been tested. Touch controls do not exist.
+You need a computer with keyboard and mouse, or a phone or tablet with a touchscreen, and a current browser with WebGPU or WebGL2. Only Chrome and Chromium have been tested, phones only in emulation. Phones start on Lite.
 
 The whole game is a download of about 25 MB on Lite and 44 MB on Standard and High. The prologue starts before the rest has arrived; everything else streams in while you play and is cached for the next visit.
 
@@ -254,6 +268,7 @@ The remaining rules of the game are ordinary code. Whoever reads the server and 
 | `pnpm size` | Checks a finished build against the download budgets |
 | `pnpm test:pages` ¹ | Browser checks of the single pages |
 | `pnpm e2e` ¹ | Plays the whole game in a real browser |
+| `pnpm e2e:phone` ¹ | Plays the prologue and a part of room 1 with fingers on an emulated phone, and measures text and buttons on every page |
 | `pnpm e2e:elsewhere` ¹ | Solves rooms on a second device while the game is open, and breaks the network while a room loads |
 | `pnpm e2e:hungarian` ¹ | Plays the pages of all rooms in Hungarian and looks for texts that are left in English or do not fit |
 | `pnpm load` ¹ | Sends 20 players through the server side at once |
@@ -392,6 +407,7 @@ Steps whose input has not changed come from the cache, so the light is not baked
 - **The playthrough** goes from the title screen through all six rooms to the last screen in a real browser. It runs in two halves at the same time.
 - **The second device** solves rooms while the game is open. Every door has to follow, a broken download has to lead back to the title, and the epilogue has to stay outside.
 - **The Hungarian playthrough** solves the pages of all rooms with Hungarian messages. It looks at every screen and reports a text that has stayed English, is cut off or runs out of its button.
+- **The phone** walks, looks, types and pauses with emulated fingers. Every page and menu is measured in three screen sizes: nothing may stick out at the side, buttons are at least 44 pixels in size, text at least 12.
 - **The load test** sends 20 players through the server side at once.
 
 | Workflow | Runs | Does |
@@ -440,6 +456,7 @@ The first run creates the project, the database and a random `HMAC_SECRET`. The 
 | The development pages cannot reach the server | The API must run on port 8787; another program may use it. |
 | `pnpm start` or `pnpm size` asks for a build | Run `pnpm build` first. |
 | The game is slow | Choose Lite under Settings › Performance. |
+| The browser on an iPhone keeps its bars | Safari on iPhones offers no full screen for games. Everything stays usable. |
 | The picture is wrong or stays black | Add `?webgl=1` to the address to use WebGL2 instead of WebGPU. |
 | `deploy` reports "Nothing was deployed: a secret is missing" | Add the required secrets. |
 | `deploy` says that the token reaches several accounts | Set `CLOUDFLARE_ACCOUNT_ID`. |
@@ -451,6 +468,7 @@ The first run creates the project, the database and a random `HMAC_SECRET`. The 
 - Overlapping objects are checked automatically in the offices and on the robot course, but only by eye in the stairwell and on the street.
 - The contrast of text over the 3D picture is checked by eye only.
 - High has gained reflections and shafts of light that no dedicated graphics card has been measured with yet.
+- No real phone has run the game yet: neither its speed nor its warmth, and Safari has not been tried at all.
 - The street stutters on the weak laptop. The cause has not been found.
 
 Open questions are listed in [`QUESTIONS.md`](QUESTIONS.md) and the state of the work in [`PLAN.md`](PLAN.md), both in Hungarian.

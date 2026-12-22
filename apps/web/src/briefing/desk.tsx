@@ -1,3 +1,4 @@
+import { handheld } from '../ui/device';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { BriefingDoc } from '../../../api/src/briefing.ts';
 import { stream, type State } from '../api';
@@ -85,6 +86,8 @@ export function Desk({ pile: { docs } }: { pile: Pile }) {
   const busy = Boolean(asked), words = useMemo(() => docs.reduce((n, d) => n + wordsOf(d), 0), [docs]), log = useRef<HTMLDivElement>(null), all = chosen.length === docs.length;
   const toggle = (id: string) => setChosen((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
   useEffect(() => { log.current?.scrollTo({ top: 0 }); }, [b.asked, busy]);
+  // On an upright phone the assistant is further down than the button.
+  useEffect(() => { if (handheld && (settle || busy)) log.current?.scrollIntoView({ block: 'start' }); }, [settle, busy]);
   const ask = async () => {
     const request = text.trim();
     if (!request || busy) return;
@@ -121,7 +124,7 @@ export function Desk({ pile: { docs } }: { pile: Pile }) {
         </div>
         {error && <p className="fault" role="alert">{error}</p>}
         {!settle && <form onSubmit={(e) => { e.preventDefault(); void ask(); }}>
-          <textarea autoFocus rows={3} maxLength={state.limits.messageLength} value={text} disabled={busy} placeholder={t('bf.placeholder')} aria-label={t('bf.placeholder')} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ask(); } }} />
+          <textarea autoFocus={!handheld} rows={3} maxLength={state.limits.messageLength} value={text} disabled={busy} placeholder={t('bf.placeholder')} aria-label={t('bf.placeholder')} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void ask(); } }} />
           <div><small className={chosen.length ? '' : 'none'}><Icon name="copy" size={15} />{t(chosen.length ? 'bf.attached' : 'bf.attachedNone', { n: chosen.length, total: docs.length })}</small><button className="primary" disabled={busy || !text.trim()}>{t('bf.ask')}</button></div>
         </form>}
       </section>

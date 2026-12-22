@@ -4,6 +4,7 @@ import { aiPrompt, API_DOC, asciiMap, blockedSet, evaluate, foreignLanguage, isF
 import { post } from '../api';
 import { clock, LINK, ROBOT_TEXTS, t, told } from '../i18n';
 import { send, useSession } from '../session';
+import { useDevice } from '../ui/device';
 import { useSettings } from '../settings';
 import { qrSvg } from '../ui/qr';
 import { Hints, Icon } from '../ui/common';
@@ -69,7 +70,7 @@ function Pairing() {
 }
 
 export function Panel({ play, running, pairing = false }: { play(runs: Run[], kind: 'test' | 'submission'): Promise<void> | void; running: boolean; pairing?: boolean }) {
-  const state = useSession((s) => s.state!), { submission } = state, results = useMemo(() => submission?.results.map((x) => x.result) ?? [], [submission?.at]), scale = useSettings((s) => s.textScale);
+  const small = useDevice((d) => d.small), state = useSession((s) => s.state!), { submission } = state, results = useMemo(() => submission?.results.map((x) => x.result) ?? [], [submission?.at]), scale = useSettings((s) => s.textScale);
   const [tab, setTab] = useState<'task' | 'code'>(() => (localStorage.getItem('tw-code') ? 'code' : 'task')), [code, setCodeState] = useState(() => localStorage.getItem('tw-code') ?? '');
   const [info, setInfo] = useState<{ ok: boolean; text: string }>(), [test, setTest] = useState<RunResult>(), [busy, setBusy] = useState(false), language = useRef<string>(undefined), shown = useRef(code);
 
@@ -127,7 +128,7 @@ export function Panel({ play, running, pairing = false }: { play(runs: Run[], ki
       ) : (
         <div className="code">
           <div className="file"><span><Icon name="copy" size={16} />algorithm.js</span>{info && <em className={info.ok ? 'ok' : 'no'} role="status"><Icon name={info.ok ? 'check' : 'warn'} size={14} />{info.text}</em>}</div>
-          <Suspense fallback={<div className="editor" />}><Editor value={code} onChange={(v) => { if (v !== shown.current) setCode(v); }} errorLine={test?.outcome !== 'goal' ? test?.line : undefined} label={t('rb.code')} fontSize={14 * scale} /></Suspense>
+          {small ? <textarea className="editor" value={code} onChange={(e) => setCode(e.target.value)} aria-label={t('rb.code')} spellCheck={false} autoCapitalize="off" autoCorrect="off" autoComplete="off" /> : <Suspense fallback={<div className="editor" />}><Editor value={code} onChange={(v) => { if (v !== shown.current) setCode(v); }} errorLine={test?.outcome !== 'goal' ? test?.line : undefined} label={t('rb.code')} fontSize={14 * scale} /></Suspense>}
         </div>
       )}
       <button className="ghost copy" onClick={copy}><Icon name="copy" size={20} />{t('rb.copy')}</button>
