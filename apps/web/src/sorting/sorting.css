@@ -4,7 +4,7 @@
 .sorting .top { position: absolute; inset: 0 0 auto; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 24px; background: #0a0d11d9; border-bottom: 1px solid var(--line); }
 .sorting .top > i { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(#e9bd5d, #b98426); color: #15110a; }
 .sorting .top h1 { font: 400 29px/1 var(--serif); } .sorting .top > span { color: #b9b4aa; }
-.sorting .top button { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.sorting .top button { display: flex; align-items: center; gap: 8px; } .sorting .top > span + button { margin-left: auto; }
 .sorting h2 { display: flex; align-items: center; gap: 12px; height: 32px; font: 600 16px/1 var(--cond); letter-spacing: .1em; text-transform: uppercase; }
 .sorting h2 em { font-style: normal; color: var(--brass); } .sorting h2 em.full { color: var(--green); }
 .sorting h2 small { font: 400 15px/1.2 var(--sans); letter-spacing: 0; text-transform: none; color: #bdb8ae; }
@@ -18,7 +18,7 @@
 .photo:disabled { opacity: .75; }
 @keyframes put { from { opacity: 0; scale: .86; } }
 .inside { position: absolute; left: 24px; top: 66px; width: 580px; }
-.inside > div { display: grid; grid-template-columns: repeat(4, 136px); gap: 8px 12px; padding: 14px; background: #0a0e13; border: 1px solid #e2b04a59; border-radius: 12px; }
+.inside > div { display: grid; grid-template-columns: repeat(4, 136px); gap: 8px 4px; padding: 14px 11px; background: #0a0e13; border: 1px solid #e2b04a59; border-radius: 12px; }
 .empty { width: 136px; height: 116px; border: 2px dashed #f3efe638; border-radius: 3px; }
 .rack { position: absolute; left: 24px; right: 24px; top: 508px; }
 .rack > div { display: grid; grid-template-columns: repeat(10, 136px); justify-content: space-between; gap: 8px 0; max-height: 262px; overflow: auto; padding: 5px 0; scrollbar-width: thin; }

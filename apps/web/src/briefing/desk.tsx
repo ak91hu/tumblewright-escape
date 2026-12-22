@@ -112,9 +112,9 @@ export function Desk({ pile: { docs } }: { pile: Pile }) {
         <div className="log" ref={log} role="log" tabIndex={0}>
           {settle && b.ready ? <Settle b={b} docs={docs} back={() => setSettle(false)} /> : (
             <>
-              {!b.asked && !busy && <div className="say"><i>AI</i><p>{t('bf.hello')}</p></div>}
-              {busy && <><div className="say me"><p>{asked}</p></div><div className="say"><i>AI</i><p className="working">{t(chosen.length ? 'bf.reading' : 'bf.thinking', { n: chosen.length })}<span><i /><i /><i /></span></p></div></>}
-              {!busy && b.answer.reply && <div className="say"><i>AI</i><p>{b.answer.reply}</p></div>}
+              {!b.asked && !busy && <div className="say"><i>{t('bf.ai')}</i><p>{t('bf.hello')}</p></div>}
+              {busy && <><div className="say me"><p>{asked}</p></div><div className="say"><i>{t('bf.ai')}</i><p className="working">{t(chosen.length ? 'bf.reading' : 'bf.thinking', { n: chosen.length })}<span><i /><i /><i /></span></p></div></>}
+              {!busy && b.answer.reply && <div className="say"><i>{t('bf.ai')}</i><p>{b.answer.reply}</p></div>}
               {!busy && <div key={b.asked} className="results"><Results b={b} /></div>}
             </>
           )}

@@ -5,7 +5,7 @@
 .dispatch .top { position: absolute; inset: 0 0 auto; height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 24px; background: #0a0f0cd9; border-bottom: 1px solid var(--line); }
 .dispatch .top > i { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; background: linear-gradient(#e9bd5d, #b98426); color: #15110a; }
 .dispatch .top h1 { font: 400 29px/1 var(--serif); } .dispatch .top > span { color: #c4c2b6; }
-.dispatch .top button { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.dispatch .top button { display: flex; align-items: center; gap: 8px; } .dispatch .top > span + button { margin-left: auto; }
 .helps { position: absolute; right: 24px; top: 64px; width: 420px; max-height: 720px; overflow: auto; z-index: 9; padding: 18px; background: #10151b; border: 1px solid #f3efe63d; border-radius: 12px; box-shadow: 0 24px 60px #000c; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lane0 { --lane: var(--l0); } .lane1 { --lane: var(--l1); } .lane2 { --lane: var(--l2); }
