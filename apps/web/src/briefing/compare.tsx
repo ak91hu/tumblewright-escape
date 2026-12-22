@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { BriefingDoc } from '../../../api/src/briefing.ts';
 import { t, time } from '../i18n';
-import { embedded, send, useSession } from '../session';
+import { embedded, useSession } from '../session';
 import { Icon } from '../ui/common';
 import type { Pile } from './main';
 import { Sheet, wordsOf } from './sheet';
@@ -12,7 +12,7 @@ const boxOf = (el: HTMLElement, root: HTMLElement) => { let x = 0, y = 0; for (l
 
 /** The pile on the left, the finished page on the right, and a line from every statement to the papers it comes from. */
 export function Compare({ pile: { docs, marks } }: { pile: Pile }) {
-  const state = useSession((s) => s.state!), b = state.briefing!, f = b.final!, [focus, setFocus] = useState<number>(), [reading, setReading] = useState<BriefingDoc>(), [lines, setLines] = useState<string[]>([]), [error, setError] = useState('');
+  const state = useSession((s) => s.state!), b = state.briefing!, f = b.final!, [focus, setFocus] = useState<number>(), [reading, setReading] = useState<BriefingDoc>(), [lines, setLines] = useState<string[]>([]);
   const root = useRef<HTMLDivElement>(null), papers = useRef(new Map<string, HTMLElement>()), parts = useRef<(HTMLElement | null)[]>([]);
   const before = useMemo(() => docs.reduce((n, d) => n + wordsOf(d), 0), [docs]), after = count([f.title, f.summary, ...f.sections.map((s) => s.text), ...f.next.map((n) => `${n.task} ${n.due}`)].join(' '));
   const from = focus === undefined ? undefined : f.sections[focus].from;
@@ -46,8 +46,7 @@ export function Compare({ pile: { docs, marks } }: { pile: Pile }) {
       </article>
       <svg className="threads" viewBox="0 0 1440 812" aria-hidden>{lines.map((d) => <path key={d} d={d} pathLength={1} />)}</svg>
       <p className="lesson">{t('bf.lesson')}</p>
-      {!embedded && <button className="primary on" onClick={() => send('/continue').then(() => location.assign('/'), (e: Error) => setError(e.message))}>{t('bf.continue')}<Icon name="arrow" size={18} /></button>}
-      {error && <p className="fault" role="alert">{error}</p>}
+      {!embedded && <a className="primary on" href="/dispatch/">{t('bf.continue')}<Icon name="arrow" size={18} /></a>}
       {reading && <div className="reader" role="dialog" aria-label={reading.title} onClick={(e) => { if (e.target === e.currentTarget) setReading(undefined); }}><div className="page" tabIndex={0}><Sheet doc={reading} marks={marks} /></div><button className="shut" autoFocus aria-label={t('app.close')} onClick={() => setReading(undefined)}><Icon name="close" size={22} /></button></div>}
     </div>
   );
