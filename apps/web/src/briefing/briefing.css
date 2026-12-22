@@ -123,9 +123,9 @@
 .final h3 { font: 400 32px/1.1 var(--serif); margin: 14px 0 6px !important; } .final .lead { font-size: 16px; line-height: 1.42; }
 .final section { margin: 6px -12px 0; padding: 7px 12px 8px; border-radius: 7px; border-left: 3px solid transparent; transition: background .2s; } .final section.on { background: #f6ecd0; border-left-color: #b98426; }
 .final h4 { font: 600 15px/1.2 var(--cond); letter-spacing: .08em; text-transform: uppercase; color: #7a5410; margin-bottom: 2px !important; } .final > h4 { margin-top: 12px !important; }
-.final section small { color: #666155; font-size: 12.5px; } .final ol { padding-left: 20px; margin-top: 4px !important; } .final li span { display: inline-block; width: 310px; }
+.final section small { color: #666155; font-size: 12.5px; } .final ol { padding-left: 20px; margin-top: 4px !important; } .final li span { display: inline-block; width: 310px; vertical-align: top; }
 .threads { position: absolute; inset: 0; pointer-events: none; } .threads path { fill: none; stroke: var(--brass); stroke-width: 2.4; stroke-dasharray: 1; animation: draw .5s both; filter: drop-shadow(0 1px 3px #000); }
 @keyframes draw { from { stroke-dashoffset: 1; } }
-.lesson { position: absolute; left: 28px; bottom: 22px; width: 470px; color: #d9d4c9; font-size: 16px; }
+.lesson { position: absolute; left: 28px; bottom: 22px; width: 470px; color: #d9d4c9; font-size: 15.5px; line-height: 1.35; }
 .compare > .primary { position: absolute; left: 520px; bottom: 24px; }
 :root[data-motion='reduced'] .briefing *, :root[data-motion='reduced'] .briefing *::before { animation: none !important; transition: none !important; }
