@@ -1,7 +1,7 @@
 """Building blocks for the sounds of the game. Everything is computed from physical models: bodies ring in their modes,
 water is a crowd of bubbles, creaks are stick-slip, air is shaped noise. No recordings are used."""
 import numpy as np
-from scipy.signal import butter, fftconvolve, sosfilt
+from scipy.signal import butter, fftconvolve, lfilter, sosfilt
 
 SR = 48000
 rng = np.random.default_rng(417)
@@ -148,3 +148,23 @@ def hall(x, seconds, wet, low=200, high=5000):
     out = fftconvolve(x, tail) * wet
     out[:len(x)] += x
     return out
+
+
+def loudness(x, window):
+    """The loudest `window` seconds in LUFS (ITU-R BS.1770, without the gate). `x` holds one column per side."""
+    y = lfilter([1.53512485958697, -2.69169618940638, 1.19839281085285], [1, -1.69065929318241, .73248077421585], x, axis=0)
+    y = lfilter([1, -2, 1], [1, -1.99004745483398, .99007225036621], y, axis=0)
+    n = min(n_of(window), len(y))
+    c = np.concatenate([[0], np.cumsum(np.sum(y ** 2, axis=1))])
+    return -.691 + 10 * np.log10(max(1e-12, ((c[n:] - c[:-n]) / n).max()))
+
+
+def small_speaker(x):
+    """What the speaker of a phone or a flat laptop leaves of it."""
+    return sosfilt(butter(4, 220, 'high', fs=SR, output='sos'), x, axis=0)
+
+
+def limit(x, knee=.6):
+    """Rounds off what would go past full scale."""
+    a = np.abs(x)
+    return np.where(a > knee, np.sign(x) * (knee + (.93 - knee) * np.tanh((a - knee) / (.93 - knee))), x)

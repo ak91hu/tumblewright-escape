@@ -1,5 +1,6 @@
 """Writes every sound of the game: python tools/audio/sounds.py <folder>
-Result: water.webm (prologue), rooms.webm (the rest) and sounds.json with the place of each sound in them.
+Result: water.webm (prologue), rooms.webm (the building), ui.webm (menus and pages), music.webm and sounds.json with the
+place and the loudness of each sound in them.
 Runs in the workflow "audio". Needs numpy, scipy and ffmpeg with libopus."""
 import json
 import subprocess
@@ -10,7 +11,7 @@ import numpy as np
 from scipy.io import wavfile
 
 import synth
-from synth import (SR, around, band, bubbles, creak, decay, grains, hall, mix, modes, n_of, slow, steady, swell, time_of, tone, white, whole)
+from synth import (SR, around, band, bubbles, creak, decay, grains, hall, limit, loudness, mix, modes, n_of, slow, small_speaker, steady, swell, time_of, tone, white, whole)
 
 rng = synth.rng
 # Sheet steel of the fire door, brushed fittings, window glass, hard plastic.
@@ -45,8 +46,8 @@ def step_stone():
 def step_wood():
     """Parquet on joists: the board answers low, sometimes it gives a little creak."""
     v = rng.uniform(.92, 1.09)
-    heel = modes(.2, [[96 * v, .034, 1], [187 * v, .024, .8], [342 * v, .015, .6], [760 * v, .008, .4], [1650 * v, .005, .25]]) + band(white(.2), 300, 2600) * decay(.2, .006) * .7
-    toe = modes(.12, [[121 * v, .022, .6], [410 * v, .011, .35], [1180 * v, .006, .2]]) + band(white(.12), 400, 2400) * decay(.12, .005) * .3
+    heel = modes(.2, [[96 * v, .034, .8], [187 * v, .024, .8], [342 * v, .018, .9], [760 * v, .011, .6], [1650 * v, .007, .4]]) + band(white(.2), 300, 2600) * decay(.2, .006) * .7
+    toe = modes(.12, [[121 * v, .022, .5], [410 * v, .014, .6], [1180 * v, .008, .4]]) + band(white(.12), 400, 2400) * decay(.12, .005) * .3
     board = creak(.16, rng.uniform(60, 90), rng.uniform(95, 130), [[430, .03, 1], [910, .02, .6], [1720, .012, .3]]) * (rng.random() < .35)
     return mix(.46, (0, heel, 1), (rng.uniform(.1, .13), toe, .7), (.05, board, .05))
 
@@ -113,7 +114,7 @@ def chime(*notes):
 
 
 def refuse():
-    return mix(.5, (0, modes(.2, [[155, .05, 1], [311, .04, .5], [622, .02, .2]]), 1), (.13, modes(.3, [[131, .07, 1], [262, .05, .5], [524, .02, .2]]), 1))
+    return mix(.5, (0, modes(.2, [[207, .05, .8], [415, .045, 1], [830, .025, .35]]), 1), (.13, modes(.3, [[175, .07, .8], [349, .06, 1], [698, .03, .35]]), 1))
 
 
 def paper():
@@ -187,7 +188,7 @@ def pusher():
 def parcel():
     """A cardboard box drops into a bin and settles."""
     v = rng.uniform(.88, 1.14)
-    box = modes(.3, [[92 * v, .05, 1.3], [187 * v, .034, .9], [342 * v, .02, .5], [780 * v, .009, .25]], .03) + band(white(.3), 300, 3800) * decay(.3, .022, .002) * .5
+    box = modes(.3, [[92 * v, .05, .9], [187 * v, .034, .9], [342 * v, .024, .9], [780 * v, .012, .5]], .03) + band(white(.3), 300, 3800) * decay(.3, .022, .002) * .8
     return hall(mix(.9, (0, box, 1), (rng.uniform(.13, .19), box, .28), (.05, band(white(.3), 900, 5000) * swell(.3, .04, .2) * slow(.3, 50, .2, 1), .1)), .9, .28)
 
 
@@ -443,13 +444,14 @@ def air(s=22):
     vent = steady(s, lambda f: np.exp(-(np.log(f / 1500)) ** 2 / 1.1))
     racks = sum(g * np.sin(2 * np.pi * whole(s, f) * t + f) for f, g in ((50, .5), (100, 1), (150, .4), (237, .35), (474, .22), (711, .1)))
     leaves = steady(s, lambda f: np.exp(-(np.log(f / 4200)) ** 2 / .5)) * np.clip(np.sin(2 * np.pi * whole(s, .09) * t) * np.sin(2 * np.pi * whole(s, .23) * t + 1), 0, 1) ** 1.5
-    return duct * .085 + vent * .011 + racks * .006 + leaves * .012
+    room = steady(s, lambda f: np.exp(-(np.log(f / 480)) ** 2 / .6)) * (.85 + .15 * np.sin(2 * np.pi * whole(s, .18) * t + 2))
+    return duct * .035 + room * .03 + vent * .018 + racks * .006 + leaves * .016
 
 
 def shaft():
     s = 14
     t = time_of(s)
-    return steady(s, lambda f: (f / 50) / (1 + (f / 58) ** 2.5)) * .1 * (.8 + .2 * np.sin(2 * np.pi * whole(s, .2) * t)) + steady(s, lambda f: np.exp(-(np.log(f / 340)) ** 2 / .05)) * .012 * (.5 + .5 * np.sin(2 * np.pi * whole(s, .14) * t)) + .006 * np.sin(2 * np.pi * 50 * t)
+    return steady(s, lambda f: (f / 50) / (1 + (f / 58) ** 2.5)) * .035 * (.8 + .2 * np.sin(2 * np.pi * whole(s, .2) * t)) + steady(s, lambda f: np.exp(-(np.log(f / 340)) ** 2 / .05)) * .035 * (.5 + .5 * np.sin(2 * np.pi * whole(s, .14) * t)) + steady(s, lambda f: np.exp(-(np.log(f / 900)) ** 2 / .7)) * .022 + .006 * np.sin(2 * np.pi * 50 * t)
 
 
 def fan():
@@ -500,59 +502,380 @@ def rain():
     sheet = steady(s, lambda f: np.exp(-(np.log(f / 3400)) ** 2 / 1.5) + .6 * np.exp(-(np.log(f / 600)) ** 2 / .7)) * .07 + steady(s, lambda f: (f / 60) / (1 + (f / 70) ** 2.4)) * .05
     metal = around(s, np.convolve(grains(s, 95, 900, 8000, .002), modes(.05, [[1240, .012, 1], [2170, .009, .7], [3890, .006, .4]]))) * .12
     water = ripple(s, 340, (.0007, .0026), .85)
-    fire = around(s, grains(s, 13, 500, 6500, .006)) * .5 + steady(s, lambda f: np.exp(-(np.log(f / 170)) ** 2 / .5)) * slow(s, 2, .3, 1) ** 2 * np.clip(np.minimum(time_of(s), s - time_of(s)) / .3, 0, 1) * .05
-    return sheet + metal + water + fire
+    return sheet + metal + water
 
 
-# ---------------------------------------------------------------- the list: file, name, variants, maker, loudness of the loudest moment in dB
+# ---------------------------------------------------------------- the building and the world around it
+def wind():
+    """Air at the windows: gusts that come and go, a thin whistle in a joint, leaves outside."""
+    s = 20
+    t = time_of(s)
+    gust = .5 + .5 * np.sin(2 * np.pi * whole(s, .1) * t) * np.sin(2 * np.pi * whole(s, .15) * t + 1)
+    body = steady(s, lambda f: np.exp(-(np.log(f / 430)) ** 2 / .42))
+    joint = steady(s, lambda f: np.exp(-(np.log(f / 980)) ** 2 / .012))
+    leaves = steady(s, lambda f: np.exp(-(np.log(f / 3900)) ** 2 / .4))
+    return body * (.35 + .65 * gust) * .1 + joint * gust ** 3 * .022 + leaves * (.2 + gust ** 2) * .035
+
+
+def gust():
+    """One long breath of wind that howls through a gap."""
+    s = rng.uniform(4, 5.2)
+    t = time_of(s)
+    f = np.interp(t / s, [0, .35, .6, 1], [300, rng.uniform(430, 560), rng.uniform(380, 470), 280]) * (1 + .03 * slow(s, 3, -1, 1))
+    howl = band(white(s), None, 34) * np.sin(2 * np.pi * np.cumsum(f) / SR) * 9 + band(white(s), None, 50) * np.sin(2 * np.pi * np.cumsum(f * 2.02) / SR) * 3
+    return hall((howl * .5 + band(white(s), 250, 1600) * .5) * swell(s, s * .45, s * .5, 1.4), 1.6, .4)
+
+
+def bird(kind):
+    """Birds in the trees behind the windows."""
+    def note(a, b, length, wobble=0.0, rate=30):
+        n = time_of(length)
+        f = np.linspace(a, b, len(n)) * (1 + wobble * np.sin(2 * np.pi * rate * n))
+        return (tone(f) + .12 * tone(f * 2)) * swell(length, length * .2, length * .5, 1)
+    v = rng.uniform(.94, 1.06)
+    if kind == 0:
+        parts = [(i * .19, note((4700 if i % 2 == 0 else 3650) * v, (4600 if i % 2 == 0 else 3560) * v, .12), .8) for i in range(6)]
+    elif kind == 1:
+        parts = [(sum(rng.uniform(.1, .2) for _ in range(i)), note(rng.uniform(3300, 4300) * v, rng.uniform(2700, 5200) * v, rng.uniform(.05, .09), .06, 70), rng.uniform(.4, 1)) for i in range(7)]
+    elif kind == 2:
+        parts = [(at, note(a * v, b * v, d, .012, 22), .8) for at, a, b, d in ((0, 2050, 2250, .22), (.27, 2600, 2300, .16), (.47, 2300, 2320, .3), (.85, 3100, 3900, .1), (.98, 3800, 2900, .12))]
+    else:
+        parts = [(i * .075, note(5200 * v - i * 110, 4500 * v - i * 110, .05), .5 + .05 * i) for i in range(12)]
+    return hall(mix(1.7, *parts), 1.1, .3, 900, 9000)
+
+
+def siren():
+    """Far away in the city, and nobody answers."""
+    s = 9
+    t = time_of(s)
+    f = 610 + 230 * np.sin(2 * np.pi * .21 * t - 1.4)
+    return hall(band(np.tanh(1.5 * tone(f)), 350, 1500) * swell(s, 2.4, 3.4, 1.4), 2.6, 1.1, 200, 1600)
+
+
+def pour():
+    """Water that finds its way down the steps."""
+    s = 12
+    t = time_of(s)
+    run = steady(s, lambda f: np.exp(-(np.log(f / 1500)) ** 2 / .9)) * (.75 + .25 * np.sin(2 * np.pi * whole(s, .4) * t))
+    return around(s, hall(ripple(s, 620, (.0009, .0065), .9), .9, .35)) + run * .035
+
+
+def pipe():
+    """A pipe in the wall knocks, then something runs down in it."""
+    v = rng.uniform(.88, 1.14)
+    tap = modes(.7, [[214 * v, .16, 1], [530 * v, .12, .8], [917 * v, .08, .5], [1610 * v, .05, .3]])
+    gurgle = band(bubbles(1.8, 60, (.003, .011), .4, 1.2) * swell(1.8, .5, 1), 120, 1100)
+    return hall(mix(3, (0, tap, .8), (rng.uniform(.18, .26), tap, .45), (rng.uniform(.44, .6), tap, .2), (.8, gurgle, 1.6)), 1, .35)
+
+
+def cooler():
+    """Air rises in the water bottle."""
+    glugs = []
+    for i in range(int(rng.integers(3, 6))):
+        t = time_of(.2)
+        f = rng.uniform(210, 290) * (1 + 1.1 * t / .2)
+        glugs.append((i * rng.uniform(.15, .19), (tone(f) + .5 * tone(f * 2.1) + .2 * tone(f * 3.3)) * swell(.2, .02, .15, 1.5), rng.uniform(.5, 1)))
+    return hall(mix(1.4, *glugs, (.05, bubbles(1.1, 90, (.0015, .005)), .7)), .5, .2)
+
+
+def radiator():
+    """Warm metal stretches."""
+    v = rng.uniform(.85, 1.2)
+    return hall(mix(1.4, *[(at + rng.uniform(0, .06), modes(.25, [[640 * v, .05, .8], [1430 * v, .04, 1], [2760 * v, .02, .5]], .02), g) for at, g in ((0, 1), (.21, .5), (.62, .7))]), .7, .25)
+
+
+def beep(high):
+    n = time_of(.075)
+    pip = (np.sin(2 * np.pi * high * n) + .2 * np.sin(2 * np.pi * high * 3 * n)) * swell(.075, .003, .02, 1)
+    return hall(mix(.3, (0, pip, 1), (.11, pip, .8)), .7, .22, 400, 7000)
+
+
+def tube_rush():
+    """A carrier shoots through a glass tube over the head."""
+    s = rng.uniform(1, 1.25)
+    t = time_of(s)
+    f = np.interp(t / s, [0, .45, 1], [420, 1500, 560])
+    air_ = band(white(s), None, 260) * np.sin(2 * np.pi * np.cumsum(f) / SR) * 2.4 + band(white(s), 900, 6000) * .35
+    felt = band(white(s), 120, 700) * (.6 + .4 * np.sin(2 * np.pi * 31 * t))
+    joints = [(s * k, modes(.12, [[1240, .02, .6], [2480, .014, .5], [410, .02, .8]], .03), .5) for k in (.3, .52, .7)]
+    return hall(mix(s + .3, (0, (air_ + felt * .5) * swell(s, s * .4, s * .45, 1.3), 1), *joints), .8, .25)
+
+
+def grille():
+    """The roller grille winds up: motor, slats over the guide, and the stop at the top."""
+    s = 2.9
+    t = time_of(s)
+    motor = (tone(np.interp(t, [0, .3, 2.6, s], [40, 98, 104, 60])) + .6 * tone(np.interp(t, [0, .3, 2.6, s], [80, 196, 208, 120])) + .3 * band(white(s), 500, 2600)) * swell(s, .2, .25, 1)
+    slats = [(.12 + k * .083 + rng.uniform(0, .012), modes(.16, [[430, .03, .8], [1130, .024, 1], [2240, .016, .7], [3900, .01, .4]], .05), rng.uniform(.4, .9)) for k in range(29)]
+    return hall(mix(s + .6, (0, motor, .16), *slats, (2.62, modes(.6, STEEL, .02), .9), (2.64, modes(.3, FITTING, .05), .5)), 1.3, .35)
+
+
+def debris():
+    """Rubble slides somewhere in the ruins."""
+    s = rng.uniform(2, 2.8)
+    stones = [(abs(rng.normal(.5, .5)), modes(.2, [[rng.uniform(140, 320), .02, 1], [rng.uniform(600, 1500), .009, .7], [rng.uniform(1800, 3600), .005, .4]]), rng.uniform(.1, 1)) for _ in range(34)]
+    return hall(mix(s, *stones, (.1, grains(s - .2, 420, 500, 6000, .004, swell(s - .2, .3, s * .7, 1.5)), 1)), 1.4, .45, 150, 4000)
+
+
+def spark():
+    """A torn cable strikes an arc."""
+    s = rng.uniform(.35, .6)
+    n = n_of(s)
+    arc = np.zeros(n)
+    for at in np.arange(0, s, .01):
+        if rng.random() < .72:
+            i, m = n_of(at + rng.uniform(0, .002)), n_of(.004)
+            m = min(m, n - i)
+            if m > 0:
+                arc[i:i + m] += rng.standard_normal(m) * np.exp(-np.arange(m) / 50) * rng.uniform(.3, 1)
+    return hall(mix(1.3, (0, band(arc, 900, 13000), 1), (.05, grains(1.1, 60, 2000, 9000, .003, swell(1.1, .05, .9, 2)), .7)), .6, .2)
+
+
+def fire():
+    """A car burns down: a low roar that flickers, crackling, now and then a pop."""
+    s = 12
+    t = time_of(s)
+    flicker = .6 + .4 * np.sin(2 * np.pi * whole(s, 1.3) * t + np.sin(2 * np.pi * whole(s, .4) * t)) * np.sin(2 * np.pi * whole(s, .7) * t)
+    roar = steady(s, lambda f: np.exp(-(np.log(f / 260)) ** 2 / .7)) * flicker * .07
+    breath_ = steady(s, lambda f: np.exp(-(np.log(f / 1300)) ** 2 / .6)) * flicker ** 2 * .025
+    pops = around(s, np.convolve(grains(s, 2.2, 200, 3000, .02), modes(.06, [[380, .012, 1], [900, .008, .6]])))
+    return roar + breath_ + around(s, grains(s, 34, 900, 9000, .003)) * .9 + pops * .25
+
+
+def press():
+    """The printing press: a cam twice a second, rollers, and the paper that is drawn through."""
+    s = 6
+    t = time_of(s)
+    x = np.zeros(n_of(s) + n_of(.4))
+    for k in range(12):
+        hit = mix(.35, (0, modes(.2, [[104, .03, 1.2], [246, .022, .8], [730, .012, .4], [1800, .006, .25]], .01), 1 if k % 2 == 0 else .6), (.12, band(white(.2), 1200, 7000) * swell(.2, .05, .13), .28))
+        i = n_of(k * .5)
+        x[i:i + len(hit)] += hit
+    motor = sum(g * np.sin(2 * np.pi * whole(s, f) * t) for f, g in ((50, .4), (150, .6), (300, .35), (452, .2)))
+    rollers = steady(s, lambda f: np.exp(-(np.log(f / 1100)) ** 2 / .8)) * (.7 + .3 * np.sin(2 * np.pi * 2 * t))
+    return around(s, x) * .3 + motor * .05 + rollers * .07
+
+
+def heart():
+    """What one hears when the air runs out."""
+    beat = lambda f: modes(.3, [[f, .06, 1], [f * 2.1, .045, .8], [f * 4.6, .035, .7], [f * 7.3, .02, .4]])
+    return mix(.75, (0, beat(58), 1), (.24, beat(50), .7))
+
+
+def cloth():
+    s = rng.uniform(.18, .26)
+    return band(white(s), 600, 4200) * swell(s, s * .4, s * .5, 1.3) * slow(s, 40, .4, 1)
+
+
+# ---------------------------------------------------------------- menus and pages
+def ui_press():
+    return mix(.12, (0, modes(.1, [[540, .016, 1], [1130, .011, .6], [2350, .006, .35]]), 1))
+
+
+def ui_back():
+    return mix(.16, (0, modes(.1, [[470, .018, 1], [940, .011, .5]]), .8), (.05, modes(.1, [[330, .022, 1], [690, .012, .4]]), 1))
+
+
+def ui_two(a, b):
+    return hall(mix(.4, (0, bell(.3, a, .07), .8), (.06, bell(.3, b, .1), 1)), .3, .12)
+
+
+def ui_open():
+    return hall(mix(.6, (0, paper(), .7), (.05, bell(.5, 440, .12), .3), (.12, bell(.4, 660, .12), .25)), .4, .15)
+
+
+def ui_close():
+    return hall(mix(.4, (0, paper()[:n_of(.3)], .6), (.12, modes(.12, [[210, .03, 1], [480, .016, .5]]), .7)), .3, .12)
+
+
+def ui_send():
+    s = .26
+    f = np.linspace(500, 1900, n_of(s))
+    return hall(mix(.4, (0, band(white(s), None, 400) * np.sin(2 * np.pi * np.cumsum(f) / SR) * swell(s, .15, .1, 1) * 2.2, 1), (.2, bell(.2, 1175, .05), .3)), .3, .12)
+
+
+def ui_receive():
+    note = lambda f: modes(.4, [[f, .11, 1], [f * 3.98, .03, .25], [f * 9.1, .01, .08]])
+    return hall(mix(.6, (0, note(659), .9), (.11, note(880), 1)), .5, .2)
+
+
+def ui_place():
+    """A carrier is dropped into its tube."""
+    return hall(mix(.45, (0, modes(.16, [[168, .03, 1.2], [355, .02, .8], [820, .01, .5]]), 1), (.03, band(white(.3), 300, 2200) * swell(.3, .03, .26, 2), .5)), .4, .16)
+
+
+def ui_start():
+    """The game begins: a deep swell under a rising shimmer."""
+    s = 3.2
+    t = time_of(s)
+    low = sum(tone(np.full(len(t), f)) * g for f, g in ((73.4, 1), (110, .7), (146.8, .7), (220, .4))) * swell(s, .5, 2.4, 1.6)
+    air_ = band(white(s), 600, 5200) * swell(s, 1.1, 1.8, 2) * .12
+    return hall(mix(s, (0, low, .5), (0, air_, 1), *[(.35 + i * .16, bell(1.8, f, .5), .2) for i, f in enumerate((587, 880, 1175, 1760))]), 1.8, .45)
+
+
+# ---------------------------------------------------------------- music: quiet pieces written for this game, one per mood, in stereo
+def note(name):
+    """Frequency of a note such as 'Eb3'."""
+    steps = {'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}
+    return 440 * 2 ** ((steps[name[0]] + name.count('#') - name[1:].count('b') + 12 * int(name[-1]) - 57) / 12)
+
+
+def strings(length, freqs, attack, release, bright=1.8):
+    """A soft section of strings, one side of the room."""
+    t = time_of(length)
+    out = np.zeros(len(t))
+    for f in freqs:
+        for _ in range(3):
+            g = f * (1 + rng.uniform(-.0035, .0035) + .0014 * np.sin(2 * np.pi * rng.uniform(.15, .4) * t + rng.uniform(0, 6)))
+            out += sum(tone(g * h, rng.uniform(0, 6)) / h ** bright for h in range(1, 7) if f * h < 4500) / (f / 110) ** .35
+    return out * swell(length, attack, release, 1.3) / (3 * len(freqs) ** .5)
+
+
+def felt(f, loud=1.0):
+    """A piano with felt between hammer and strings."""
+    tau = 1.5 * (220 / f) ** .4
+    x = modes(3.4, [[f * h * (1 + .0004 * h * h) ** .5, tau / h ** .7, 1 / h ** (2.3 - .5 * loud)] for h in range(1, 9)])
+    return (x + mix(3.4, (0, band(white(.05), 200, 1500) * decay(.05, .008, .002), .2))) * loud * np.minimum(1, time_of(3.4) / .006)
+
+
+def mallet(f, loud=1.0):
+    return modes(1.2, [[f, .22, 1], [f * 3.93, .05, .22], [f * 9.2, .015, .06]]) * loud
+
+
+def piece(seconds, chords, notes, voice_=felt, pads=.34, bright=1.8, extra=None):
+    """Chords are (start, length, names), notes (start, name, loudness). What rings past the end begins the loop again."""
+    sides = []
+    for side in (0, 1):
+        total = seconds + 6
+        parts = [(at, strings(length + 2.5, [note(n) for n in names.split()], 2.6, 3.4, bright), pads) for at, length, names in chords]
+        for k, (at, name, loud) in enumerate(notes):
+            place = .5 + .32 * np.sin(k * 2.4)
+            parts.append((at + (.012 if side else 0) * (1 - place), voice_(note(name), loud), .5 * (place if side else 1 - place) + .25))
+        if extra is not None:
+            parts.append((0, extra, 1))
+        sides.append(around(seconds, hall(mix(total, *parts), 2.4, .55, 180, 4200)))
+    return np.stack(sides, 1)
+
+
+def music_title():
+    chords = [(0, 8, 'D2 A2 F3 E4'), (8, 8, 'Bb1 F2 D3 A3'), (16, 8, 'F2 C3 A3 G4'), (24, 8, 'C2 G2 E3 D4')]
+    notes = [(1.5, 'D4', .7), (2.5, 'F4', .6), (3.5, 'A4', .8), (6, 'E4', .5), (9.5, 'D4', .7), (10.5, 'F4', .6), (11.5, 'Bb4', .7), (14, 'A4', .6), (17.5, 'C5', .8), (18.5, 'A4', .6), (19.5, 'G4', .7), (22, 'F4', .5), (25.5, 'E4', .7), (26.5, 'G4', .6), (27.5, 'C5', .6), (29.5, 'A4', .5)]
+    return piece(32, chords, notes)
+
+
+def music_calm():
+    chords = [(0, 9, 'F2 C3 A3 E4'), (9, 9, 'E2 B2 G3 D4'), (18, 9, 'A2 E3 G3 B3'), (27, 9, 'D2 A2 F3 C4')]
+    notes = [(2, 'A4', .5), (3.4, 'C5', .5), (4.8, 'E5', .55), (11, 'G4', .5), (12.4, 'B4', .5), (13.8, 'D5', .5), (20, 'E4', .5), (21.4, 'B4', .5), (22.8, 'C5', .55), (24.2, 'G4', .4), (29, 'F4', .5), (30.4, 'A4', .5), (31.8, 'E5', .5), (33.2, 'C5', .4)]
+    return piece(36, chords, notes, pads=.3)
+
+
+def music_work():
+    """Something is being puzzled out: a light figure that keeps going under long chords."""
+    figures = ('A3 E4 C4 E4 B3 E4 C4 E4', 'F3 C4 A3 C4 G3 C4 A3 C4', 'C4 G4 E4 G4 D4 G4 E4 G4', 'G3 D4 B3 D4 A3 D4 B3 D4')
+    beat, notes = 8 / 12, []
+    for k, figure in enumerate(figures):
+        for i in range(12):
+            notes.append((k * 8 + i * beat, figure.split()[i % 8], (.55 if i % 4 == 0 else .3) * rng.uniform(.85, 1.1)))
+    return piece(32, [(0, 8, 'A2 E3 C4'), (8, 8, 'F2 C3 A3'), (16, 8, 'C3 G3 E4'), (24, 8, 'G2 D3 B3')], notes, mallet, .26)
+
+
+def music_tense():
+    s, t = 24, time_of(30)
+    pulse = np.zeros(len(t))
+    for k in range(20):
+        i, x = n_of(k * 1.2), modes(1, [[73.4, .2, 1], [146.8, .13, .7], [220.2, .08, .4], [440, .04, .12]])
+        pulse[i:i + len(x)] += x * (.5 if k % 2 else .8)
+    return piece(s, [(0, 12, 'D2 A2 D3 F3'), (12, 12, 'D2 A2 Eb3 G3')], [(5, 'A4', .35), (5.6, 'Bb4', .3), (17, 'Eb4', .35), (17.6, 'D4', .3)], pads=.36, bright=1.6, extra=pulse * .5)
+
+
+def music_after():
+    chords = [(0, 9, 'E2 B2 G3 F#4'), (9, 9, 'C2 G2 E3 B3'), (18, 9, 'G2 D3 B3 A4'), (27, 9, 'D2 A2 F#3 E4')]
+    notes = [(1.5, 'B4', .8), (4, 'G4', .6), (6, 'F#4', .7), (10.5, 'E4', .7), (13, 'G4', .6), (15, 'B4', .7), (19.5, 'D5', .85), (22, 'B4', .6), (24, 'A4', .7), (28.5, 'F#4', .7), (31, 'A4', .6), (33, 'E4', .6)]
+    return piece(36, chords, notes, pads=.36)
+
+
+def radio():
+    """The little radio on the shelf of the print studio, tuned to a station that plays one of the hero's tunes."""
+    beat, s = .4, 24
+    chords = ('C3 G3 E4', 'A2 E3 C4', 'D3 A3 F4', 'G2 D3 B3')
+    parts, at = [], 0.0
+    for k in range(int(s / beat)):
+        names = chords[(k // 4) % 4].split()
+        parts.append((k * beat, modes(.5, [[note(names[0]) if k % 4 == 0 else note(names[1]), .16, 1], [2 * note(names[0]), .09, .4]]) if k % 2 == 0 else sum(modes(.3, [[note(n), .08, 1], [2 * note(n), .05, .4]]) for n in names[1:]) * .45, .8))
+        parts.append((k * beat + beat / 2, band(white(.09), 5000, 11000) * decay(.09, .018, .002), .12))
+    for semi, length in TUNES[1] + TUNES[1]:
+        if semi is not None and at + length * beat < s:
+            f = 440 * 2 ** (semi / 12)
+            n = length * beat
+            parts.append((at, (tone(np.full(n_of(n), f)) + .4 * tone(np.full(n_of(n), 2 * f)) + .25 * tone(np.full(n_of(n), 3 * f))) * swell(n, .02, n * .4, 1), .34))
+        at += length * beat
+    x = around(s, mix(s + 1, *parts))
+    return band(np.tanh(band(x, 320, 3300) * 1.1), 280, 3600) + steady(s, lambda f: np.exp(-(np.log(f / 2600)) ** 2 / .5)) * .008
+
+
+# ---------------------------------------------------------------- the list: file, name, variants, maker, loudness in LUFS
+# One-shots are as loud as their loudest tenth of a second, loops as their loudest three seconds. The levels follow what
+# a person expects of a game: speech and events up to -16, steps and hands about -22, the air of a place about -28.
 ONE, LOOP = 'one', 'loop'
 SOUNDS = [
-    ('water', 'gasp', 1, gasp, -5), ('water', 'pant', 3, pant, -15), ('water', 'splash', 4, lambda: splash(.25), -9), ('water', 'plunge', 3, lambda: splash(1), -4),
-    ('water', 'stroke', 4, stroke, -11), ('water', 'dive', 2, dive, -3), ('water', 'surface', 2, surface, -5), ('water', 'knock', 4, knock, -11), ('water', 'drip', 6, drip, -15),
-    ('water', 'groan', 4, lambda: groan(1), -10), ('water', 'burst', 1, burst, -1),
-    ('rooms', 'carpet', 6, step_carpet, -13), ('rooms', 'tile', 6, step_tile, -12), ('rooms', 'stone', 6, step_stone, -12), ('rooms', 'wood', 6, step_wood, -12), ('rooms', 'wet', 5, step_wet, -10), ('rooms', 'squelch', 5, squelch, -15),
-    ('rooms', 'latch', 2, lambda: hall(latch(), .4, .2), -8), ('rooms', 'doorGlass', 1, door_glass, -6), ('rooms', 'doorHeavy', 1, door_heavy, -3), ('rooms', 'doorLocked', 1, door_locked, -6), ('rooms', 'unlock', 1, unlock, -6),
-    ('rooms', 'type', 8, tap_key, -14), ('rooms', 'keypad', 3, keypad, -12), ('rooms', 'ok', 1, lambda: chime(784, 1175), -12), ('rooms', 'item', 1, lambda: chime(587, 784, 1175), -11), ('rooms', 'bad', 1, refuse, -9),
-    ('rooms', 'paper', 3, paper, -13), ('rooms', 'rustle', 4, rustle, -15), ('rooms', 'whirl', 1, whirl, -5), ('rooms', 'reveal', 1, reveal, -8), ('rooms', 'safe', 1, safe_open, -6), ('rooms', 'tick', 2, tick, -20), ('rooms', 'hiss', 2, hiss, -20), ('rooms', 'pusher', 2, pusher, -11), ('rooms', 'parcel', 4, parcel, -11), ('rooms', 'keys', 2, jingle, -11), ('rooms', 'chair', 2, chair, -11), ('rooms', 'phone', 1, phone, -7), ('rooms', 'handset', 1, pickup_phone, -12),
-    ('rooms', 'coffee', 1, coffee, -9), ('rooms', 'printer', 1, printer, -8), ('rooms', 'settle', 3, lambda: groan(.55), -17),
-    ('rooms', 'robotMove', 3, robot_move, -14), ('rooms', 'robotTurn', 2, robot_turn, -15), ('rooms', 'robotHello', 1, lambda: voice((392, 587, .16), (587, 523, .1), (523, 880, .24)), -11),
-    ('rooms', 'robotGoal', 1, lambda: voice((523, 659, .12), (659, 784, .12), (784, 1175, .3)), -10), ('rooms', 'robotCrash', 1, crash, -6), ('rooms', 'lift', 1, lambda: hall(mix(1.6, (0, bell(1.4, 880, .5), 1), (.32, bell(1.2, 659, .5), 1)), 1, .35), -13),
-    ('rooms', 'whistle', 3, lambda tunes=iter(TUNES): whistle(*next(tunes)), -15), ('rooms', 'thunder', 3, lambda near=iter([True, True, False]): thunder(next(near)), -2), ('rooms', 'alarm', 1, alarm, -27), ('rooms', 'relay', 1, lambda: modes(.08, PLASTIC), -20),
-    # Loops: the number of variants is replaced by LOOP, the level is the average one.
-    ('water', 'flood', LOOP, flood, -27), ('water', 'under', LOOP, under, -20),
-    ('rooms', 'air', LOOP, air, -33), ('rooms', 'shaft', LOOP, shaft, -32), ('rooms', 'fan', LOOP, fan, -30), ('rooms', 'belt', LOOP, belt, -27), ('rooms', 'clock', LOOP, clock, -38), ('rooms', 'tube', LOOP, tube, -34), ('rooms', 'rain', LOOP, rain, -24),
+    ('water', 'gasp', 1, gasp, -16), ('water', 'pant', 3, pant, -21), ('water', 'splash', 4, lambda: splash(.25), -18), ('water', 'plunge', 3, lambda: splash(1), -14),
+    ('water', 'stroke', 4, stroke, -19), ('water', 'dive', 2, dive, -14), ('water', 'surface', 2, surface, -16), ('water', 'knock', 4, knock, -20), ('water', 'drip', 6, drip, -21),
+    ('water', 'groan', 4, lambda: groan(1), -18), ('water', 'heart', 1, heart, -19), ('water', 'burst', 1, burst, -10),
+    ('rooms', 'carpet', 6, step_carpet, -23), ('rooms', 'tile', 6, step_tile, -22), ('rooms', 'stone', 6, step_stone, -22), ('rooms', 'wood', 6, step_wood, -22), ('rooms', 'wet', 5, step_wet, -20), ('rooms', 'squelch', 5, squelch, -23), ('rooms', 'cloth', 4, cloth, -31),
+    ('rooms', 'latch', 2, lambda: hall(latch(), .4, .2), -19), ('rooms', 'doorGlass', 1, door_glass, -17), ('rooms', 'doorHeavy', 1, door_heavy, -14), ('rooms', 'doorLocked', 1, door_locked, -17), ('rooms', 'unlock', 1, unlock, -17), ('rooms', 'grille', 1, grille, -17),
+    ('ui', 'type', 8, tap_key, -26), ('rooms', 'keypad', 3, keypad, -20), ('rooms', 'ok', 1, lambda: chime(784, 1175), -19), ('rooms', 'item', 1, lambda: chime(587, 784, 1175), -18), ('rooms', 'bad', 1, refuse, -18),
+    ('rooms', 'paper', 3, paper, -22), ('rooms', 'rustle', 4, rustle, -24), ('rooms', 'whirl', 1, whirl, -16), ('rooms', 'reveal', 1, reveal, -16), ('rooms', 'safe', 1, safe_open, -15), ('rooms', 'tick', 2, tick, -27), ('rooms', 'hiss', 2, hiss, -23), ('rooms', 'pusher', 2, pusher, -19), ('rooms', 'parcel', 4, parcel, -19), ('rooms', 'keys', 2, jingle, -19), ('rooms', 'chair', 2, chair, -20), ('rooms', 'phone', 1, phone, -15), ('rooms', 'handset', 1, pickup_phone, -20),
+    ('rooms', 'coffee', 1, coffee, -19), ('rooms', 'printer', 1, printer, -19), ('rooms', 'settle', 3, lambda: groan(.55), -22),
+    ('rooms', 'robotMove', 3, robot_move, -21), ('rooms', 'robotTurn', 2, robot_turn, -21), ('rooms', 'robotHello', 1, lambda: voice((392, 587, .16), (587, 523, .1), (523, 880, .24)), -17),
+    ('rooms', 'robotGoal', 1, lambda: voice((523, 659, .12), (659, 784, .12), (784, 1175, .3)), -17), ('rooms', 'robotCrash', 1, crash, -15), ('rooms', 'lift', 1, lambda: hall(mix(1.6, (0, bell(1.4, 880, .5), 1), (.32, bell(1.2, 659, .5), 1)), 1, .35), -19),
+    ('rooms', 'whistle', 3, lambda tunes=iter(TUNES): whistle(*next(tunes)), -20), ('rooms', 'thunder', 3, lambda near=iter([True, True, False]): thunder(next(near)), -12), ('rooms', 'alarm', 1, alarm, -27), ('rooms', 'relay', 1, lambda: modes(.08, PLASTIC), -24),
+    ('rooms', 'gust', 3, gust, -23), ('rooms', 'bird', 4, lambda kinds=iter(range(4)): bird(next(kinds)), -24), ('rooms', 'siren', 1, siren, -29), ('rooms', 'pipe', 3, pipe, -22), ('rooms', 'cooler', 2, cooler, -21), ('rooms', 'radiator', 3, radiator, -23),
+    ('rooms', 'beep', 2, lambda f=iter([1760, 2090]): beep(next(f)), -23), ('rooms', 'tubeRush', 3, tube_rush, -19), ('rooms', 'deskBell', 1, lambda: hall(bell(1.6, 2093, .42), .8, .2), -20), ('rooms', 'debris', 2, debris, -20), ('rooms', 'spark', 3, spark, -20),
+    ('ui', 'uiMove', 2, lambda: modes(.05, [[1900, .006, 1], [950, .01, .6]], .02), -33), ('ui', 'uiPress', 3, ui_press, -24), ('ui', 'uiBack', 1, ui_back, -24), ('ui', 'uiOn', 1, lambda: ui_two(740, 988), -24), ('ui', 'uiOff', 1, lambda: ui_two(740, 554), -24),
+    ('ui', 'uiOpen', 1, ui_open, -21), ('ui', 'uiClose', 1, ui_close, -22), ('ui', 'uiSend', 1, ui_send, -21), ('ui', 'uiReceive', 1, ui_receive, -20), ('ui', 'uiGood', 1, lambda: chime(784, 988, 1319), -18), ('ui', 'uiBad', 1, refuse, -18), ('ui', 'uiPlace', 2, ui_place, -20), ('ui', 'uiStart', 1, ui_start, -17),
+    # Loops: the number of variants is replaced by LOOP.
+    ('water', 'flood', LOOP, flood, -24), ('water', 'under', LOOP, under, -20), ('water', 'pour', LOOP, pour, -25),
+    ('rooms', 'air', LOOP, air, -29), ('rooms', 'shaft', LOOP, shaft, -28), ('rooms', 'wind', LOOP, wind, -27), ('rooms', 'fan', LOOP, fan, -27), ('rooms', 'belt', LOOP, belt, -23), ('rooms', 'press', LOOP, press, -21), ('rooms', 'clock', LOOP, clock, -28), ('rooms', 'tube', LOOP, tube, -31), ('rooms', 'rain', LOOP, rain, -22), ('rooms', 'fire', LOOP, fire, -21), ('rooms', 'radio', LOOP, radio, -23),
+    ('music', 'title', LOOP, music_title, -23), ('music', 'calm', LOOP, music_calm, -24), ('music', 'work', LOOP, music_work, -24), ('music', 'tense', LOOP, music_tense, -23), ('music', 'after', LOOP, music_after, -23),
 ]
-SEAM, GAP, RATE = .25, .06, {'water': '72k', 'rooms': '72k'}
+SEAM, GAP, RATE = .25, .06, {'water': '72k', 'rooms': '72k', 'ui': '64k', 'music': '64k'}
 
 
 def main(out):
     out.mkdir(parents=True, exist_ok=True)
     files, table = {}, {}
     for file, name, kind, make, level in SOUNDS:
-        track = files.setdefault(file, [np.zeros(n_of(GAP))])
-        takes = []
-        for _ in range(1 if kind == LOOP else kind):
-            x = band(make(), 25, order=1) if kind != LOOP else make()
-            if kind == LOOP:
-                x = x * 10 ** (level / 20) / np.sqrt(np.mean(x ** 2))
+        sides = 2 if file == 'music' else 1
+        track = files.setdefault(file, [np.zeros((n_of(GAP), sides))])
+        takes, loop, heard = [], kind == LOOP, []
+        for _ in range(1 if loop else kind):
+            x = make().reshape(-1, sides)
+            if not loop:
+                x = band(x[:, 0], 25, order=1)[:, None]
+            window = 3 if loop else .1
+            x = limit(x * 10 ** ((level - loudness(x, window)) / 20))
+            heard.append((loudness(x, window), loudness(small_speaker(x), window)))
+            if loop:
                 m = n_of(SEAM)
                 body, x = len(x), np.concatenate([x[-m:], x, x[:m]])
             else:
-                x = x * 10 ** (level / 20) / np.max(np.abs(x))
                 # What is too quiet to hear only costs space.
-                loud = np.nonzero(np.abs(x) > 10 ** ((level - 52) / 20))[0]
+                loud = np.nonzero(np.abs(x[:, 0]) > np.abs(x).max() * 10 ** (-52 / 20))[0]
                 x = x[:loud[-1] + 1]
                 m = min(n_of(.02), len(x) // 4)
-                x[-m:] *= np.linspace(1, 0, m)
+                x[-m:] *= np.linspace(1, 0, m)[:, None]
             start = sum(map(len, track)) / SR
-            takes.append([round(start + (SEAM if kind == LOOP else 0), 4), round((body if kind == LOOP else len(x)) / SR, 4)])
-            track += [x, np.zeros(n_of(GAP))]
-        table[name] = {'file': file, 'loop': kind == LOOP, 'takes': takes}
+            takes.append([round(start + (SEAM if loop else 0), 4), round((body if loop else len(x)) / SR, 4)])
+            track += [x, np.zeros((n_of(GAP), sides))]
+        full, small = np.mean(heard, 0)
+        table[name] = {'file': file, 'loop': loop, 'takes': takes, 'loud': round(float(full), 1), 'small': round(float(small), 1)}
+        print(f'{name:11} {full:6.1f} LUFS, on a small speaker {small:6.1f}')
+        assert abs(full - level) < 2.5, f'{name} is {full:.1f} LUFS instead of {level}'
     for file, track in files.items():
         x = np.concatenate(track)
         wav = out / f'{file}.wav'
         wavfile.write(wav, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16))
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'libopus', '-b:a', RATE[file], '-ac', '1', '-application', 'audio', '-map_metadata', '-1', '-fflags', '+bitexact', str(out / f'{file}.webm')], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'libopus', '-b:a', RATE[file], '-ac', str(x.shape[1]), '-application', 'audio', '-map_metadata', '-1', '-fflags', '+bitexact', str(out / f'{file}.webm')], check=True)
         print(f'{file}: {len(x) / SR:.1f} s, {(out / f"{file}.webm").stat().st_size / 1e6:.2f} MB, peak {20 * np.log10(np.abs(x).max()):.1f} dB')
     (out / 'sounds.json').write_text(json.dumps(table, separators=(',', ':')))
 
