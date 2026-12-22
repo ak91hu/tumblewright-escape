@@ -8,7 +8,7 @@ const rad = THREE.MathUtils.degToRad;
 
 /** Upholstery: a pad with a rounded outline and swelling faces. `bend` lifts it, -1 to 1 along both sides. */
 function cushion(b: Builder, m: MaterialName, at: V3, [w, d, t]: V3, bend: (x: number, y: number) => number, rot: V3 = [0, 0, 0]) {
-  const n = [8, 4, 2][b.detail], row = n + 1, pos: number[] = [], uv: number[] = [], idx: number[] = [], rim = (i: number, j: number) => i === 0 || j === 0 || i === n || j === n;
+  const n = [8, 4, 3][b.detail], row = n + 1, pos: number[] = [], uv: number[] = [], idx: number[] = [], rim = (i: number, j: number) => i === 0 || j === 0 || i === n || j === n;
   for (const side of [1, -1]) for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
     const u = Math.sin((i / n - 0.5) * Math.PI), v = Math.sin((j / n - 0.5) * Math.PI), r = Math.max(Math.abs(u), Math.abs(v)), k = r ? r / (Math.abs(u) ** 5 + Math.abs(v) ** 5) ** 0.2 : 1, x = u * k, y = v * k;
     pos.push((x * w) / 2, (y * d) / 2, (side * t * (1 - r ** 6) ** 0.45) / 2 + bend(x, y));
