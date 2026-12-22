@@ -37,7 +37,7 @@ export function robotBody(b: Builder) {
     b.lathe('alu', [s * 0.168, 0, 0.065], [[0.0425, 0.017], [0.0425, 0.0225], [0.0405, 0.0245], [0.037, 0.0245], [0.034, 0.0195], [0.018, 0.0195], [0.016, 0.0255], [0.013, 0.0265], [0, 0.0265]], 32, turn);
     b.in([s * 0.1875, 0, 0.065], (s * Math.PI) / 2, () => screws(b, [0, 1, 2, 3, 4].map((k) => [0.026 * Math.cos(k * 1.2566), 0.026 * Math.sin(k * 1.2566)]), { r: 0.0035, m: 'robotDark' }));
     // Seams of the side panels and what holds them.
-    b.trim(() => skin(b, 'robotDark', [0.236, 0.392], [s * 1.62 - 0.0065, s * 1.62 + 0.0065], 0.0004));
+    b.trim(() => skin(b, 'robotDark', [0.236, 0.392], [s * 1.62 - 0.0065, s * 1.62 + 0.0065], 0.0011));
   }
   // Neck in a bellows.
   b.lathe('rubber', [0, 0, 0.533], [[0.052, 0], [0.052, 0.006], ...[0, 1, 2, 3].flatMap((k): [number, number][] => [[0.046, 0.009 + k * 0.012], [0.041, 0.015 + k * 0.012]]), [0.044, 0.056], [0.044, 0.064]], 32);
@@ -50,10 +50,10 @@ export function robotBody(b: Builder) {
   }
   b.trim(() => skin(b, 'led', [0.272, 0.276], [-0.016, 0.016], 0.003));
   // Service door on the back: a joint around it, slots for the air, four screws.
-  skin(b, 'robotDark', [0.243, 0.388], [Math.PI - 0.62, Math.PI + 0.62], 0.0003);
-  skin(b, 'shell', [0.2455, 0.3855], [Math.PI - 0.603, Math.PI + 0.603], 0.0014);
-  for (let k = 0; k < 6; k++) b.trim(() => skin(b, 'robotDark', [0.262 + k * 0.011, 0.267 + k * 0.011], [Math.PI - 0.34, Math.PI + 0.34], 0.0017));
-  b.trim(() => { for (const s of [-1, 1]) for (const z of [0.256, 0.375]) { const a = Math.PI + s * 0.53, r = waist(z) + 0.0013; b.pose([Math.sin(a) * r, Math.cos(a) * r, z], [0, 0, Math.PI - a], () => b.pose([0, 0, 0], [0.0965, 0, 0], () => screws(b, [[0, 0]], { r: 0.0038 }))); } });
+  skin(b, 'robotDark', [0.243, 0.388], [Math.PI - 0.62, Math.PI + 0.62], 0.0011);
+  skin(b, 'shell', [0.2455, 0.3855], [Math.PI - 0.603, Math.PI + 0.603], 0.0026);
+  for (let k = 0; k < 6; k++) b.trim(() => skin(b, 'robotDark', [0.262 + k * 0.011, 0.267 + k * 0.011], [Math.PI - 0.34, Math.PI + 0.34], 0.0038));
+  b.trim(() => { for (const s of [-1, 1]) for (const z of [0.256, 0.375]) { const a = Math.PI + s * 0.53, r = waist(z) + 0.0025; b.pose([Math.sin(a) * r, Math.cos(a) * r, z], [0, 0, Math.PI - a], () => b.pose([0, 0, 0], [0.0965, 0, 0], () => screws(b, [[0, 0]], { r: 0.0038 }))); } });
   // Contacts where it charges.
   b.trim(() => { for (const s of [-1, 1]) b.box('alu', [s * 0.022, -0.1895, 0.066], [0.02, 0.004, 0.012], { bevel: 0.001 }); });
   // Tray on its bracket, with a ribbed mat between the rails.

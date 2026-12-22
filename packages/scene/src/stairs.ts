@@ -1,4 +1,6 @@
 import type { Builder, V3 } from './builder.ts';
+import { around, hinge, screws } from './fittings.ts';
+import { tube } from './ruin.ts';
 
 /**
  * The stairwell behind the fire door of the office, in the same coordinates as the office. It is the prologue
@@ -68,6 +70,19 @@ export function buildStairs(b: Builder) {
   rod(b, 'pipeRed', [x1 - 0.16, y0 + 0.16, bottom], [x1 - 0.16, y0 + 0.16, top], 0.07, 24);
   for (let z = bottom + 1; z < top; z += 1.6) b.cyl('stairSteel', [x1 - 0.16, y0 + 0.16, z], 0.08, 0.05, { segs: 24 });
   rod(b, 'plasticWhite', [x0 + 0.05, y1 - 0.03, 2.6], [x0 + 0.05, y0 + 0.05, 2.6], 0.012, 10);
+  b.trim(() => {
+    // Flanges of the riser with their bolts, clips of the conduit, a junction box, and the seal and stay of the window.
+    for (let z = bottom + 1.8; z < top; z += 3.3) {
+      const x = x1 - 0.16, y = y0 + 0.16;
+      for (const e of [-1, 1]) b.cyl('pipeRed', [x, y, z + e * 0.011], 0.115, 0.019, { segs: 28 });
+      for (let k = 0; k < 6; k++) b.cyl('stairSteel', [x + 0.094 * Math.cos(k * 1.047), y + 0.094 * Math.sin(k * 1.047), z], 0.008, 0.066, { segs: 6 });
+    }
+    for (let k = 0; k < 7; k++) b.box('plasticWhite', [x0 + 0.045, y1 - 0.5 - k * 0.85, 2.6], [0.044, 0.018, 0.034], { bevel: 0.003 });
+    for (let k = 0; k < 4; k++) { const x = x0 + 0.5 + k * 1.15; b.cyl('stairSteel', [x, y1 - 0.12, 2.92], 0.005, 0.16, { segs: 8 }); b.cyl('stairSteel', [x, y1 - 0.12, 2.82], 0.049, 0.024, { segs: 24, rot: [0, Math.PI / 2, 0] }); }
+    b.box('plasticWhite', [x0 + 0.03, y1 - 0.9, 2.6], [0.06, 0.13, 0.13], { bevel: 0.006 });
+    for (const s of [-1, 1]) { b.box('rubber', [x0 + 0.014, wy + s * 0.614, wz], [0.02, 0.014, 1.44], { bevel: 0.003 }); b.box('rubber', [x0 + 0.014, wy, wz + s * 0.714], [0.02, 1.22, 0.014], { bevel: 0.003 }); }
+    b.box('alu', [x0 + 0.05, wy + 0.62, wz - 0.2], [0.02, 0.022, 0.12], { bevel: 0.004 });
+  });
   // The flood carried the cartons up here; they close the way to the next floor.
   b.item('washed-up cartons', () => {
     for (const [x, y, s, yaw, z] of [[-0.35, y0 + 0.5, 0.5, 0.2, HALF], [-1.1, y0 + 0.6, 0.55, -0.3, HALF], [-0.72, y0 + 1.25, 0.45, 0.6, HALF]] as const) b.box('wetCard', [x, y, z + s * 0.4], [s, s * 0.8, s * 0.8], { bevel: 0.012, rot: [0, 0, yaw] });
@@ -85,11 +100,22 @@ function flight(b: Builder, side: number, z: number) {
     const t = z + side * R * k, y = LY - TREAD * (k - 0.5);
     if (k < STEPS || side < 0) b.box('stairConcrete', [xm, y, t - (R + 0.12) / 2], [w - 0.002 * (k % 2), TREAD + 0.02, R + 0.12]);
     b.box('safetyYellow', [xm, y + side * (TREAD / 2 - 0.02), t + 0.002], [w - 0.02, 0.04, 0.005], { bevel: 0 });
+    // Two grooves in the nosing, and a foot plate under every second post.
+    b.trim(() => {
+      for (const e of [-0.008, 0.008]) b.box('hole', [xm, y + side * (TREAD / 2 - 0.02) + e, t + 0.0047], [w - 0.02, 0.0025, 0.0006], { bevel: 0 });
+      if (k % 2) b.box('stairSteel', [xr, y, t + 0.004], [0.05, 0.06, 0.008], { bevel: 0.0015 });
+    });
     const rail = z + 0.9 + side * HALF * ((LY - y) / (LY - MY));
     b.box('stairSteel', [xr, y, (t + rail) / 2], [0.012, 0.03, rail - t], { bevel: 0.002 });
   }
   b.box('stairConcrete', [xm, (LY + MY) / 2, z + side * HALF / 2 - 0.09 - 0.2 / Math.cos(ANGLE) + (side > 0 ? 0 : -0.08)], [w, RUN, 0.16], { bevel: 0, rot: [-side * ANGLE, 0, 0] });
   rod(b, 'stairSteel', [xr, LY, z + 0.9], [xr, MY, z + 0.9 + side * HALF], 0.022);
+  // Brackets of the rail along the wall.
+  if (side > 0) b.trim(() => { for (const k of [0.08, 0.36, 0.64, 0.92]) {
+    const y = LY + (MY - LY) * k, h = z + 0.9 + HALF * k;
+    tube(b, 'stairSteel', [[WELL.x1 - 0.004, y, h - 0.07], [WELL.x1 - 0.045, y, h - 0.07], [WELL.x1 - 0.068, y, h - 0.05], [WELL.x1 - 0.07, y, h - 0.018]], 0.007, 8);
+    b.cyl('stairSteel', [WELL.x1 - 0.004, y, h - 0.07], 0.034, 0.008, { segs: 20, rot: [0, Math.PI / 2, 0] });
+  } });
   if (side > 0) rod(b, 'stairSteel', [WELL.x1 - 0.07, LY, z + 0.9], [WELL.x1 - 0.07, MY, z + 0.9 + HALF], 0.02);
   else rod(b, 'stairSteel', [DX, LY + 0.05, z], [DX, LY + 0.05, z + 0.95], 0.03);
   // The collider is a smooth ramp along the step edges.
@@ -147,6 +173,15 @@ export function buildFireDoor(b: Builder) {
   b.box('alu', [W - 0.1, 0.05, 1.05], [0.12, 0.02, 0.02]);
   b.box('brushed', [W - 0.06, 0.029, 1.05], [0.05, 0.008, 0.16], { bevel: 0.002 });
   b.box('stairSteel', [0.2, 0.05, 2.03], [0.24, 0.05, 0.06], { bevel: 0.004 });
+  b.trim(() => {
+    // Kick plate and pane are held by screws; a frame of steel holds the wired glass, on both sides.
+    b.in([W / 2, -0.028, 0.16], 0, () => screws(b, around(W - 0.06, 0.28, 0.016, 3)));
+    for (const y of [-0.03, 0.03]) {
+      for (const x of [vx0, vx1]) b.box('stairSteel', [x, y, (vz0 + vz1) / 2], [0.026, 0.014, vz1 - vz0 + 0.026], { bevel: 0.003 });
+      for (const z of [vz0, vz1]) b.box('stairSteel', [(vx0 + vx1) / 2, y, z], [vx1 - vx0, 0.014, 0.026], { bevel: 0.003 });
+    }
+    for (const z of [0.25, 1.05, 1.85]) hinge(b, [0.004, 0.03, z], 'stairSteel', 0.1);
+  });
 }
 /** The moving bar of the panic hardware, same origin as the leaf. */
 export const buildPushBar = (b: Builder) => b.box('brushed', [(FIRE_DOOR.w - 0.02) / 2 + 0.02, -0.09, 1], [FIRE_DOOR.w - 0.26, 0.03, 0.034], { bevel: 0.006 });
