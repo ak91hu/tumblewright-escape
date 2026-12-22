@@ -27,8 +27,8 @@ export const GRADES: Record<StageName, Grade> = {
   stairs: { exposure: 0.8, contrast: 1.2, saturation: 0.96, tint: [1, 1, 1] },
   sorting: { exposure: 1.16, contrast: 1.22, saturation: 1.05, tint: [0.988, 1, 1.01] },
   suite: { exposure: 0.9, contrast: 1.28, saturation: 1.08, tint: [1.006, 1, 0.99] },
-  dispatch: { exposure: 1.12, contrast: 1.26, saturation: 1.08, tint: [1.02, 1, 0.965] },
-  studio: { exposure: 1, contrast: 1.2, saturation: 1.1, tint: [1, 1, 1] },
+  dispatch: { exposure: 1.2, contrast: 1.22, saturation: 1.08, tint: [1.02, 1, 0.965] },
+  studio: { exposure: 1.06, contrast: 1.2, saturation: 1.1, tint: [1, 1, 1] },
   street: { exposure: 2.05, contrast: 1.07, saturation: 0.9, tint: [0.985, 1.012, 0.985] },
 };
 

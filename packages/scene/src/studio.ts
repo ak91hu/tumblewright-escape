@@ -37,7 +37,11 @@ export const buildStudio = (b: Builder) => b.in([0, 0, STUDIO.z], 0, () => {
 /** White slab with pipes, lamps over the work and spots on the frames. */
 function roof(b: Builder) {
   b.plane('wall', [3.2, -8.9, H], [8.06, 6.26], true);
-  for (const x of [0.6, 3.1, 5.6]) for (const y of [-10.8, -8.6]) lamp(b, x, y, 1.5, 0, H);
+  for (const x of [0.6, 3.1, 5.6]) for (const y of [-10.8, -8.6]) {
+    lamp(b, x, y, 1.5, 0, H);
+    // The lamps shine at the ceiling too.
+    if (b.baking) b.plane('bakeSpot', [x, y, H - 0.128], [1.4, 0.12]);
+  }
   const along = (m: MaterialName, y: number, z: number, r: number) => {
     b.cyl(m, [3.2, y, z], r, 7.98, { segs: 24, rot: [0, Math.PI / 2, 0] });
     b.trim(() => { for (let k = 0; k < 6; k++) { const x = -0.2 + k * 1.35; b.cyl('alu', [x, y, z], r + 0.004, 0.022, { segs: 24, rot: [0, Math.PI / 2, 0] }); b.cyl('alu', [x, y, (z + H) / 2], 0.004, H - z, { segs: 8 }); } });
@@ -265,11 +269,11 @@ function dryingLine(b: Builder) {
         for (let i = 0; i <= n; i++) { const v = v0 + ((v1 - v0) * i) / n, t = -v / h, py = curl * Math.sin(t * Math.PI) * 1.4 - curl * t + off; pos.push(u0, py, v, u1, py, v); uv.push(u0, v, u1, v); if (i) { const q = i * 2; if (front) idx.push(q - 2, q, q + 1, q - 2, q + 1, q - 1); else idx.push(q - 2, q + 1, q, q - 2, q - 1, q + 1); } }
         b.mesh(m, pos, uv, idx);
       };
-      side('paper', [-w / 2, w / 2], [0, -h], 0.0006, true);
-      side('paper', [-w / 2, w / 2], [0, -h], -0.0006, false);
+      side('paper', [-w / 2, w / 2], [0, -h], -0.0006, true);
+      side('paper', [-w / 2, w / 2], [0, -h], 0.0006, false);
       const m = INKS[k % 6], q = INKS[(k + 2) % 6];
-      side(m, [-w / 2 + 0.03, w / 2 - 0.03], [-0.04, -h * (0.45 + 0.08 * (k % 3))], 0.0012, true);
-      side(q, [-w / 2 + 0.03, w / 2 - 0.03 - 0.05 * (k % 3)], [-h * 0.74, -h + 0.04], 0.0012, true);
+      side(m, [-w / 2 + 0.03, w / 2 - 0.03], [-0.04, -h * (0.45 + 0.08 * (k % 3))], -0.0014, true);
+      side(q, [-w / 2 + 0.03, w / 2 - 0.03 - 0.05 * (k % 3)], [-h * 0.74, -h + 0.04], -0.0014, true);
       for (const s of [-1, 1]) b.box('oak', [s * 0.09, 0, 0.012], [0.011, 0.013, 0.07], { bevel: 0.002 });
     });
   }

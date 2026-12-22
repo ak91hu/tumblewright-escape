@@ -331,7 +331,7 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
   }
   // Fibres scatter the reflection that the standard model would show at flat angles.
   const cloth = s.rough > 0.9 || s.tex?.kind === 'weave';
-  return lit(m, s.outdoor ? sky : room, id === 'street' && !s.outdoor ? sky : undefined, name === 'glass' ? 0.8 : s.glass ? 0.4 : soaked ? 0.75 : cloth ? 0.35 : 1, false, mapped);
+  return lit(m, s.outdoor ? sky : room, id === 'street' && !s.outdoor ? sky : undefined, name === 'glass' || name === 'tubeGlass' ? 0.8 : s.glass ? 0.4 : soaked ? 0.75 : cloth ? 0.35 : 1, false, mapped);
 }
 
 /** Dark glass that something flew through: uneven cracks run out from the hole, others join them, and the hole follows their splinters. The whole part of the uv is the number of the pane. */

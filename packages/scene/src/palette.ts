@@ -20,7 +20,7 @@ const WET_WALL = 0.96;
 const n = (m: number, cells: number, bump: number): Surface['tex'] => ({ kind: 'noise', m, cells, bump });
 
 /** Patterns that the player sees from close by: Standard and High load them once more in twice the detail. */
-export const SHARP: MaterialName[] = ['carpet', 'oak', 'parquet', 'tileDark', 'checker', 'brickWhite'];
+export const SHARP: MaterialName[] = ['carpet', 'oak', 'parquet', 'tileDark'];
 
 /** Colours and roughness come from the reference Blender scripts of the specification. */
 export const PALETTE = {
@@ -85,18 +85,19 @@ export const PALETTE = {
   boxWhite: { c: [0.68, 0.67, 0.62], c2: [0.6, 0.59, 0.55], rough: 0.82, tex: n(0.5, 420, 0.05) },
 
   // Dispatch
-  checker: { c: [0.56, 0.5, 0.4], c2: [0.03, 0.062, 0.048], rough: 0.32, coat: 0.25, tex: { kind: 'checker', m: 1.2, n: 4, cells: 160, bump: 0.12, seam: [0.05, 0.05, 0.042] } },
-  plasterWarm: { c: [0.6, 0.47, 0.31], c2: [0.54, 0.41, 0.26], rough: 0.9, tex: n(1.6, 420, 0.16) },
-  panelGreen: { c: [0.022, 0.066, 0.048], c2: [0.017, 0.052, 0.038], rough: 0.38, coat: 0.3, tex: n(0.7, 520, 0.05) },
+  checker: { c: [0.56, 0.5, 0.4], c2: [0.03, 0.062, 0.048], rough: 0.32, coat: 0.25, tex: { kind: 'checker', m: 0.8, n: 4, cells: 160, bump: 0.12, seam: [0.05, 0.05, 0.042] } },
+  plasterWarm: { c: [0.76, 0.64, 0.46], c2: [0.7, 0.575, 0.4], rough: 0.9, tex: n(1.6, 420, 0.16) },
+  panelGreen: { c: [0.042, 0.122, 0.09], c2: [0.034, 0.102, 0.075], rough: 0.38, coat: 0.3, tex: n(0.7, 520, 0.05) },
   enamelGreen: { c: [0.035, 0.36, 0.13], rough: 0.24, coat: 0.6 }, enamelAmber: { c: [0.82, 0.36, 0.025], rough: 0.24, coat: 0.6 }, enamelBlue: { c: [0.035, 0.16, 0.55], rough: 0.24, coat: 0.6 },
   leather: { c: [0.15, 0.062, 0.028], c2: [0.1, 0.04, 0.02], rough: 0.5, tex: n(0.16, 90, 0.35) },
   lampGreen: { c: [0.01, 0.16, 0.07], rough: 0.12, coat: 0.7, emit: [0.05, 0.7, 0.25], emitPower: 0.35 },
   lampWhite: { c: [0.85, 0.8, 0.7], rough: 0.4, emit: [1, 0.72, 0.42], emitPower: 1.3, bakePower: 0 },
   bulbWarm: { c: [1, 0.9, 0.7], rough: 0.3, emit: [1, 0.72, 0.4], emitPower: 9, bakePower: 0 },
-  bakeLamp: { c: [0, 0, 0], rough: 1, emit: [1, 0.7, 0.4], bakePower: 15 },
+  bakeLamp: { c: [0, 0, 0], rough: 1, emit: [1, 0.72, 0.44], bakePower: 34 },
+  tubeGlass: { c: [0.6, 0.72, 0.68], rough: 0.05, glass: 0.15 },
 
   // Print studio
-  brickWhite: { c: [0.8, 0.79, 0.76], c2: [0.7, 0.69, 0.66], rough: 0.7, tex: { kind: 'bricks', m: 0.96, n: 4, cells: 220, bump: 0.8, seam: [0.52, 0.51, 0.48] } },
+  brickWhite: { c: [0.8, 0.79, 0.76], c2: [0.7, 0.69, 0.66], rough: 0.7, tex: { kind: 'bricks', m: 0.96, n: 4, cells: 220, bump: 0.6, seam: [0.64, 0.63, 0.6] } },
   paleFloor: { c: [0.56, 0.55, 0.52], c2: [0.47, 0.46, 0.44], rough: 0.36, coat: 0.3, tex: n(2.4, 60, 0.03) },
   coral: { c: [0.78, 0.2, 0.12], c2: [0.72, 0.175, 0.105], rough: 0.55, tex: n(1.2, 600, 0.06) },
   matTeal: { c: [0.02, 0.17, 0.16], c2: [0.017, 0.15, 0.142], rough: 0.7, tex: n(0.3, 400, 0.06) },

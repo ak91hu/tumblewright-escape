@@ -30,27 +30,6 @@
       "tag": "assets-20261222-33"
     },
     {
-      "name": "brickWhite.fine.color.ktx2",
-      "chapter": "room6",
-      "size": 189169,
-      "sha256": "acd3b30865a978cebf62665e6a4d8fabf2d54f392b4c2e387fa5fd050d5e35e1",
-      "tag": "assets-20261222-33"
-    },
-    {
-      "name": "brickWhite.fine.normal.ktx2",
-      "chapter": "room6",
-      "size": 1014880,
-      "sha256": "4d8b840b75d6eb1392eb63d544a225c7793978d0f271cdae7b1a9bf81ef0c8de",
-      "tag": "assets-20261222-33"
-    },
-    {
-      "name": "brickWhite.fine.orm.ktx2",
-      "chapter": "room6",
-      "size": 143158,
-      "sha256": "ea372e685ca7de5a33ba51335ef52da84fbe61f83ea12a311d2cb1cc9c8f8c55",
-      "tag": "assets-20261222-33"
-    },
-    {
       "name": "brickWhite.normal.ktx2",
       "chapter": "room6",
       "size": 273581,
@@ -223,27 +202,6 @@
       "chapter": "room5",
       "size": 69641,
       "sha256": "415b1456449361735bf653d69898fb26b4051547ed1a81fbbe6f1f7def658001",
-      "tag": "assets-20261222-33"
-    },
-    {
-      "name": "checker.fine.color.ktx2",
-      "chapter": "room5",
-      "size": 169791,
-      "sha256": "0180cfb667a9fb3e64bb0d55cfab69f975e02fa6fda70337e82e293ea1b5d66b",
-      "tag": "assets-20261222-33"
-    },
-    {
-      "name": "checker.fine.normal.ktx2",
-      "chapter": "room5",
-      "size": 281721,
-      "sha256": "c8565318e3d70988b8ed5d4c789cdc88852787f6a0bc18280299f31330eec8ca",
-      "tag": "assets-20261222-33"
-    },
-    {
-      "name": "checker.fine.orm.ktx2",
-      "chapter": "room5",
-      "size": 81351,
-      "sha256": "751e3d64b7b6439caab4c88b4c46889e6d558413a3abb2a46191ee3dd980d85e",
       "tag": "assets-20261222-33"
     },
     {
