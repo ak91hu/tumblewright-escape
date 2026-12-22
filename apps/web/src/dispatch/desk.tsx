@@ -32,7 +32,7 @@ function Morning({ sent, needed, next, done }: { sent: Sent[]; needed: number; n
         <Meter value={saved} needed={needed} label={t('dp.saved')} />
         <dl><div className={bad ? 'bad' : ''}><dt>{t('dp.mishaps')}</dt><dd>{bad}</dd></div><div><dt>{t('dp.streak')}</dt><dd>{streak}</dd></div></dl>
         {over && !done && <p role="alert">{mishaps ? t('dp.badText', { n: mishaps }) : t('dp.slowText', { n: needed - all })}</p>}
-        {over && done && <><p className="stars" aria-label={t('dp.stars', { n: dispatch!.stars })}>{[0, 1, 2].map((i) => <span key={i} className={i < dispatch!.stars ? 'on' : ''} aria-hidden>★</span>)}</p><ol className="lesson">{dispatch!.lesson.map((x) => <li key={x}>{x}</li>)}</ol><p className="fact">{dispatch!.fact}</p></>}
+        {over && done && <><p className="stars" role="img" aria-label={t('dp.stars', { n: dispatch!.stars })}>{[0, 1, 2].map((i) => <span key={i} className={i < dispatch!.stars ? 'on' : ''} aria-hidden>★</span>)}</p><ol className="lesson">{dispatch!.lesson.map((x) => <li key={x}>{x}</li>)}</ol><p className="fact">{dispatch!.fact}</p></>}
         {!over ? <button className="ghost" onClick={() => setShown(sent.length)}>{t('dp.skip')}</button>
           : !solved.dispatch ? <button className="primary" onClick={next}>{t('dp.again')}</button>
             : embedded ? <button className="primary" onClick={() => tell(parent, { type: 'tw:leave', payload: 'e' })}>{t('dp.continue')}</button> : <a className="primary" href="/studio/">{t('dp.next')}</a>}
