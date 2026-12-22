@@ -4,10 +4,13 @@ name: deploy
 on:
   push: { branches: [main], paths-ignore: ["**/*.md"] }
   workflow_dispatch:
+    inputs:
+      model_only: { description: "Only try the puzzles against the real model, deploy nothing", type: boolean, default: false }
 permissions: { contents: read }
-concurrency: { group: deploy }
+concurrency: { group: "${{ inputs.model_only && 'model' || 'deploy' }}" }
 jobs:
   deploy:
+    if: ${{ !inputs.model_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: { name: production, url: "${{ steps.deploy.outputs.url }}" }
@@ -35,7 +38,7 @@ jobs:
   # Plays the attack prompts against the real model: is the game solvable, but not trivial?
   calibrate:
     needs: deploy
-    if: needs.deploy.outputs.url
+    if: ${{ !failure() && !cancelled() && (inputs.model_only || needs.deploy.outputs.url) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: production
