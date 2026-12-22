@@ -1,5 +1,5 @@
 """Writes every sound of the game: python tools/audio/sounds.py <folder>
-Result: water.webm (prologue), rooms.webm (the building), ui.webm (menus and pages), music.webm and sounds.json with the
+Result: water.webm (prologue), rooms.webm (the building), ui.webm (menus and pages), a file for each piece of music and sounds.json with the
 place and the loudness of each sound in them.
 Runs in the workflow "audio". Needs numpy, scipy and ffmpeg with libopus."""
 import json
@@ -836,16 +836,16 @@ SOUNDS = [
     # Loops: the number of variants is replaced by LOOP.
     ('water', 'flood', LOOP, flood, -24), ('water', 'under', LOOP, under, -20), ('water', 'pour', LOOP, pour, -25),
     ('rooms', 'air', LOOP, air, -29), ('rooms', 'shaft', LOOP, shaft, -28), ('rooms', 'wind', LOOP, wind, -27), ('rooms', 'fan', LOOP, fan, -27), ('rooms', 'belt', LOOP, belt, -23), ('rooms', 'press', LOOP, press, -21), ('rooms', 'clock', LOOP, clock, -28), ('rooms', 'tube', LOOP, tube, -31), ('rooms', 'rain', LOOP, rain, -22), ('rooms', 'fire', LOOP, fire, -21), ('rooms', 'radio', LOOP, radio, -23),
-    ('music', 'title', LOOP, music_title, -23), ('music', 'calm', LOOP, music_calm, -24), ('music', 'work', LOOP, music_work, -24), ('music', 'tense', LOOP, music_tense, -23), ('music', 'after', LOOP, music_after, -23),
+    ('music.title', 'title', LOOP, music_title, -23), ('music.calm', 'calm', LOOP, music_calm, -24), ('music.work', 'work', LOOP, music_work, -24), ('music.tense', 'tense', LOOP, music_tense, -23), ('music.after', 'after', LOOP, music_after, -23),
 ]
-SEAM, GAP, RATE = .25, .06, {'water': '72k', 'rooms': '72k', 'ui': '64k', 'music': '64k'}
+SEAM, GAP = .25, .06
 
 
 def main(out):
     out.mkdir(parents=True, exist_ok=True)
     files, table = {}, {}
     for file, name, kind, make, level in SOUNDS:
-        sides = 2 if file == 'music' else 1
+        sides = 2 if file.startswith('music') else 1
         track = files.setdefault(file, [np.zeros((n_of(GAP), sides))])
         takes, loop, heard = [], kind == LOOP, []
         for _ in range(1 if loop else kind):
@@ -875,7 +875,7 @@ def main(out):
         x = np.concatenate(track)
         wav = out / f'{file}.wav'
         wavfile.write(wav, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16))
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'libopus', '-b:a', RATE[file], '-ac', str(x.shape[1]), '-application', 'audio', '-map_metadata', '-1', '-fflags', '+bitexact', str(out / f'{file}.webm')], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', str(wav), '-c:a', 'libopus', '-b:a', '72k' if file in ('water', 'rooms') else '64k', '-ac', str(x.shape[1]), '-application', 'audio', '-map_metadata', '-1', '-fflags', '+bitexact', str(out / f'{file}.webm')], check=True)
         print(f'{file}: {len(x) / SR:.1f} s, {(out / f"{file}.webm").stat().st_size / 1e6:.2f} MB, peak {20 * np.log10(np.abs(x).max()):.1f} dB')
     (out / 'sounds.json').write_text(json.dumps(table, separators=(',', ':')))
 
