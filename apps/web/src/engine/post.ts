@@ -120,7 +120,13 @@ function mirrored(color: N, depth: N, normals: N, camera: THREE.Camera): N {
           const lo: N = before.toVar(), hi: N = t.toVar();
           for (let r = 0; r < 6; r++) { const half: N = lo.add(hi).mul(0.5).toVar(), inside: N = step(0, gap(half)).toVar(); hi.assign(mix(hi, half, inside)); lo.assign(mix(half, lo, inside)); }
           // On a real surface the gap closes; behind the edge of something nearer it stays open, and the ray goes on.
-          If(gap(hi).lessThan(t.mul(0.05).add(0.05)), () => { found.assign(1); Break(); });
+          const over: N = gap(hi).toVar(), under: N = gap(lo).toVar();
+          If(over.lessThan(t.mul(0.05).add(0.05)), () => {
+            // The crossing itself, between the last two steps: edges in the mirror stay straight.
+            gap(mix(lo, hi, under.negate().div(over.sub(under).max(1e-4)).clamp(0, 1)));
+            found.assign(1);
+            Break();
+          });
         });
         before.assign(t);
       });
