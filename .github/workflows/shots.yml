@@ -8,7 +8,7 @@ on:
       size: { description: "Size of the pictures", default: "1280x720" }
       lang: { description: "Language of the texts: en or hu", default: "en" }
       release: { description: "Publish the pictures as a release", type: boolean, default: false }
-      assets_run: { description: "Take the baked files of this trial run instead of the release", default: "" }
+      assets_run: { description: "Take the files of these trial runs (assets, audio) instead of the released ones", default: "" }
   pull_request:
     types: [labeled] # the label "shots" takes the pictures of a pull request
 permissions: { contents: read, actions: read }
@@ -43,10 +43,11 @@ jobs:
       - if: ${{ inputs.assets_run }}
         env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.assets_run }}" }
         run: |
-          [[ "$RUN" =~ ^[0-9]+$ ]]
-          gh run download "$RUN" --repo "$GITHUB_REPOSITORY" -p 'baked-*' -D trial
-          mkdir -p assets-cache && find trial -type f -exec cp {} assets-cache/ \;
-          echo '{ "repository": "'"$GITHUB_REPOSITORY"'", "files": [] }' > assets.lock.json
+          [[ "$RUN" =~ ^[0-9]+( [0-9]+)*$ ]]
+          for r in $RUN; do gh run download "$r" --repo "$GITHUB_REPOSITORY" -D "trial/$r"; done
+          # What the trial made replaces the released files of the same name.
+          mkdir -p assets-cache && find trial -type f \( -path '*/baked-*' -o -path '*/sounds/*' \) -exec cp {} assets-cache/ \;
+          jq --argjson made "$(ls assets-cache | jq -R . | jq -s .)" '.files |= map(select(.name as $n | $made | index($n) | not))' assets.lock.json > lock.tmp && mv lock.tmp assets.lock.json
       - run: pnpm assets && pnpm build:e2e
       - run: pnpm exec playwright-core install --with-deps chromium
       - env: { E2E_HEADLESS: "1", POINT: "${{ matrix.point }}", QUALITY: "${{ inputs.quality || 'standard' }}", SIZE: "${{ inputs.size || '1280x720' }}", WORDS: "${{ inputs.lang || 'en' }}" }

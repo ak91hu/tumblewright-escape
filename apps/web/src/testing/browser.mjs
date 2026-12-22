@@ -3,6 +3,8 @@
 import { registerHooks } from 'node:module';
 
 const SILENT = `data:text/javascript,${encodeURIComponent('export const said = [], played = []; export const sound = new Proxy({ speak: (text, who) => said.push([who, text]) }, { get: (own, name) => own[name] ?? ((...a) => played.push([name, ...a])) });')}`;
+// Pictures need a graphics card; without them every surface keeps its plain colour.
+const PICTURES = `data:text/javascript,${encodeURIComponent(`const none = async () => {}; export const leafTextures = [], surfaceTextures = () => ({}); export { ${['prepareTextures', 'useSmallPictures', 'loadSurfaces', 'loadBurst', 'loadLightmap', 'refineStage', 'loadPanorama'].map((x) => `none as ${x}`)} };`)}`;
 registerHooks({
   load(url, context, next) {
     if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
@@ -10,6 +12,7 @@ registerHooks({
   },
   resolve(specifier, context, next) {
     if (specifier.endsWith('/audio')) return { url: SILENT, shortCircuit: true };
+    if (specifier.endsWith('/ktx')) return { url: PICTURES, shortCircuit: true };
     try { return next(specifier, context); } catch (e) {
       if (!specifier.startsWith('.')) throw e;
       for (const end of ['.ts', '.tsx', '/index.ts']) try { return next(specifier + end, context); } catch { /* The next ending. */ }
