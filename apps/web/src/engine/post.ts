@@ -131,7 +131,8 @@ function mirrored(color: N, depth: N, normals: N, camera: THREE.Camera): N {
         before.assign(t);
       });
       const edge: N = min(min(s.x, s.y), min(s.x.oneMinus(), s.y.oneMinus())), fresnel: N = pow(dot(view, normal).negate().clamp(0, 1).oneMinus(), 5).mul(0.96).add(0.04);
-      const seen: N = min(color.sample(s.clamp(0.001, 0.999)).rgb, 12).mul(fresnel);
+      // Four taps hide the rows of the depth picture, which show as steps along slanted edges.
+      const px: N = vec2(1.6).div(screenSize), tap = (x: number, y: number): N => min(color.sample(s.add(px.mul(vec2(x, y))).clamp(0.001, 0.999)).rgb, 12), seen: N = tap(-1, -0.4).add(tap(0.4, -1)).add(tap(1, 0.4)).add(tap(-0.4, 1)).mul(0.25).mul(fresnel);
       const k: N = found.mul(smoothstep(0, 0.07, edge)).mul(share).toVar();
       out.assign(base.mul(k.mul(share).mul(0.75).oneMinus()).add(seen.mul(k)));
     });
