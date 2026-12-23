@@ -66,6 +66,7 @@ export class Prologue {
     this.world.water!.onKnock = (at, strength) => { if (this.world.time - this.#knocked > 0.4 && this.burst < 0) { this.#knocked = this.world.time; sound.knock(at, strength); } };
     this.#dive = { at: 0, length: 3.2, waking: true };
     flood.reach.value = 0;
+    this.world.swept?.update(-1, this.world.stages.get('office')!.loose!);
     this.world.stages.get('stairs')!.doors.fire.set(false, true);
     set({ mode: 'float', place: 'prologue', fade: 1, soaked: 0 });
     sound.ambience('flood');
@@ -219,7 +220,15 @@ export class Prologue {
     flood.reach.value = smooth(b, 0.6, 7);
     this.world.water!.level = floodLevel(b);
     this.world.surge!.update(b, this.world.water!.edge);
+    const { swept, stages } = this.world, from = this.#heard;
+    if (!swept || swept.handed) return;
+    swept.update(b, stages.get('office')!.loose!);
+    this.#heard = b;
+    // The three loudest blows since the last picture.
+    for (const [, x, y, z, speed, kind, stuff, against, mass, broke] of swept.impacts.filter(([t]) => t > from && t <= b && b - from < 0.5).sort((p, q) => q[4] - p[4]).slice(0, 3)) sound.impact({ at: [x, -z, y], speed, kind, stuff, against, mass, broke: Boolean(broke) });
   }
+  /** Until when the blows of the flood have been played. */
+  #heard = 0;
   /** Lets the last water run off while the player already walks. */
   settle(dt: number) {
     if (this.burst < 0 || this.burst > 18) return;
@@ -242,6 +251,7 @@ export class Prologue {
     world.water!.level = drained ? WATER_LEVEL.drained : WATER_LEVEL.low;
     world.water!.update(0, new THREE.Vector3(), 0, 0);
     world.surge!.update(99);
+    world.swept?.update(99, world.stages.get('office')!.loose!);
     flood.reach.value = 1;
     world.stages.get('stairs')!.doors.fire.set(true, true);
   }

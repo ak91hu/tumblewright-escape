@@ -4,7 +4,7 @@ import {
   pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
 import { OFFICE_SUN, OFFICE_VIEW, SOAKED, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3, VOLUMES } from '@tumblewright/scene';
-import { bakedUrl } from './baked';
+import { unpack } from './baked';
 import { leafTextures, surfaceTextures } from './ktx';
 import { noiseTexture, slopeTexture } from './textures';
 
@@ -310,6 +310,15 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     color = mix(color, vec3(0.36, 0.345, 0.32).mul(noise(vec2(along, positionWorld.y).mul(3.3)).b.mul(0.5).add(0.72)), gone);
     rough = mix(rough, 0.34, oil.mul(gone.oneMinus())).add(run.mul(0.08));
   }
+  if (name === 'stairConcrete') {
+    // Water still runs down the shaft: the landings are dark with it, and it stands where the screed is low.
+    const p: N = vec2(positionWorld.x, positionWorld.z).add(positionWorld.y.mul(0.37)).toVar(), level: N = noise(p.mul(0.19)).r.mul(0.7).add(noise(p.mul(0.83)).g.mul(0.3)).toVar(), flat: N = smoothstep(0.9, 0.99, normalWorldGeometry.y);
+    const damp: N = smoothstep(0.4, 0.54, level).mul(flat).toVar(), pool: N = smoothstep(0.545, 0.575, level).mul(flat).toVar();
+    color = color.mul(mix(1, 0.58, damp)).mul(mix(1, 0.72, pool));
+    rough = mix(rough.mul(mix(1, 0.62, damp)), 0.05, pool);
+    m.normalNode = normalize(mix(m.normalNode, normalViewGeometry, pool));
+    mirror = pool;
+  }
   if (s.wet !== undefined) {
     // Everything that stood in the flood is dark and glossy up to an uneven tide mark.
     const tide: N = noise(positionWorld.xz.add(positionWorld.y.mul(0.3)).mul(0.6)).r.mul(0.14).add(own(s.wet - 0.05)), wet: N = smoothstep(-0.015, 0.16, tide.sub(positionWorld.y)).toVar();
@@ -407,7 +416,7 @@ function foliage(sky: Room): THREE.NodeMaterial {
     // Seen against the sun, leaves glow: light comes through them, greener and warmer than what they reflect.
     const { dir, color, energy } = OFFICE_SUN, travel = vec3(...new THREE.Vector3(...toWorld(dir)).normalize().toArray()), through: N = dot(normalWorld, travel).mul(0.6).add(0.4).clamp(0, 1);
     const against: N = pow(dot(normalize(cameraPosition.sub(positionWorld)), travel).clamp(0, 1), 5).mul(1.4).add(0.7);
-    m.emissiveNode = albedo.mul(vec3(1.2, 1.28, 0.4)).mul(vec3(...color.map((c) => (c * energy * 0.36) / Math.PI) as RGB)).mul(through).mul(against);
+    m.emissiveNode = albedo.mul(vec3(1.2, 1.28, 0.4)).mul(vec3(...color.map((c) => (c * energy * 0.26) / Math.PI) as RGB)).mul(through).mul(against);
   }
   return lit(m, sky, undefined, 1, true);
 }
@@ -438,11 +447,7 @@ export function skyTexture(sun: SunSetup) {
 
 export interface ProbeSet { textures: THREE.Data3DTexture[]; mean: number }
 export async function loadProbes(stage: StageName): Promise<ProbeSet> {
-  const response = await fetch(bakedUrl(`${stage}.probes.pack`));
-  if (!response.ok) throw new Error(`Light data of ${stage} is missing`);
-  // tools/assets/pack.mjs: all high bytes, then all low bytes, deflated.
-  const bytes = new Uint8Array(await new Response(response.body!.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), count = bytes.length / 2;
-  const all = Uint16Array.from({ length: count }, (_, i) => (bytes[i] << 8) | bytes[count + i]), [x, y, z] = VOLUMES[stage].res, n = x * y * z * 4;
+  const all = await unpack(`${stage}.probes.pack`), [x, y, z] = VOLUMES[stage].res, n = x * y * z * 4;
   if (all.length !== n * 3) throw new Error(`Light data of ${stage} does not match the scene`);
   let sum = 0;
   for (let i = 3; i < all.length; i += 4) sum += THREE.DataUtils.fromHalfFloat(all[i]);

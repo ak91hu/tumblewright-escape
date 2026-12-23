@@ -1,8 +1,7 @@
-import * as THREE from 'three';
 import { rng, type Builder, type V3 } from './builder.ts';
 import { tube } from './ruin.ts';
 import { binder, cable, ceiling, glazing, print, pull } from './fittings.ts';
-import { chair, headphones, keyboard, monitor, mouse, mug, plant } from './props.ts';
+import { bunch, chair, crumpled, headphones, keyboard, monitor, mouse, mug, plant, vase, wasteBasket } from './props.ts';
 
 /** Room 4, the office of the director. It lies behind the north wall of the sorting room; same coordinates as the office. */
 export const SUITE = { x0: -0.8, x1: 7.2, y0: 21.4, y1: 28.4, h: 3 };
@@ -168,16 +167,6 @@ function southWall(b: Builder) {
   b.solid([5.3, Y0 + 0.36, 0.9], [0.3, 0.3, 1.8]);
 }
 
-/** Paper that somebody has crumpled into a ball. */
-function crumpled(b: Builder, at: V3, r: number, seed: number) {
-  const g = new THREE.IcosahedronGeometry(r, b.detail ? 1 : 2), p = g.attributes.position;
-  // The same lump at every level of detail: the shape follows from the direction.
-  const dent = (x: number, y: number, z: number) => 0.9 + 0.12 * Math.sin(x * 190 + seed) * Math.cos(y * 170 - seed * 2) + 0.07 * Math.sin(z * 310 + seed * 3);
-  for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = dent(x, y, z); p.setXYZ(i, x * k, y * k, z * k); }
-  g.computeVertexNormals();
-  g.setIndex([...Array(p.count).keys()]);
-  b.add('paper', g, at);
-}
 
 function directorsDesk(b: Builder) {
   const { x, y, monitorY } = DIRECTOR, top = 0.748;
@@ -238,10 +227,9 @@ function directorsDesk(b: Builder) {
   });
   headphones(b, x - 0.62, y - 0.12, 2.2);
   // The basket that nobody hits.
-  b.lathe('binMetal', [1.45, Y0 + 2.75, 0], [[0, 0.016], [0.12, 0.012], [0.145, 0.332], [0.142, 0.332], [0.118, 0.024], [0, 0.024]]);
-  b.solid([1.45, Y0 + 2.75, 0.16], [0.26, 0.26, 0.32]);
+  b.loose('basket', [1.45, Y0 + 2.75, 0], 0, () => { wasteBasket(b); b.solid([0, 0, 0.16], [0.26, 0.26, 0.32]); });
   const balls: V3[] = [[1.43, 2.74, 0.3], [1.5, 2.79, 0.34], [1.22, 2.54, 0.048], [1.28, 3.04, 0.048], [1.7, 2.48, 0.048], [0.92, 2.7, 0.037], [2.2, 1.9, 0.037], [4.8, 2.1, 0.048], [0.6, 3.55, 0.037]];
-  for (const [i, [bx, by, bz]] of balls.entries()) crumpled(b, [bx, Y0 + by, bz], 0.036 + (i % 3) * 0.004, i + 5);
+  for (const [i, [bx, by, bz]] of balls.entries()) b.loose('ball', [bx, Y0 + by, bz - 0.036], i * 2.1, () => crumpled(b, [0, 0, 0.036], 0.036, 5), { size: 1 + (i % 3) * 0.11 });
 }
 /** Thin cord through every one of the points. */
 const cord = (b: Builder, pts: V3[]) => b.trim(() => tube(b, 'cable', pts, 0.0019, b.detail ? 3 : 5));
@@ -256,6 +244,7 @@ function windowCorner(b: Builder) {
   b.solid([x, y, 0.4], [r * 1.7, r * 1.7, 0.8]);
   for (const [a, turn] of [[0.72, 0.1], [2.4, -0.35], [5.2, 0.3]]) chair(b, x + Math.cos(a) * 1.02, y + Math.sin(a) * 1.02, a + Math.PI / 2 + turn, { fabric: 'fabricBlue', arms: false });
   mug(b, x - 0.2, y + 0.25, 0.75, 'ceramicBlue', 1.2);
+  b.loose('vase', [x + 0.05, y - 0.02, 0.7505], 0.6, () => { vase(b); bunch(b, 0.03); });
   // Boxes from the archive; one has burst.
   for (const [k, [bx, by, yaw]] of ([[0.05, Y1 - 0.5, 0.1], [0.66, Y1 - 0.44, -0.12]] as V3[]).entries()) b.in([bx, by, 0], yaw, () => {
     b.box('cardboard', [0, 0, 0.15], [0.42, 0.34, 0.3], { bevel: 0.004 });

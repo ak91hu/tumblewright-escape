@@ -11,7 +11,7 @@ import { sound } from './audio';
 export type Mode = 'float' | 'swim' | 'push' | 'cutscene' | 'walk' | 'rest' | 'seat' | 'note' | 'tv' | 'watch' | 'keypad' | 'zoom' | 'sorter' | 'line' | 'desk' | 'board' | 'reveal' | 'dispatch' | 'tubes' | 'studio' | 'press' | 'canteen' | 'flap';
 export type Place = 'prologue' | 'office' | 'meeting' | 'sorting' | 'suite' | 'dispatch' | 'studio' | 'canteen' | 'stairs' | 'lobby' | 'street';
 export type Menu = '' | 'title' | 'pause' | 'settings' | 'chapters' | 'credits' | 'casefile' | 'confirm' | 'end';
-export interface Prompt { key: 'E' | 'Q'; label: Key; detail?: Key }
+export interface Prompt { key: 'E' | 'Q' | 'G' | 'R'; label: Key; detail?: Key }
 
 interface GameStore {
   ready: boolean; started: boolean; error: string;

@@ -5,6 +5,10 @@ import type { MaterialName } from './palette.ts';
 export type V3 = [number, number, number];
 /** Box collider in world (y-up) coordinates. */
 export interface Solid { center: V3; half: V3; yaw: number; /** Rotation around the world x axis, for ramps. */ pitch?: number }
+/** What lies about can rest on this and run into it: a box or an upright cylinder as exact as the picture, turned by a quaternion. */
+export interface Hard { at: V3; turn: [number, number, number, number]; half: V3; round?: boolean; /** What it is made of, see stuffOf. */ m: MaterialName }
+/** Something that the player can move, throw and mostly break; `kind` is one of LOOSE. `paint` gives it other materials than its kind. */
+export interface Thing { kind: string; at: V3; yaw: number; size?: number; paint?: Partial<Record<MaterialName, MaterialName>> }
 /** A quad whose picture is drawn by the app (signs, notes, screens). Corners: top-left, top-right, bottom-left. */
 export interface Label { id: string; position: V3; quaternion: [number, number, number, number]; size: [number, number] }
 
@@ -109,6 +113,10 @@ export class Builder {
   detail: 0 | 1 | 2 = 0;
   /** Set by the light baker: scenes may add large emitters instead of tiny lamps. */
   baking = false;
+  /** Set for the rooms of the game and their light: what can be moved is only listed here, and the game places it. Everywhere else it is built in place. */
+  things?: Thing[];
+  /** Set for the rooms of the game: boxes and cylinders that carry the things. */
+  hard?: Hard[];
   /** Set by the collision test: geometry grouped by object. */
   items?: { name: string; parts: THREE.BufferGeometry[] }[];
   #item?: { name: string; parts: THREE.BufferGeometry[] };
@@ -157,7 +165,33 @@ export class Builder {
     this.#item = outer;
   }
 
+  /** A thing that can be moved, `at` its foot. Its own chance leaves that of the room as it is. */
+  loose(kind: string, at: V3, yaw: number, work: () => void, { size = 1, paint }: Pick<Thing, 'size' | 'paint'> = {}) {
+    const upright = this.#frame.elements[10] > 0.999 * this.#frame.getMaxScaleOnAxis(), chance = this.random;
+    if (this.things && upright) {
+      const e = this.#frame.elements, p = new THREE.Vector3(...at).applyMatrix4(this.#frame).applyMatrix4(UP), scale = size * this.#frame.getMaxScaleOnAxis();
+      this.things.push({ kind, at: p.toArray(), yaw: yaw + Math.atan2(e[1], e[0]), ...(Math.abs(scale - 1) > 1e-4 && { size: scale }), ...(paint && { paint }) });
+      return;
+    }
+    this.random = rng([...kind].reduce((n, c) => n * 31 + c.charCodeAt(0), 7) | 0);
+    this.#paint = paint;
+    this.item(kind, () => this.in(at, yaw, work, size));
+    this.#paint = undefined;
+    this.random = chance;
+  }
+  /** Things that belong to a puzzle stay where they are. */
+  fixed(work: () => void) { const { things } = this; this.things = undefined; work(); this.things = things; }
+  #paint?: Thing['paint'];
+  #hard(name: MaterialName, at: V3, rot: V3, [x, y, z]: V3, round = false) {
+    if (!this.hard || this.#trim || [x, y, z].sort((a, b) => b - a)[1] < 0.05) return;
+    const m = rotation(rot).setPosition(...at).premultiply(this.#frame).premultiply(UP), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), f = (v: number) => Math.round(v * 1e4) / 1e4;
+    // The shapes of the physics engine stand along y, those of this file along z.
+    m.multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2)).decompose(p, q, s);
+    this.hard.push({ at: p.toArray().map(f) as V3, turn: q.toArray().map(f) as Hard['turn'], half: [x, z, y].map((v) => f((v * s.x) / 2)) as V3, m: this.#paint?.[name] ?? name, ...(round && { round }) });
+  }
+
   add(m: MaterialName, g: THREE.BufferGeometry, at: V3 = [0, 0, 0], rot: V3 = [0, 0, 0]) {
+    m = this.#paint?.[m] ?? m;
     g.applyMatrix4(rotation(rot).setPosition(...at)).applyMatrix4(this.#frame).applyMatrix4(UP);
     for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color'].includes(name)) g.deleteAttribute(name);
     if (this.#trim) g.userData.trim = true;
@@ -173,6 +207,7 @@ export class Builder {
     const uv = g.attributes.uv, du = at[0] + at[1] * 0.37, dv = at[2] + at[1];
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + du, uv.getY(i) + dv);
     this.add(m, g, at, rot);
+    this.#hard(m, at, rot, size);
     if (solid) this.solid(at, size, rot[2]);
   }
 
@@ -194,6 +229,7 @@ export class Builder {
     const g = new THREE.PlaneGeometry(w, d), uv = g.attributes.uv, p = g.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) + x - (phase?.[0] ?? 0), phase && down ? p.getY(i) - y + phase[1] : p.getY(i) + y - (phase?.[1] ?? 0));
     this.add(m, g, [x, y, z], down ? [Math.PI, 0, 0] : [0, 0, 0]);
+    if (!down) this.#hard(m, [x, y, z - 0.1], [0, 0, 0], [w, d, 0.2]);
   }
 
   /** Vertical quad; `yaw` 0 faces -y (south). */
@@ -201,18 +237,29 @@ export class Builder {
     const g = new THREE.PlaneGeometry(w, h), uv = g.attributes.uv, p = g.attributes.position;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i), p.getY(i));
     this.add(m, g, at, [Math.PI / 2, 0, yaw]);
+    this.#hard(m, at, [0, 0, yaw], [w, 0.02, h]);
   }
 
   cyl(m: MaterialName, at: V3, r: number, depth: number, { r2 = r, segs = 28, rot = [0, 0, 0], solid = false, open = false }: { r2?: number; segs?: number; rot?: V3; solid?: boolean; open?: boolean } = {}) {
     const g = new THREE.CylinderGeometry(r2, r, depth, this.segs(segs), 1, open).rotateX(Math.PI / 2), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2 * Math.PI * r, uv.getY(i) * depth);
     this.add(m, g, at, rot);
+    this.#hard(m, at, rot, [2 * Math.max(r, r2), 2 * Math.max(r, r2), depth], true);
     if (solid) this.solid(at, [r * 1.8, r * 1.8, depth]);
   }
 
   /** Solid of revolution around the vertical axis from [radius, height] points. */
   lathe(m: MaterialName, at: V3, profile: [number, number][], segs = 40, rot: V3 = [0, 0, 0]) {
     if (this.lean) { let last = profile[0]; profile = profile.filter((p, i) => !i || i === profile.length - 1 || (Math.hypot(p[0] - last[0], p[1] - last[1]) > 0.0075 && Boolean(last = p))); }
+    if (this.hard) {
+      // A foot, a stem and a top are three cylinders: neighbours of nearly the same radius go together.
+      const steps: [number, number, number][] = [];
+      for (let i = 1; i < profile.length; i++) {
+        const [r, z] = [Math.max(profile[i - 1][0], profile[i][0]), [profile[i - 1][1], profile[i][1]].sort((a, b) => a - b)], last = steps.at(-1);
+        if (last && Math.abs(last[0] - r) < 0.35 * Math.max(last[0], r)) { last[0] = Math.max(last[0], r); last[1] = Math.min(last[1], z[0]); last[2] = Math.max(last[2], z[1]); } else steps.push([r, z[0], z[1]]);
+      }
+      for (const [r, lo, hi] of steps) if (hi - lo > 0.004) this.pose(at, rot, () => this.#hard(m, [0, 0, (lo + hi) / 2], [0, 0, 0], [2 * r, 2 * r, hi - lo], true));
+    }
     this.add(m, new THREE.LatheGeometry(profile.map(([r, z]) => new THREE.Vector2(r, z)), this.segs(segs, 8)).rotateX(Math.PI / 2), at, rot);
   }
 

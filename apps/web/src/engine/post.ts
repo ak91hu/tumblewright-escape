@@ -5,18 +5,18 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { smaa } from 'three/addons/tsl/display/SMAANode.js';
 import { qa } from '../qa';
-import type { StageName } from '@tumblewright/scene';
+import { OFFICE_SUN, type StageName } from '@tumblewright/scene';
 import type { Quality } from '../settings';
 import { handheld } from '../ui/device';
 import { facet, gloss } from './materials';
 
 type N = any;
 
-export interface Preset { /** Samples per pixel of the scene pass: 1 or 4. */ samples: number; scale: number; minScale: number; shadow: number; ao: number; smaa: boolean; bloom: number; mirror: boolean; effects: 0 | 1 | 2; vignette: number }
+export interface Preset { /** Samples per pixel of the scene pass: 1 or 4. */ samples: number; scale: number; minScale: number; shadow: number; ao: number; smaa: boolean; bloom: number; mirror: boolean; effects: 0 | 1 | 2; /** Steps through the dusty air. */ shafts: number; vignette: number }
 export const PRESETS: Record<Quality, Preset> = {
-  lite: { samples: 4, scale: 0.78, minScale: 0.6, shadow: 2048, ao: 0, smaa: false, bloom: 0, mirror: false, effects: 0, vignette: 0 },
-  standard: { samples: 1, scale: 1, minScale: 0.78, shadow: 4096, ao: 0.5, smaa: true, bloom: 0.1, mirror: true, effects: 1, vignette: 0 },
-  high: { samples: 1, scale: 1.25, minScale: 0.9, shadow: 4096, ao: 1, smaa: true, bloom: 0.14, mirror: true, effects: 2, vignette: 0.16 },
+  lite: { samples: 4, scale: 0.78, minScale: 0.6, shadow: 2048, ao: 0, smaa: false, bloom: 0, mirror: false, effects: 0, shafts: 0, vignette: 0 },
+  standard: { samples: 1, scale: 1.2, minScale: 0.78, shadow: 4096, ao: 0.5, smaa: true, bloom: 0.1, mirror: true, effects: 1, shafts: 9, vignette: 0.14 },
+  high: { samples: 1, scale: 1.25, minScale: 0.9, shadow: 4096, ao: 1, smaa: true, bloom: 0.14, mirror: true, effects: 2, shafts: 20, vignette: 0.2 },
 };
 
 // The pixels of a phone are small and few: there is room to draw more of them.
@@ -26,7 +26,7 @@ for (const p of Object.values(PRESETS)) Object.assign(p, qa.override);
 /** Look of a place, applied after tone mapping. */
 export interface Grade { exposure: number; contrast: number; saturation: number; tint: [number, number, number] }
 export const GRADES: Record<StageName, Grade> = {
-  office: { exposure: 1.08, contrast: 1.26, saturation: 1.14, tint: [1.01, 1, 0.985] },
+  office: { exposure: 1.3, contrast: 1.3, saturation: 1.12, tint: [1.006, 1, 0.99] },
   stairs: { exposure: 0.8, contrast: 1.2, saturation: 0.96, tint: [1, 1, 1] },
   sorting: { exposure: 1.16, contrast: 1.24, saturation: 1.1, tint: [1, 1, 0.995] },
   suite: { exposure: 0.9, contrast: 1.28, saturation: 1.08, tint: [1.006, 1, 0.99] },
@@ -155,12 +155,12 @@ class Shafts {
   color: N;
   #sun: THREE.DirectionalLight;
   #map: N;
-  constructor(depth: N, camera: THREE.Camera, sun: THREE.DirectionalLight) {
+  constructor(depth: N, camera: THREE.Camera, sun: THREE.DirectionalLight, steps: number) {
     this.#sun = sun;
     const empty = new THREE.DepthTexture(1, 1);
     empty.compareFunction = THREE.LessEqualCompare;
     this.#map = texture(empty);
-    const inverse: N = uniform(camera.projectionMatrixInverse), world: N = uniform(camera.matrixWorld), chart: N = uniform(sun.shadow.matrix), steps = 18;
+    const inverse: N = uniform(camera.projectionMatrixInverse), world: N = uniform(camera.matrixWorld), chart: N = uniform(sun.shadow.matrix);
     const air: N = Fn(() => {
       const eye: N = world.mul(vec4(0, 0, 0, 1)).xyz.toVar(), way: N = world.mul(vec4(getViewPosition(uv(), depth.sample(uv()).r, inverse), 1)).xyz.sub(eye).toVar(), far: N = min(length(way), 18).toVar(), dir: N = normalize(way).toVar(), stride: N = far.div(steps).toVar(), shift: N = interleavedGradientNoise(screenCoordinate).toVar(), sum: N = float(0).toVar();
       Loop(steps, ({ i }: N) => {
@@ -172,10 +172,10 @@ class Shafts {
       const facing: N = dot(dir, this.#towards).toVar();
       return vec4(vec3(sum.mul(stride).mul(pow(float(1.36).sub(facing.mul(1.2)), -1.5).mul(0.64).add(0.12)).mul(this.strength)), 1);
     })();
-    const half: N = (rtt as N)(air, null, null, { type: THREE.HalfFloatType }).setResolutionScale(0.5), px: N = vec2(2).div(screenSize);
+    const half: N = (rtt as N)(air, null, null, { type: THREE.HalfFloatType }).setResolutionScale(steps > 12 ? 0.5 : 0.34), px: N = vec2(steps > 12 ? 2 : 3).div(screenSize);
     let soft: N = vec3(0);
     for (const x of [-2, 0, 2]) for (const y of [-2, 0, 2]) soft = soft.add(half.sample(screenUV.add(px.mul(vec2(x, y)))).rgb);
-    this.color = soft.div(9).mul(vec3(1, 0.86, 0.68));
+    this.color = soft.div(9).mul(vec3(...OFFICE_SUN.color));
   }
   #towards = uniform(new THREE.Vector3(0, 1, 0));
   update() {
@@ -215,16 +215,17 @@ export class Post {
       // The occlusion is filtered along the surfaces; its noise would show on bright, smooth things.
       const occlusion: N = denoise(gtao.getTextureNode(), scenePass.getTextureNode('depth'), scenePass.getTextureNode('normal'), camera), plain: N = color.sample(bend).rgb.mul(mix(1, occlusion.r, 0.92));
       let lit: N = plain;
-      if (p.effects === 2) {
-        const depth: N = scenePass.getTextureNode('depth');
-        this.#shafts = new Shafts(depth, camera, sun);
-        lit = mirrored(color, depth, scenePass.getTextureNode('normal'), camera)(plain).add(this.#shafts.color);
-      }
-      color = vec4(p.bloom ? lit.add((bloom(min(color as N, 3) as N, p.bloom, 0.35, 1.6) as N).rgb) : lit, 1);
+      const depth: N = scenePass.getTextureNode('depth');
+      if (p.effects === 2) lit = mirrored(color, depth, scenePass.getTextureNode('normal'), camera)(plain);
+      if (p.shafts) { this.#shafts = new Shafts(depth, camera, sun, p.shafts); lit = lit.add(this.#shafts.color); }
+      // Light that goes through a film and comes back from behind it is red: a warm ring around everything bright.
+      color = vec4(p.bloom ? lit.add((bloom(min(color as N, 3) as N, p.bloom, 0.35, 1.6) as N).rgb.mul(vec3(1.22, 0.98, 0.86))) : lit, 1);
     } else color = scenePass.getTextureNode('output').sample(bend);
     const shown: N = (renderOutput(color) as N).rgb, luma: N = dot(shown, vec3(0.2126, 0.7152, 0.0722));
     let out: N = mix(vec3(luma), shown, this.grade.saturation).max(0);
     out = mix(out, smoothstep(0, 1, out), this.grade.contrast.sub(1).mul(2.4)).mul(this.grade.tint);
+    // Shadows lean towards the blue of the sky, lights towards the sun, as a colourist would have it.
+    if (p.effects) out = out.add(vec3(-0.012, 0.001, 0.016).mul(luma.oneMinus().pow(2)).mul(smoothstep(0, 0.12, luma))).add(vec3(0.02, 0.006, -0.022).mul(smoothstep(0.35, 1, luma)));
     if (p.vignette) out = out.mul(float(1).sub(pow(length(screenUV.sub(0.5)).mul(1.414), 2.4).mul(p.vignette)));
     out = mix(this.eyes.colour(out), vec3(0.93, 0.95, 1), this.flash);
     this.#pipeline = new (THREE as N).RenderPipeline(renderer);

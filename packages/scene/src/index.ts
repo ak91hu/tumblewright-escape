@@ -17,6 +17,8 @@ export * from './below.ts';
 export * from './dispatch.ts';
 export * from './studio.ts';
 export * from './canteen.ts';
+export * from './loose.ts';
+export * from './tumble.ts';
 export * from './stages.ts';
 export * from './probes.ts';
 export * from './pixels.ts';

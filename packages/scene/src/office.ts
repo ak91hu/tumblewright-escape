@@ -5,7 +5,7 @@ import type { MaterialName } from './palette.ts';
 import { tube } from './ruin.ts';
 import { FIRE_DOOR, WELL } from './stairs.ts';
 import { SORTING_DOOR } from './sorting.ts';
-import { AUTUMN, chair, desk, GREEN, headphones, keyboard, laptop, monitor, mug, plant, tree } from './props.ts';
+import { AUTUMN, bottle, bunch, chair, crumpled, desk, GREEN, headphones, keyboard, laptop, monitor, mug, obstacle, plant, sideTable, tree, vase, wasteBasket } from './props.ts';
 
 /** Room 1 and the meeting row share one floor. Blender axes: +x is the window side, +y the meeting rooms. */
 export const OFFICE = { x0: -8.2, x1: 7.2, y0: -21, y1: 9, y2: 15, h: 3 };
@@ -36,7 +36,9 @@ export function buildOffice(b: Builder) {
   islands(b);
   quietZone(b);
   meetingRow(b);
-  targetDesk(b);
+  // The desk with the puzzle keeps its things, and so do the screens with notes.
+  b.fixed(() => targetDesk(b));
+  landing(b);
   lamps(b);
 }
 
@@ -162,6 +164,7 @@ function entrance(b: Builder) {
     b.anchor('phone', [0.6, -0.33, 1.15]);
     b.box('paper', [-0.5, 0.1, 0.757], [0.21, 0.297, 0.004], { bevel: 0, rot: [0, 0, 0.2] });
     mug(b, -0.1, 0.1, 0.755, 'ceramicBlue', 1);
+    vaseOn(b, [-0.85, -0.33, 1.0955]);
   });
   chair(b, -5.2, -18.4, -Math.PI / 2 + 0.3);
   b.label('company', [X0 + 0.012, -19.2, 1.5], [2.4, 0.46], Math.PI / 2);
@@ -341,7 +344,7 @@ function islands(b: Builder) {
         for (const f of [-1, 1]) {
           const y = cy + f * 0.4, id = `desk_${side}${iy}_${ix}_${f < 0 ? 'S' : 'N'}`, target = id === 'desk_R1_2_S';
           desk(b, x, y, f);
-          monitor(b, x, cy + f * 0.17, f, target ? 'lockscreen' : b.random() < 0.12 ? 'screensaver' : 'off');
+          monitor(b, x, cy + f * 0.17, f, target ? 'lockscreen' : b.random() < 0.12 ? 'screensaver' : 'off', id in DECOYS);
           if (target) continue;
           chairs.push([x + b.uniform(-0.2, 0.2), y + f * b.uniform(0.74, 1), (f < 0 ? 0 : Math.PI) + b.uniform(-0.5, 0.5)]);
           // Props use separate lanes of the desk, so they cannot cut into each other.
@@ -349,7 +352,7 @@ function islands(b: Builder) {
           if (b.random() < 0.6) keyboard(b, x, front, b.uniform(-0.04, 0.04));
           else laptop(b, x + b.uniform(-0.1, 0.1), front, b.uniform(-0.2, 0.2));
           if (b.random() < 0.5) mug(b, x + 0.5 + b.uniform(0, 0.12), y + b.uniform(-0.08, 0.08), 0.748, b.pick(['ceramic', 'ceramicBlue'] as const), b.uniform(0, 6), b.random() < 0.5);
-          if (b.random() < 0.3) b.lathe('steel', [x + 0.48, y + f * 0.28, 0.748], [[0, 0], [0.034, 0], [0.035, 0.18], [0.02, 0.21], [0.02, 0.24], [0, 0.24]], 28);
+          if (b.random() < 0.3) b.loose('bottle', [x + 0.48, y + f * 0.28, 0.748], 0, () => bottle(b));
           const left = b.random();
           if (left < 0.35) b.box('paper', [x - 0.56, y + f * 0.12, 0.75], [0.21, 0.297, 0.003], { bevel: 0, rot: [0, 0, b.uniform(-0.2, 0.2)] });
           else if (left < 0.6) headphones(b, x - 0.56, y + f * 0.1, b.uniform(0, 6));
@@ -364,6 +367,26 @@ function islands(b: Builder) {
     }
   });
   for (const [x, y, yaw] of chairs) chair(b, x, y, yaw);
+  // A basket at the end of every row, and what missed it.
+  for (const [k, cy] of [-6, -1.5, 3].entries()) for (const x of [-2.35, 0.75]) {
+    basket(b, x, cy + 0.34 * (k % 2 ? 1 : -1));
+    if (x < 0) crumple(b, x + 0.3, cy + 0.16 + k * 0.1, 0, k);
+  }
+}
+const basket = (b: Builder, x: number, y: number) => b.loose('basket', [x, y, 0], 0, () => { wasteBasket(b); b.solid([0, 0, 0.16], [0.26, 0.26, 0.32]); });
+const vaseOn = (b: Builder, at: V3) => b.loose('vase', at, at[0] * 3, () => { vase(b); bunch(b, 0.03); });
+const crumple = (b: Builder, x: number, y: number, z: number, k: number) => b.loose('ball', [x, y, z], k * 1.9, () => crumpled(b, [0, 0, 0.036], 0.036, 5));
+
+/** Between the stairs and the desks: a place to wait and to stand together. The flood comes through here first. */
+function landing(b: Builder) {
+  const top = 0.5645;
+  b.loose('sideTable', [0.92, -10.5, 0], 0, () => { sideTable(b); b.solid([0, 0, 0.28], [0.46, 0.46, 0.56]); });
+  vaseOn(b, [0.92, -10.5, top]);
+  mug(b, 1.07, -10.42, top, 'ceramicBlue', 2.4);
+  for (const [x, y, yaw] of [[1.05, -11.2, 0.2], [0.95, -9.75, 2.8]] as const) chair(b, x, y, yaw, { fabric: 'fabricBlue', arms: false });
+  plant(b, -0.4, -10.9, 0, { h: 1.25, s: 1.05 });
+  b.loose('flipchart', [-1.45, -9.3, 0], 0.5, () => { b.in([0, 0, 0.007], 0, () => obstacle(b, 'flipchart')); b.solid([0, 0.02, 0.75], [0.46, 0.4, 1.5]); });
+  chair(b, -0.35, -8.6, 2.5);
 }
 
 function targetDesk(b: Builder) {
@@ -374,7 +397,7 @@ function targetDesk(b: Builder) {
   mug(b, x + 0.43, y + 0.03, 0.748, 'ceramic', 0.35);
   b.box('notebook', [x - 0.52, y + 0.08, 0.755], [0.15, 0.21, 0.012], { bevel: 0.002, rot: [0, 0, 0.25] });
   b.cyl('alu', [x - 0.5, y + 0.09, 0.7655], 0.0045, 0.14, { segs: 12, rot: [Math.PI / 2, 0, 0.25] });
-  plant(b, x + 0.68, y + 0.2, 0.748, { h: 0.32, s: 0.42, n: 10, solid: false });
+  plant(b, x + 0.68, y + 0.2, 0.748, { h: 0.32, s: 0.42, solid: false });
   b.label('note', [x + 0.28, monitorY - 0.0156, 1.13], [0.076, 0.076], 0, 0.07);
   b.label('standup', [x - 0.27, monitorY - 0.0156, 0.905], [0.076, 0.06], 0, -0.05);
   b.anchor('note', [x + 0.28, monitorY - 0.016, 1.13]);
@@ -394,6 +417,7 @@ function quietZone(b: Builder) {
   mug(b, 5.1, -8.66, 0.436, 'ceramicBlue', 1);
   // Two magazines, one left open on its face.
   for (const [k, m] of (['bookB', 'coral'] as const).entries()) b.box(m, [4.86, -8.86, 0.4385 + k * 0.0052], [0.21, 0.275, 0.005], { bevel: 0.0008, rot: [0, 0, 0.3 + k * 0.22] });
+  vaseOn(b, [4.95, -8.62, 0.436]);
   // Bookcase on the west wall.
   b.in([X0 + 0.2, -10.8, 0], Math.PI / 2, () => {
     for (const s of [-1, 1]) b.box('oak', [s * 0.785, 0, 0.95], [0.03, 0.34, 1.9]);
@@ -536,7 +560,8 @@ function meeting(b: Builder) {
 }
 
 function lamps(b: Builder) {
-  for (const x of [-6.4, -4, -1.6, 0.8, 3.2, 5.6]) for (let y = -19.5; y < 8; y += 3) if (x < WELL.x0 - 0.5 || x > WELL.x1 + 0.5 || y > FIRE_DOOR.y + 0.7 || y < WELL.y0 - 0.8) b.plane('panel', [x, y, H - 0.004], [0.6, 1.2], true);
+  // The flood took most of the circuits: one light in five still burns, and the low sun has to do the rest.
+  for (const [i, x] of [-6.4, -4, -1.6, 0.8, 3.2, 5.6].entries()) for (let k = 0, y = -19.5; y < 8; k++, y += 3) if (x < WELL.x0 - 0.5 || x > WELL.x1 + 0.5 || y > FIRE_DOOR.y + 0.7 || y < WELL.y0 - 0.8) b.plane((i * 3 + k * 2) % 5 === 4 ? 'panel' : 'panelOff', [x, y, H - 0.004], [0.6, 1.2], true);
   for (const x of [1.2, 3.2, 5.2]) for (const y of [11, 13]) {
     b.cyl('downlight', [x, y, H - 0.003], 0.08, 0.004);
     b.lathe('alu', [x, y, H - 0.008], [[0.08, 0.008], [0.082, 0], [0.098, 0.002], [0.1, 0.008]], 32);
@@ -558,9 +583,11 @@ function lamps(b: Builder) {
 /** Trees and buildings behind the windows; the street is 12 m below. */
 export function buildOutside(b: Builder) {
   b.plane('grass', [60, 0, -12], [400, 400]);
+  // A crown reaches 1.6 times its size around the trunk; not a leaf touches the glass.
+  const clear = (h: number) => X1 + 2.4 + 1.6 * h * 0.36;
   for (let k = 0; k < 18; k++) {
-    const h = b.uniform(13, 17.5);
-    tree(b, b.uniform(12, 30), -30 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1700, size: 0.4, twigs: 2, seed: k + 3, tone: k % 5 === 2 ? AUTUMN : GREEN });
+    const h = b.uniform(12, 16.5);
+    tree(b, clear(h) + b.uniform(0, 1) ** 1.6 * 15, -30 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1700, size: 0.4, twigs: 2, seed: k + 3, tone: k % 5 === 2 ? AUTUMN : GREEN });
   }
   for (let k = 0; k < 9; k++) {
     const h = 24 + b.uniform(-6, 12), x = b.uniform(95, 150), y = -80 + k * 22;
@@ -569,7 +596,7 @@ export function buildOutside(b: Builder) {
   }
   // The trees go on past the rooms in the north.
   for (let k = 0; k < 3; k++) {
-    const h = b.uniform(13, 17.5);
-    tree(b, b.uniform(12, 30), 24 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1700, size: 0.4, twigs: 2, seed: k + 21, tone: k === 1 ? AUTUMN : GREEN });
+    const h = b.uniform(12, 16.5);
+    tree(b, clear(h) + b.uniform(0, 1) ** 1.6 * 15, 24 + k * 3 + b.uniform(-1, 1), h, h * 0.36, { z: -12, cards: 1700, size: 0.4, twigs: 2, seed: k + 21, tone: k === 1 ? AUTUMN : GREEN });
   }
 }

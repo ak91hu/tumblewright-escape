@@ -23,6 +23,7 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 14 | Magyar változat | mind a hat szoba magyarul is végigjátszható, az angol az alapértelmezett, a két nyelv szövegei hiánytalanok |
 | 15 | Játék telefonon | a játék ujjal irányítható, minden oldal és menü olvasható telefonos kijelzőn, mindkét nyelven |
 | 16 | Felhasználói élmény és 7. szoba | az átnézés találatai javítva, a büfé a földszinten mindkét nyelven, telefonon is végigjátszható, és nem hagyható ki |
+| 17 | Mozdítható világ és látvány | a tárgyak tolhatók, felvehetők, eldobhatók és törnek; az árvíz felborítja a berendezést; a növények az üvegen kívül maradnak; a kép és a hang új sütéssel a főágon |
 | 10 | Zárás | elfogadási kritériumok ellenőrizve, QA-kör lefutott |
 
 ## Állapot (2026-12-23)
@@ -34,6 +35,7 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 13 | kész: mindkét szoba végigjátszható, a kép saját sütött fénnyel átment a 8. átnézési körön |
 | 14 | kész: a böngészős próba minden szobát végigjátszik magyarul, és minden szöveg elfér |
 | 16 | kész: a teljes végigjátszás, a laptesztek és a telefonos próba a futtatókon ment végig |
+| 17 | kész: a dobás, a tolás, a törés és az árvíz nyoma a böngészős végigjátszásban is ellenőrzött; a hangokat emberi fül még nem hallotta |
 | 15 | részben: emulált telefonon kész, valódi telefonon senki sem próbálta (ADR-033) |
 | 10 | részben: lásd `qa/ACCEPTANCE.md` |
 

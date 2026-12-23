@@ -2,19 +2,21 @@ import * as THREE from 'three/webgpu';
 import { train, type Model } from '@tumblewright/classifier';
 import type { RunResult } from '@tumblewright/robot-sim';
 import { PREVIEW, type Course } from '@tumblewright/robot-sim/course';
-import { buildingKey, CANTEEN, cellCentre, DISPATCH, ENTRANCE, FIRE_DOOR, GATES, LOBBY_DOOR, LOBBY_EXIT, MEETING, MEETING_DOOR, SORTING, SORTING_DOOR, STUDIO, SUITE, SUITE_DOOR, TARGET, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3, floodLevel } from '@tumblewright/scene';
+import { buildingKey, CANTEEN, cellCentre, DISPATCH, ENTRANCE, FIRE_DOOR, GATES, LOBBY_DOOR, LOBBY_EXIT, LOOSE, lowerAt, type Lower, MEETING, MEETING_DOOR, SORTING, SORTING_DOOR, STUDIO, SUITE, SUITE_DOOR, TARGET, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3, floodLevel } from '@tumblewright/scene';
 import { drawBoard, drawCountdown, drawKeypad, desktopArt, drawRobotBoard, Picture } from '../engine/labels';
 import { moving, PLACES, rooms } from '../engine/materials';
 import { drawTill, guessRows, restRows } from '../engine/canteen-art';
 import { drawCounter, drawLane, drawNightDesk } from '../engine/dispatch-art';
 import { drawConsole, drawEye, drawInterlock, drawPhotos } from '../engine/parcel-art';
+import { loadLoose } from '../engine/loose';
 import { FLIGHT } from '../engine/papers';
 import { part } from '../engine/parts';
 import { drawBlank, drawPoster, drawStudio } from '../engine/poster-art';
 import { CourseView, Robot } from '../engine/robot';
 import { GRADES, type Post } from '../engine/post';
 import { CameraRig, POSES, quadTransform, type Frame, type Pose } from '../engine/view';
-import { Door, lowerAt, type Lower, type World } from '../engine/world';
+import { Door } from '../engine/door';
+import type { World } from '../engine/world';
 import type { Guess } from '../../../api/src/canteen.ts';
 import { parts, t, time, type Key } from '../i18n';
 import { qa } from '../qa';
@@ -25,6 +27,7 @@ import { Footprints } from './footprints';
 import { EYE_HEIGHT, Player } from './player';
 import { Prologue } from './prologue';
 import { flights } from './route';
+import { Things } from './things';
 import { PAGES } from './touch';
 import { useGame, FREE, game, PROLOGUE, say, set, type Mode, type Prompt } from './store';
 
@@ -101,6 +104,8 @@ export class Director {
   /** Closes the lower flights until the water has run off. */
   #tide: Door;
   physics: Promise<void> = Promise.resolve();
+  /** Chairs, mugs and everything else that is not screwed down. */
+  things: Things;
   #stagesReady = new Set<string>(['building']);
   #lampYaw = 0;
 
@@ -111,6 +116,9 @@ export class Director {
     const gate: Solid = { center: toWorld([(WELL.x0 + FIRE_DOOR.x) / 2, WELL.y1 - 2.75, -0.2]), half: [1.1, 1.6, 0.1], yaw: 0 };
     this.#tide = new Door(noGroup(), gate, () => {});
     this.prologue = new Prologue(world, this.player, () => void this.#arrived());
+    this.things = new Things(world, this.player);
+    this.player.onForce = () => this.things.carry(this.camera!);
+    this.player.around = () => this.things.obstacles();
   }
 
   static async create(world: World, post: Post) {
@@ -122,7 +130,12 @@ export class Director {
 
   #setup() {
     const office = this.world.stages.get('office')!, stairs = this.world.stages.get('stairs')!, { root, anchors, pictures } = office;
-    this.physics = Player.ready().then(() => this.player.addStage('building', [...office.solids, ...stairs.solids], [...Object.values(office.doors), ...Object.values(stairs.doors), this.#tide]));
+    this.physics = Promise.all([loadLoose(), Player.ready()]).then(([{ table }]) => {
+      this.player.addStage('building', [...office.solids, ...stairs.solids], [...Object.values(office.doors), ...Object.values(stairs.doors), this.#tide]);
+      this.player.arm(table);
+      this.things.room('office');
+      this.things.room('stairs');
+    });
     this.course.onCourse = (course) => this.player.setCourse(course);
     root.add(this.course.root);
     this.world.scene.add(this.robot.root);
@@ -166,6 +179,7 @@ export class Director {
     await this.physics;
     const s = await this.world.load('sorting'), sorter = this.world.sorter!, eye = back(s.anchors.eye);
     this.player.extend('building', s.solids, [s.doors.suite]);
+    this.things.room('sorting');
     this.#interactSorting(s.anchors);
     sorter.onSeen = (parcel, verdict, n) => { sound.play('beep', { at: eye }); this.#eye({ model: this.#lineModel!, parcel, words: [t(verdict.said === 'fragile' ? 'so.fragile' : 'so.sturdy'), t(verdict.right ? 'so.right' : 'so.wrong'), `${n} / ${useSession.getState().state!.sorting!.last!.run.length}`] }); };
     sorter.onPush = () => sound.play('pusher', { at: eye, rate: 0.95 + Math.random() * 0.1 });
@@ -178,6 +192,7 @@ export class Director {
     await this.#room('sorting');
     const s = await this.world.load('suite');
     this.player.extend('building', s.solids, []);
+    this.things.room('suite');
     this.#safeKey = part(buildingKey, PLACES.suite);
     this.#safeKey.position.set(...s.anchors.safeKey);
     this.#safeKey.rotation.x = Math.PI / 2;
@@ -191,6 +206,7 @@ export class Director {
     await this.physics;
     const s = await this.world.load(name);
     this.player.extend('building', s.solids, []);
+    this.things.room(name);
     this.#interactBelow(name, s.anchors);
     if (name === 'dispatch') {
       const tubes = this.world.tubes!, desk = back(s.anchors.console), stations = back(s.anchors.stations);
@@ -231,6 +247,7 @@ export class Director {
     this.#welcome = s.report;
     this.opened.clear();
     this.#entered.clear();
+    this.things.reset();
     this.#robotFloor = undefined;
     set({ mode: 'walk', subtitle: undefined, hasKey: false, unlockedEntrance: false, place: 'office', soaked: 0, voicemail: -1, prompts: [] });
     if (chapter === 'street') {
@@ -437,6 +454,10 @@ export class Director {
     this.#targetQ = best.Q?.[0];
     const prompts: Prompt[] = [];
     for (const [key, b] of Object.entries(best) as ['E' | 'Q', [Interaction, number] | undefined][]) if (b) prompts.push({ key, label: b[0].label(), detail: b[0].detail });
+    this.things.look(camera);
+    const { held, target } = this.things, large = target && LOOSE[target.kind].drag;
+    if (held) prompts.push({ key: 'G', label: large ? 'act.letGo' : 'act.putDown' }, { key: 'R', label: large ? 'act.shove' : 'act.throw' });
+    else if (target) { prompts.push({ key: 'G', label: large ? 'act.grab' : 'act.pickUp' }); if (large && prompts.length < 2) prompts.push({ key: 'R', label: 'act.shove' }); }
     if (JSON.stringify(prompts) !== JSON.stringify(game().prompts)) set({ prompts });
   }
 
@@ -456,6 +477,9 @@ export class Director {
     else if (mode === 'walk') (key === 'E' ? this.#target : this.#targetQ)?.act();
   }
 
+  /** Picks up or puts down what is not screwed down; `hard` throws it, or gives it a shove. */
+  handle(hard: boolean) { if (game().mode === 'walk') { if (hard) this.things.hurl(this.camera!); else this.things.use(); } }
+
   setMode(mode: Mode) {
     const before = game().mode;
     if (mode === 'note' || mode === 'zoom') this.#cameFrom = before;
@@ -468,7 +492,7 @@ export class Director {
     if (directorChair && directorChair.visible === atDesk) { directorChair.visible = !atDesk; this.world.updateShadows(); }
     const chair = this.world.targetChair!, seated = mode === 'seat' || (mode === 'note' && before === 'seat');
     if (chair.visible === seated) { chair.visible = !seated; this.world.updateShadows(); }
-    if (before === 'walk' && mode !== 'walk') this.#rig.start(this.camera!);
+    if (before === 'walk' && mode !== 'walk') { this.things.drop(); this.#rig.start(this.camera!); }
     if (mode === 'walk' && before !== 'walk') this.player.glideFrom(this.camera!);
     set({ mode, prompts: [], inspected: mode === 'note' ? 'note' : mode === 'zoom' ? game().inspected : undefined });
     if (mode !== 'walk' && mode !== 'rest' && document.pointerLockElement) document.exitPointerLock();
@@ -482,6 +506,7 @@ export class Director {
   drag(dx: number, dy: number) { this.#drag.x = THREE.MathUtils.clamp(this.#drag.x - dx * 0.0016, -0.5, 0.5); this.#drag.y = THREE.MathUtils.clamp(this.#drag.y + dy * 0.0016, -0.4, 0.4); }
 
   #sitDown(at: V3, eye: number) {
+    this.things.drop();
     this.#rest = { from: this.player.position.clone() };
     this.player.glideFrom(this.camera!);
     this.player.position.copy(v3([at[0], at[1], 0]));
@@ -613,7 +638,7 @@ export class Director {
     await wait(500);
     sound.unlock(DOORS.suite);
     this.world.stages.get('sorting')!.doors.suite.set(true);
-    sound.door('heavy', DOORS.suite);
+    sound.door('wood', DOORS.suite);
     say('say.robotSuite');
     await wait(900);
     this.robot.show('happy', t('face.way'));
@@ -642,7 +667,7 @@ export class Director {
     await wait(500);
     this.world.shade('floor');
     this.world.stages.get('office')!.doors.sorting.set(true);
-    sound.door('heavy', DOORS.sorting);
+    sound.door('wood', DOORS.sorting);
     say('say.robotDoor');
     await wait(1500);
     if (this.#released) return;
@@ -984,7 +1009,8 @@ export class Director {
         if (this.player.tired > 0.5 && (this.#puff -= dt) < 0) { this.#puff = 2.4 - this.player.tired; sound.pant(this.player.tired * 0.6 - 0.1); }
         this.#whistle(dt);
         this.#zones();
-      }
+      } else if (!street && this.things.busy) this.player.settle(dt);
+      if (!street) this.things.update(dt, camera);
       if (g.soaked > 0) set({ soaked: Math.max(0, g.soaked - dt) });
       if (g.voicemail >= 0) set({ voicemail: g.voicemail + dt > VOICEMAIL ? -1 : g.voicemail + dt });
       this.#drain(dt);
@@ -1094,12 +1120,13 @@ export class Director {
   }
   #photo(camera: THREE.PerspectiveCamera, id: string) {
     const water = this.world.water!, p = (POSES as Record<string, Pose>)[id];
-    const burst = ({ camP3: 1.15, camP4: 2.4, camP5: 5, camP6: 20 } as Record<string, number>)[id];
+    const burst = ({ camP3: 1.15, camP4: 2.4, camP5: 5, camP6: 20, camP9: 20 } as Record<string, number>)[id];
     if (burst) {
       this.prologue.burst = burst;
       water.level = floodLevel(burst);
       water.update(burst, v3([0, -13.8, 0]), 0.3, burst < 9 ? 1 : 0);
       this.world.surge!.update(burst, water.edge);
+      this.world.swept?.update(burst, this.world.stages.get('office')!.loose!);
       this.world.stages.get('stairs')!.doors.fire.set(true, true);
       this.world.stages.get('stairs')!.doors.fire.group.rotation.y = 1.08;
       return;

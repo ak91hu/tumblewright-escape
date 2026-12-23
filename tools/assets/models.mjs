@@ -3,16 +3,13 @@
 // The finest level lies in a file of its own, <name>.fine.glb, which Lite never loads.
 // `desk` is the office as seen from one chair, `robot` the same around Meeting 2, for the pages that never leave it.
 // Usage: node tools/assets/models.mjs [name...]   -> assets-cache/<name>.glb
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { Accessor, Document, NodeIO } from '@gltf-transform/core';
-import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
-import { MeshoptEncoder } from 'meshoptimizer';
+import { mkdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Builder, STAGES } from '../../packages/scene/src/index.ts';
+import { Accessor, open, ordered, OUT, write } from './glb.mjs';
 import { addLightmap, LIGHTMAPS } from './lightmap.mjs';
 
-const OUT = new URL('../../assets-cache/', import.meta.url);
 /** Edge of a cell in metres. Only materials with many triangles are cut; the others stay one draw call. */
 const CELL = { office: 20, stairs: 1000, sorting: 1000, suite: 1000, dispatch: 1000, studio: 1000, canteen: 1000, street: 30 }, HEAVY = 4000;
 /** Leaf cards and weeds: vertices and indices of one plant, size of the remaining ones per level. */
@@ -120,24 +117,22 @@ function seen(name, lists, eye, { upTo, ahead }) {
 /** Nothing but mugs, keys, paper and the like: no part is larger than 40 cm. Joints and seals that only show from close by do not count. */
 const small = (list) => list.filter((g) => !g.userData.trim).every((g) => { g.computeBoundingSphere(); return g.boundingSphere.radius < 0.2; });
 
-/** Orders vertices and triangles for the compressor and the vertex cache. */
-function ordered(g) {
-  const source = g.index ? Uint32Array.from(g.index.array) : Uint32Array.from({ length: g.attributes.position.count }, (_, i) => i);
-  const [remap, unique] = MeshoptEncoder.reorderMesh(source, true, true), attributes = {};
-  for (const [name, a] of Object.entries(g.attributes)) {
-    const to = new Float32Array(unique * a.itemSize);
-    for (let i = 0; i < remap.length; i++) if (remap[i] !== 0xffffffff) for (let k = 0; k < a.itemSize; k++) to[remap[i] * a.itemSize + k] = a.array[i * a.itemSize + k];
-    attributes[name] = to;
-  }
-  return { attributes, index: unique > 65535 ? source : Uint16Array.from(source) };
-}
+/** What nothing can ever touch is left out: shapes inside another one, and what lies beyond the panes. */
+const within = (all) => {
+  const large = all.filter((h) => h.turn[3] > 0.999 && !h.round);
+  return (h) => {
+    const r = Math.hypot(...h.half);
+    return h.at[0] - r < 7.4 && !large.some((o) => o !== h && [0, 1, 2].every((i) => Math.abs(h.at[i] - o.at[i]) + r <= o.half[i]));
+  };
+};
 
-await MeshoptEncoder.ready;
 mkdirSync(OUT, { recursive: true });
 for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.keys(STAGES), ...Object.keys(VIEWS)]) {
   const view = VIEWS[file], stage = view?.stage ?? file, t = performance.now(), levels = [0, 1, 2].map((detail) => {
     const b = new Builder(), o = new Builder();
     b.detail = o.detail = detail;
+    // The rooms of the game list what can be moved; tools/assets/loose.mjs makes the pictures of those things.
+    if (!view && stage !== 'street') { b.things = []; if (!detail) b.hard = []; }
     STAGES[stage].build(b);
     STAGES[stage].outside?.(o);
     // The pages that never leave one place draw what is outside together with their room.
@@ -146,13 +141,7 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
   });
   // The desk is lit by the probes alone.
   if (LIGHTMAPS[stage] && (!view || view.lightmap)) addLightmap(stage, levels.map((l) => l.parts));
-  const open = () => {
-    const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene(stage);
-    doc.createExtension(KHRMeshQuantization).setRequired(true);
-    doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-    return { doc, scene, accessor: (array, type, normalized = false) => doc.createAccessor().setArray(array).setType(type).setNormalized(normalized).setBuffer(buffer) };
-  };
-  const base = open(), fine = open(), { doc, scene } = base, [b] = levels, count = [0, 0, 0];
+  const base = open(stage), fine = open(stage), { doc, scene } = base, [b] = levels, count = [0, 0, 0];
   const cut = (name, lists) => (view ? seen(name, lists, new THREE.Vector3(...b.anchors[view.eye]), view) : chunks(name, lists, CELL[stage], stage === 'office' ? BEHIND_GLASS : PLANTS).map((c) => ({ ...reachable(c, REACH[stage]), trim: c.trim })));
   let meshes = 0;
   for (const side of ['parts', 'outside']) for (const name of b[side].keys()) { const tiny = small(b[side].get(name)); for (const [cell, chunk] of cut(name, levels.map((l) => l[side].get(name))).entries()) {
@@ -181,8 +170,7 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : [...Object.
     });
     scene.addChild(node);
   } }
-  scene.setExtras({ solids: b.solids, labels: b.labels, anchors: b.anchors });
-  const write = async (name, { doc }) => { const bytes = await new NodeIO().registerExtensions([KHRMeshQuantization, EXTMeshoptCompression]).registerDependencies({ 'meshopt.encoder': MeshoptEncoder }).writeBinary(doc); writeFileSync(new URL(name, OUT), bytes); return (bytes.length / 1e6).toFixed(2); };
+  scene.setExtras({ solids: b.solids, labels: b.labels, anchors: b.anchors, ...(b.things && { things: b.things, hard: b.hard.filter(within(b.hard)) }) });
   const size = [await write(`${file}.glb`, base), ...(view ? [] : [await write(`${file}.fine.glb`, fine)])];
   console.log(`${file}: ${size.join(' + ')} MB, ${scene.listChildren().length} chunks, ${meshes} meshes, triangles per level ${count.join(' / ')}, ${((performance.now() - t) / 1000).toFixed(1)} s`);
 }

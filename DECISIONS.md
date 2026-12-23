@@ -248,6 +248,20 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **A ranghatárok tíz perccel nőttek** (70, 80, 100 perc).
 - **Megemelt keret:** a teljes Lite-letöltés 40 → 42 MB, mert az új szoba 1,45 MB-ot tesz hozzá (40,06 MB lett). A Standard a 70 MB-os keretben maradt.
 
+## ADR-037 – Mozdítható és törékeny tárgyak, súlyos ajtók, alacsony nap
+**Cél:** a helyszín úgy viselkedjen, ahogy kinéz. Ami nincs lecsavarozva, az mozdítható; ami törékeny, az eltörhet; a betörő víz nyomot hagy a berendezésen.
+
+- **Egy fizika két helyen.** A `Tumble` osztály a jelenetcsomagban van, ezért a játék és a sütő ugyanazt a testet, tömeget és törési küszöböt használja. Így az, amit az árvíz felborít, pontosan ott van felvehető, ahol a felvétel véget ér.
+- **Az árvíz sodrását előre számoljuk ki.** Húsz kép másodpercenként, 12 másodpercig, tárgyanként csak a változás; tömörítve 23 KB. Élőben a gyenge gép képkockája nem bírná a vízzel együtt.
+- **A szilánkok előre vágottak.** Minden törékeny tárgy darabjai kitöltik az eredeti térfogatát. Egyszerre legfeljebb 170 darab létezik, a legrégebbi tűnik el először.
+- **A tárgyak alszanak, amíg senki nem nyúl hozzájuk.** Az alvó test nem kap érintkezési pontokat, ezért mindegyik egy lépésig ébren van, és utána alszik el.
+- **Nem lehet elakadni.** A tervezett út megkerüli az elmozdított bútort; ami kikerül a szobájából, visszakerül a helyére, ha senki sem látja. A feladatokhoz tartozó tárgyak (kártya, kulcs, robot, pultok) nem dobálhatók.
+- **Két új billentyű:** `G` felvesz és letesz, `R` eldob vagy meglök; telefonon ugyanez gomb. Az `E` jelentése nem változott, ezért a feladatoknál nincs félreértés.
+- **Ajtók:** előbb a kilincs mozdul, a behúzó kar fékez, a szárny finoman ütközik. A nyitott szárny testként áll ott, ahol a képen látszik.
+- **Fény:** a mennyezeti lámpák ötöde ég, a kép fő fénye az alacsony nap. A légben látszó fénysávok Standardon is megjelennek, kevesebb mintával.
+- **A fák a házon kívül maradnak.** Teszt ellenőrzi, hogy egyetlen lombkorona sem ér az ablaküvegig.
+- **Megemelt keretek:** a játék saját kódja 0,28 → 0,29 MB (0,285 lett), mert a mozdítható tárgyak és az ajtók új kódot hoztak; a `/prompt-injection/` oldal 3 → 3,1 MB (3,06 lett).
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|

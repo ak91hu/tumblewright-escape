@@ -84,13 +84,13 @@ export function coffeeTable(b: Builder) {
 
 /** Bar stool with a sewn seat, a gas spring and a ring for the feet. */
 export function barStool(b: Builder, x: number, y: number) {
-  b.item('bar stool', () => b.in([x, y, 0], 0, () => {
+  b.loose('barStool', [x, y, 0], 0, () => b.in([0, 0, 0], 0, () => {
     b.lathe('chrome', [0, 0, 0], [[0, 0], [0.198, 0], [0.202, 0.004], [0.198, 0.011], [0.11, 0.022], [0.045, 0.036], [0.03, 0.055], [0.028, 0.42], [0.02, 0.424], [0.02, 0.66], [0.06, 0.7], [0.12, 0.716], [0.12, 0.724], [0, 0.724]], 40);
     b.trim(() => { tube(b, 'chrome', Array.from({ length: 37 }, (_, i): V3 => [0.155 * Math.cos((i / 36) * 6.2832), 0.155 * Math.sin((i / 36) * 6.2832), 0.3]), 0.009, 10); for (let k = 0; k < 3; k++) tube(b, 'chrome', [[0.028 * Math.cos(k * 2.094), 0.028 * Math.sin(k * 2.094), 0.27], [0.15 * Math.cos(k * 2.094), 0.15 * Math.sin(k * 2.094), 0.3]], 0.006, 8); });
     b.lathe('fabric', [0, 0, 0.724], [[0, 0], [0.158, 0], [0.178, 0.012], [0.184, 0.03], [0.178, 0.05], [0.162, 0.061], [0.12, 0.063], [0.05, 0.057], [0, 0.056]], 40);
     b.trim(() => { tube(b, 'fabric', welt(0.369, 0.369, () => 0.753, 2), 0.0034, 5); b.cyl('anthracite', [0.09, 0, 0.7], 0.005, 0.14, { segs: 8, rot: [0, turn, 0] }); });
+    b.solid([0, 0, 0.4], [0.34, 0.34, 0.8]);
   }));
-  b.solid([x, y, 0.4], [0.34, 0.34, 0.8]);
 }
 
 /** Bands and hairlines of frosted film at eye level, so that nobody runs into the glass. */
@@ -141,15 +141,13 @@ export function oakLeaf(b: Builder, w: number, h: number) {
     for (const z of [0.62, 1.42]) b.box('brushed', [x, s * 0.0224, z], [w - 0.014, 0.001, 0.006], { bevel: 0 });
     b.trim(() => { for (const z of [0.62, 1.42]) for (const e of [-1, 1]) b.box('hole', [x, s * 0.0226, z + e * 0.0042], [w - 0.014, 0.0004, 0.0018], { bevel: 0 }); });
     b.box('brushed', [x, s * 0.0232, 0.155], [w - 0.05, 0.0016, 0.24], { bevel: 0.0006 });
-    const hx = 0.075 - w;
-    b.cyl('brushed', [hx, s * 0.0265, 1.05], 0.0265, 0.008, { segs: 32, rot: [turn, 0, 0] });
+    const hx = LEVER.x - w;
+    b.cyl('brushed', [hx, s * 0.0265, LEVER.z], 0.0265, 0.008, { segs: 32, rot: [turn, 0, 0] });
     b.cyl('brushed', [hx, s * 0.0265, 0.965], 0.0265, 0.008, { segs: 32, rot: [turn, 0, 0] });
-    tube(b, 'brushed', [[hx, s * 0.028, 1.05], [hx, s * 0.055, 1.05], [hx + 0.004, s * 0.066, 1.05], [hx + 0.016, s * 0.071, 1.05], [hx + 0.07, s * 0.072, 1.05], [hx + 0.128, s * 0.069, 1.049]], 0.0095, 14);
     b.trim(() => {
       b.in([x, s * 0.024, 0.155], s < 0 ? 0 : Math.PI, () => screws(b, around(w - 0.05, 0.24, 0.014, 0), { r: 0.0035 }));
       b.cyl('brass', [hx, s * 0.0312, 0.968], 0.008, 0.003, { segs: 18, rot: [turn, 0, 0] });
       b.box('hole', [hx, s * 0.0329, 0.968], [0.0015, 0.0005, 0.0085], { bevel: 0 });
-      b.sphere('brushed', [hx + 0.128, s * 0.069, 1.049], 0.0095, [0.6, 1, 1], 12);
     });
   }
   b.trim(() => {
@@ -157,9 +155,26 @@ export function oakLeaf(b: Builder, w: number, h: number) {
     b.box('brushed', [0.0062 - w, 0, 1.01], [0.0016, 0.024, 0.22], { bevel: 0 });
     b.box('rubber', [x, 0.0235, h - 0.006], [w - 0.02, 0.006, 0.006], { bevel: 0.002 });
   });
-  // Door closer with its folded arm, on the side of the room behind.
+  // Door closer on the side of the room behind; its arm moves, see closerArm.
   b.box('cabinetGrey', [-0.24, 0.047, h - 0.075], [0.23, 0.045, 0.055], { round: 0.006 });
-  b.trim(() => { b.cyl('steel', [-0.17, 0.047, h - 0.045], 0.009, 0.012, { segs: 14 }); b.box('steel', [-0.27, 0.056, h - 0.038], [0.22, 0.018, 0.005], { bevel: 0.001, rot: [0, 0, 0.06] }); });
+  b.trim(() => { b.cyl('steel', [-0.17, 0.047, h - 0.045], 0.011, 0.014, { segs: 14 }); for (const e of [-1, 1]) b.cyl('steel', [-0.24 + e * 0.1155, 0.047, h - 0.075], 0.012, 0.003, { segs: 18, rot: [0, turn, 0] }); });
+}
+/** Where the lever of the oak door sits: distance to the free edge, height. */
+export const LEVER = { x: 0.075, z: 1.05 };
+/** Both handles of the oak door on one spindle, with the spindle as the origin. */
+export function oakLever(b: Builder) {
+  for (const s of [-1, 1]) {
+    tube(b, 'brushed', [[0, s * 0.028, 0], [0, s * 0.055, 0], [0.004, s * 0.066, 0], [0.016, s * 0.071, 0], [0.07, s * 0.072, 0], [0.128, s * 0.069, -0.001]], 0.0095, 14);
+    b.trim(() => { b.sphere('brushed', [0.128, s * 0.069, -0.001], 0.0095, [0.6, 1, 1], 12); b.cyl('steel', [0, s * 0.031, 0], 0.013, 0.004, { segs: 20, rot: [turn, 0, 0] }); });
+  }
+}
+/** The two links of a door closer, each with its joint at the origin and lying along +x. */
+export const CLOSER = { main: 0.27, fore: 0.3 };
+export function closerArm(b: Builder, link: keyof typeof CLOSER) {
+  const l = CLOSER[link], z = link === 'main' ? 0 : 0.007;
+  b.box('steel', [l / 2, 0, z], [l, link === 'main' ? 0.024 : 0.016, 0.005], { bevel: 0.0012 });
+  for (const e of [0, l]) b.cyl('steel', [e, 0, z], 0.014, 0.0055, { segs: 20 });
+  b.trim(() => { b.cyl('brushed', [l, 0, z + 0.004], 0.007, 0.006, { segs: 6 }); if (link === 'fore') b.box('cabinetGrey', [l, 0, z - 0.012], [0.05, 0.03, 0.016], { bevel: 0.002 }); });
 }
 
 /** Lining of a doorway in a wall towards -y: a mitred frame, a seal and a strike plate. `x` is the middle of the opening. */

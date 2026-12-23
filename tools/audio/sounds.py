@@ -71,17 +71,34 @@ def latch():
     return mix(.3, (0, modes(.1, FITTING, .04), .5), (.004, band(white(.05), 1500, 8000) * decay(.05, .004), .4), (.085, modes(.16, FITTING, .05), .8), (.087, modes(.16, [[260, .03, 1], [540, .02, .5]]), .7))
 
 
+# A leaf starts to move after 12 % of its time and meets its stop after 84 % (class Door in apps/web/src/engine/world.ts).
 def door_glass():
-    air = band(white(1.5), 90, 900) * swell(1.5, .5, .9) * slow(1.5, 3, .5, 1)
-    hinge = creak(.9, 24, 41, [[640, .02, 1], [1280, .016, .6], [2350, .01, .3]], .07)
-    return hall(mix(1.9, (0, latch(), .9), (.1, modes(.4, GLASS, .02), .22), (.2, air, .16), (.3, hinge, .1), (1.5, modes(.3, GLASS, .03) + modes(.3, [[86, .05, 1.4]]), .3)), .5, .25)
+    """1.9 s: the strike lets go, the pane shivers, the floor spring hums, and the rubber stop gives."""
+    air = band(white(1.4), 90, 900) * swell(1.4, .4, .9) * slow(1.4, 3, .5, 1)
+    hinge = creak(1.1, 26, 38, [[640, .02, 1], [1280, .016, .6], [2350, .01, .3]], .07)
+    shiver = modes(.5, GLASS, .02) * slow(.5, 40, .6, 1)
+    stop = modes(.4, GLASS, .03) * .7 + modes(.4, [[74, .06, 1.6], [131, .04, .8]]) + band(white(.4), 60, 500) * decay(.4, .02)
+    return hall(mix(2.4, (0, latch(), .9), (.2, shiver, .22), (.24, air, .18), (.3, hinge, .09), (1.6, stop, .5), (1.78, modes(.3, GLASS, .03), .1)), .5, .25)
+
+
+def door_wood():
+    """2 s: the lever goes down against its spring, the seal lets go, the hinges talk, and the closer catches the leaf."""
+    spring = creak(.2, 70, 120, [[980, .012, 1], [2100, .008, .6], [3900, .005, .3]], .1)
+    bolt = mix(.2, (0, modes(.12, FITTING, .05), .8), (.004, modes(.16, [[230, .03, 1], [470, .02, .6]]), .9))
+    seal = band(white(.2), 200, 1700) * swell(.2, .02, .16, 2)
+    hinge = creak(rng.uniform(.8, 1), rng.uniform(34, 44), rng.uniform(17, 24), [[310, .024, 1], [690, .018, .7], [1480, .012, .5], [2700, .007, .2]], .14)
+    oil = band(white(1.2), 900, 4200) * swell(1.2, .3, .8) * slow(1.2, 7, .3, 1)
+    back = mix(.3, (0, modes(.12, FITTING, .06), .5), (.045, modes(.12, FITTING, .06), .25))
+    stop = modes(.5, [[61, .08, 1.6], [104, .06, 1.2], [212, .035, .7], [430, .02, .4]]) + band(white(.5), 50, 900) * decay(.5, .025)
+    return hall(mix(2.5, (0, spring, .2), (.13, bolt, .8), (.24, seal, .35), (.36, hinge, .13), (.4, oil, .035), (.62, back, .5), (1.68, stop, .6)), .7, .3)
 
 
 def door_heavy():
+    """2.2 s: the bar goes in, sheet steel groans on its hinges, and the wall takes the blow."""
     bar = mix(.4, (0, modes(.35, STEEL, .02), .5), (.02, modes(.2, FITTING, .05), .6), (.11, modes(.25, STEEL, .03), .4))
     hiss = band(white(1.4), 1400, 6500) * swell(1.4, .25, 1.1) * slow(1.4, 5, .4, 1)
     thud = modes(.9, [[47, .16, 1.6], [83, .12, 1], *STEEL]) + band(white(.9), 40, 500) * decay(.9, .05)
-    return hall(mix(2.6, (0, bar, 1), (.15, creak(1.1, 17, 36, STEEL, .1), .2), (.25, hiss, .05), (1.55, thud, .9), (1.6, modes(.2, FITTING, .05), .5)), 1.5, .5)
+    return hall(mix(2.9, (0, bar, 1), (.28, creak(1.3, 17, 36, STEEL, .1), .2), (.3, hiss, .05), (1.85, thud, .8), (1.93, modes(.2, FITTING, .05), .5), (2.1, modes(.4, STEEL, .03), .12)), 1.5, .5)
 
 
 def door_locked():
@@ -94,6 +111,116 @@ def unlock():
     turn = band(grains(.3, 500, 1800, 9000, .0012), 1500) * 1.2
     bolt = modes(.4, [[164, .06, 1.2], [420, .04, .8], *FITTING], .03)
     return hall(mix(1.2, *pins, (.42, turn, .7), (.74, bolt, 1), (.75, band(white(.1), 100, 900) * decay(.1, .02), .8)), .9, .35)
+
+
+# ---------------------------------------------------------------- things that are pushed, dropped and broken
+# What a body answers when it is struck: frequency, decay time, gain. The game changes the pitch with the weight.
+BODIES = {
+    'soft': [[74, .03, 1], [131, .022, .7], [240, .012, .3]],
+    'paper': [[108, .03, .8], [226, .022, .9], [470, .014, .6], [900, .007, .3]],
+    'plastic': [[178, .03, .8], [412, .024, 1], [905, .016, .7], [1720, .01, .45], [3150, .006, .25]],
+    'wood': [[122, .04, .9], [288, .03, 1], [612, .02, .7], [1290, .011, .4], [2400, .006, .2]],
+    'metal': [[236, .12, .5], [594, .15, .8], [1130, .12, .8], [1890, .09, .6], [3060, .06, .4], [4870, .035, .25]],
+    'ceramic': [[960, .035, .7], [2140, .05, 1], [3620, .036, .7], [5480, .022, .4], [7900, .012, .2]],
+    'glass': [[1240, .09, .7], [2790, .12, 1], [4460, .08, .6], [6710, .045, .35], [9300, .02, .15]],
+}
+# How bright the blow itself is.
+CLICK = {'soft': (90, 700), 'paper': (250, 3800), 'plastic': (900, 6000), 'wood': (400, 3600), 'metal': (1500, 9000), 'ceramic': (2200, 11000), 'glass': (2600, 13000)}
+
+
+def hit(stuff):
+    """One blow, and the little ones after it until the thing lies still."""
+    low, high = CLICK[stuff]
+    v = rng.uniform(.9, 1.12)
+    blow = lambda g: modes(.5, [[f * v, tau * rng.uniform(.8, 1.2), a * rng.uniform(.6, 1.2)] for f, tau, a in BODIES[stuff]], .015) + band(white(.5), low, high) * decay(.5, .02 if stuff in ('soft', 'paper') else .004) * g
+    parts, at, g = [(0, blow(.9), 1)], 0, 1
+    for _ in range(rng.integers(1, 4)):
+        at += rng.uniform(.05, .12) * g ** .5
+        g *= rng.uniform(.25, .5)
+        parts.append((at, blow(.6), g))
+    return mix(.9, *parts)
+
+
+def thud(soft):
+    """The floor answers: carpet swallows, a screed does not."""
+    body = modes(.4, [[52, .05, 1.2], [84, .035, 1], [150, .02, .5]] if soft else [[64, .06, 1.2], [112, .045, 1], [205, .03, .6], [390, .015, .35]], .06)
+    return mix(.45, (0, body, 1), (0, band(white(.3), 60, 480 if soft else 1500) * decay(.3, .03 if soft else .014, .002), 1.4))
+
+
+def clatter():
+    """A chair falls over: tubes, castors and shells come down one after the other."""
+    parts = [(0, thud(True), 1)]
+    for k in range(rng.integers(6, 9)):
+        at, body = .015 + abs(rng.normal(0, .17)), ('plastic', 'metal', 'plastic', 'wood')[k % 4]
+        parts.append((at, hit(body), rng.uniform(.3, .8) * np.exp(-at * 3)))
+    wheels = [(.12 + k * rng.uniform(.035, .05), modes(.05, PLASTIC, .1), .32 * np.exp(-k * .22)) for k in range(12)]
+    return hall(mix(1.3, *parts, *wheels), .5, .2)
+
+
+def shatter(stuff):
+    """The crack, a cloud of pieces that each ring at their own pitch, and the last ones that dance."""
+    glass = stuff == 'glass'
+    s, n = (1.6, 110) if glass else (1.2, 46)
+    crack = band(white(.12), 1200 if glass else 500, 14000) * decay(.12, .012 if glass else .018) * 1.6 + modes(.12, [[f, t * .4, a] for f, t, a in BODIES[stuff]], .05)
+    pieces = []
+    for _ in range(n):
+        size, at = rng.random() ** 1.7, rng.exponential(.16 if glass else .11)
+        f = (2300 + 7800 * (1 - size)) if glass else (900 + 4600 * (1 - size))
+        ring = (.035 if glass else .014) * (.4 + size)
+        pieces.append((at + .008, modes(.2, [[f, ring, 1], [f * 1.57, ring * .7, .6], [f * 2.31, ring * .45, .3]], .04), (.12 + .55 * size) * np.exp(-at * 1.8)))
+    dance = []
+    for _ in range(3):
+        f, at, gap = rng.uniform(3000, 6500) if glass else rng.uniform(1500, 3400), rng.uniform(.25, .55), rng.uniform(.07, .11)
+        for k in range(9):
+            dance.append((at, modes(.08, [[f, .02, 1], [f * 1.6, .012, .5]], .01), .22 * .8 ** k))
+            at += gap
+            gap *= .8
+    low = thud(False) if not glass else modes(.2, [[240, .02, 1]])
+    return hall(mix(s, (0, crack, 1), (0, low, .5), *pieces, *dance), .6, .22)
+
+
+def screen():
+    """A flat screen gives: a dull crunch behind plastic, and a few crumbs."""
+    crumbs = grains(.6, 260, 1800, 9000, .0022, swell(.6, .01, .55, 3))
+    return hall(mix(1, (0, hit('plastic'), .8), (.003, band(white(.09), 700, 7500) * decay(.09, .014), 1.3), (.02, crumbs, 1.1), (.05, hit('glass'), .2)), .5, .2)
+
+
+def shard(glass):
+    f, r = (rng.uniform(3000, 7200), .034) if glass else (rng.uniform(1700, 3900), .013)
+    one = lambda g: modes(.14, [[f, r, 1], [f * 1.58, r * .7, .55], [f * 2.34, r * .4, .3]], .02) * g
+    at = rng.uniform(.045, .08)
+    return mix(.4, (0, one(1), 1), (at, one(.5), 1), (at * 1.7, one(.22), 1))
+
+
+def crunch():
+    """A shoe on broken glass."""
+    return mix(.4, (0, grains(.24, 420, 2200, 11000, .0016, swell(.24, .03, .18)), 1), (.02, band(white(.2), 1500, 8000) * swell(.2, .03, .15) * slow(.2, 90, 0, 1), .35), (.05, shard(True), .3), (.13, shard(True), .16))
+
+
+def grab():
+    return mix(.3, (0, band(white(.16), 500, 3800) * swell(.16, .04, .11) * slow(.16, 45, .3, 1), .5), (.05, modes(.12, [[190, .02, 1], [420, .014, .6], [980, .007, .3]], .06), .6))
+
+
+def whoosh():
+    s = rng.uniform(.26, .36)
+    f = np.interp(time_of(s), [0, s * .45, s], [260, 900, 380])
+    return (band(white(s), 250, 1600) + band(white(s), None, 200) * np.sin(2 * np.pi * np.cumsum(f) / SR) * 2) * swell(s, s * .4, s * .5, 1.6)
+
+
+def castors():
+    """Five twin wheels on carpet: a dull rumble that stumbles over the loops."""
+    s = 5
+    x = band(white(s), 70, 420) * (.6 + .4 * slow(s, 9)) + .5 * band(white(s), 500, 2400) * slow(s, 24, .1, 1) ** 2
+    for _ in range(46):
+        i, k = n_of(rng.uniform(0, s - .1)), modes(.08, PLASTIC, .12) * rng.uniform(.1, .6)
+        x[i:i + len(k)] += k
+    return around(s, x)
+
+
+def scrape():
+    """A foot of metal or clay that is dragged over the floor."""
+    s = 4
+    return around(s, creak(s, 46, 58, [[240, .02, 1], [530, .015, .8], [1180, .009, .5]], .3) * .5 + band(white(s), 300, 2600) * slow(s, 30, .2, 1))
 
 
 # ---------------------------------------------------------------- small things
@@ -766,8 +893,11 @@ SOUNDS = [
     ('water', 'gasp', 1, gasp, -16), ('water', 'pant', 3, pant, -21), ('water', 'splash', 4, lambda: splash(.25), -18), ('water', 'plunge', 3, lambda: splash(1), -14),
     ('water', 'stroke', 4, stroke, -19), ('water', 'dive', 2, dive, -14), ('water', 'surface', 2, surface, -16), ('water', 'knock', 4, knock, -20), ('water', 'drip', 6, drip, -21),
     ('water', 'groan', 4, lambda: groan(1), -18), ('water', 'heart', 1, heart, -19), ('water', 'burst', 1, burst, -10),
-    ('rooms', 'carpet', 6, step_carpet, -23), ('rooms', 'tile', 6, step_tile, -22), ('rooms', 'stone', 6, step_stone, -22), ('rooms', 'wood', 6, step_wood, -22), ('rooms', 'wet', 5, step_wet, -20), ('rooms', 'squelch', 5, squelch, -23), ('rooms', 'cloth', 4, cloth, -31),
-    ('rooms', 'latch', 2, lambda: hall(latch(), .4, .2), -19), ('rooms', 'doorGlass', 1, door_glass, -17), ('rooms', 'doorHeavy', 1, door_heavy, -14), ('rooms', 'doorLocked', 1, door_locked, -17), ('rooms', 'unlock', 1, unlock, -17), ('rooms', 'grille', 1, grille, -17),
+    ('rooms', 'carpet', 10, step_carpet, -23), ('rooms', 'tile', 8, step_tile, -22), ('rooms', 'stone', 9, step_stone, -22), ('rooms', 'wood', 9, step_wood, -22), ('rooms', 'wet', 6, step_wet, -20), ('rooms', 'squelch', 6, squelch, -23), ('rooms', 'cloth', 4, cloth, -31),
+    ('rooms', 'latch', 2, lambda: hall(latch(), .4, .2), -19), ('rooms', 'doorGlass', 2, door_glass, -17), ('rooms', 'doorWood', 2, door_wood, -17), ('rooms', 'doorHeavy', 2, door_heavy, -14), ('rooms', 'doorLocked', 1, door_locked, -17), ('rooms', 'unlock', 1, unlock, -17), ('rooms', 'grille', 1, grille, -17),
+    *[('rooms', f'hit{stuff.capitalize()}', 5, lambda stuff=stuff: hit(stuff), level) for stuff, level in (('soft', -20), ('paper', -21), ('plastic', -19), ('wood', -19), ('metal', -19), ('ceramic', -20), ('glass', -20))],
+    ('rooms', 'thudSoft', 4, lambda: thud(True), -18), ('rooms', 'thudHard', 4, lambda: thud(False), -18), ('rooms', 'clatter', 4, clatter, -16), ('rooms', 'breakGlass', 3, lambda: shatter('glass'), -14), ('rooms', 'breakCeramic', 3, lambda: shatter('ceramic'), -14), ('rooms', 'breakScreen', 2, screen, -15),
+    ('rooms', 'shardGlass', 6, lambda: shard(True), -25), ('rooms', 'shardCeramic', 5, lambda: shard(False), -25), ('rooms', 'crunch', 5, crunch, -21), ('rooms', 'grab', 4, grab, -25), ('rooms', 'whoosh', 3, whoosh, -23),
     ('ui', 'type', 8, tap_key, -26), ('rooms', 'keypad', 3, keypad, -20), ('rooms', 'ok', 1, lambda: chime(784, 1175), -19), ('rooms', 'item', 1, lambda: chime(587, 784, 1175), -18), ('rooms', 'bad', 1, refuse, -18),
     ('rooms', 'paper', 3, paper, -22), ('rooms', 'rustle', 4, rustle, -24), ('rooms', 'whirl', 1, whirl, -16), ('rooms', 'reveal', 1, reveal, -16), ('rooms', 'safe', 1, safe_open, -15), ('rooms', 'tick', 2, tick, -27), ('rooms', 'hiss', 2, hiss, -23), ('rooms', 'pusher', 2, pusher, -19), ('rooms', 'parcel', 4, parcel, -19), ('rooms', 'keys', 2, jingle, -19), ('rooms', 'chair', 2, chair, -20), ('rooms', 'phone', 1, phone, -15), ('rooms', 'handset', 1, pickup_phone, -20),
     ('rooms', 'coffee', 1, coffee, -19), ('rooms', 'printer', 1, printer, -19), ('rooms', 'settle', 3, lambda: groan(.55), -22),
@@ -779,7 +909,7 @@ SOUNDS = [
     ('ui', 'uiMove', 2, lambda: modes(.05, [[1900, .006, 1], [950, .01, .6]], .02), -33), ('ui', 'uiPress', 3, ui_press, -24), ('ui', 'uiBack', 1, ui_back, -24), ('ui', 'uiOn', 1, lambda: ui_two(740, 988), -24), ('ui', 'uiOff', 1, lambda: ui_two(740, 554), -24),
     ('ui', 'uiOpen', 1, ui_open, -21), ('ui', 'uiClose', 1, ui_close, -22), ('ui', 'uiSend', 1, ui_send, -21), ('ui', 'uiReceive', 1, ui_receive, -20), ('ui', 'uiGood', 1, lambda: chime(784, 988, 1319), -18), ('ui', 'uiBad', 1, refuse, -18), ('ui', 'uiPlace', 2, ui_place, -20), ('ui', 'uiStart', 1, ui_start, -17),
     # Loops: the number of variants is replaced by LOOP.
-    ('water', 'flood', LOOP, flood, -24), ('water', 'under', LOOP, under, -20), ('water', 'pour', LOOP, pour, -25),
+    ('water', 'flood', LOOP, flood, -24), ('water', 'under', LOOP, under, -20), ('water', 'pour', LOOP, pour, -25), ('rooms', 'castors', LOOP, castors, -22), ('rooms', 'scrape', LOOP, scrape, -22),
     ('rooms', 'air', LOOP, air, -29), ('rooms', 'shaft', LOOP, shaft, -28), ('rooms', 'wind', LOOP, wind, -27), ('rooms', 'fan', LOOP, fan, -27), ('rooms', 'belt', LOOP, belt, -23), ('rooms', 'press', LOOP, press, -21), ('rooms', 'flaps', LOOP, flaps, -21), ('rooms', 'clock', LOOP, clock, -28), ('rooms', 'tube', LOOP, tube, -31), ('rooms', 'rain', LOOP, rain, -22), ('rooms', 'fire', LOOP, fire, -21), ('rooms', 'radio', LOOP, radio, -23),
     # The pieces are played from beginning to end; two of the moods have a second one, so that an evening does not repeat itself.
     *[(f'music.{name}', name, PIECE, None, level) for name, level in (('title', -21), ('calm', -22), ('calm2', -22), ('work', -22), ('work2', -22), ('tense', -20), ('after', -20))],

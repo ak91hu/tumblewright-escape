@@ -1,5 +1,5 @@
 import type * as THREE from 'three/webgpu';
-import { toWorld, type V3 } from '@tumblewright/scene';
+import { toWorld, type Impact, type Stuff, type V3 } from '@tumblewright/scene';
 import { LANG } from '../i18n';
 import { cues, decode, near, type Cue } from '../near';
 import { useSettings } from '../settings';
@@ -8,11 +8,14 @@ import { NEARBY, PLACES, REACH, type Ambience, type Happening } from './ambience
 
 export type Floor = 'carpet' | 'wood' | 'tile' | 'stone' | 'wet';
 type File = 'water' | 'rooms';
-interface Options { gain?: number; /** Place in Blender axes; without one the sound is heard everywhere. */ at?: V3; rate?: number; delay?: number; /** Share that goes to the echo of the room. */ echo?: number }
+interface Options { gain?: number; /** Place in Blender axes; without one the sound is heard everywhere. */ at?: V3; rate?: number; delay?: number; /** Share that goes to the echo of the room. */ echo?: number; /** Nothing above this frequency gets through. */ below?: number }
 export interface Loop { level(gain: number, seconds?: number): void; stop(seconds?: number): void }
 
 /** Names of the voices that browsers bring along, for Kate and for the others. */
 const VOICES = { en: [/zira|aria|jenny|samantha|female/i, /david|guy|mark|daniel|male/i], hu: [/noémi|noemi|mariska/i, /szabolcs|tamás|tamas/i] };
+const LEAVES = { glass: 'doorGlass', wood: 'doorWood', heavy: 'doorHeavy' } as const;
+/** What a thing sounds like when it is struck. */
+const HITS: Record<Stuff, string> = { soft: 'hitSoft', stone: 'hitWood', wood: 'hitWood', metal: 'hitMetal', glass: 'hitGlass', paper: 'hitPaper', plastic: 'hitPlastic', ceramic: 'hitCeramic' };
 const random = (a: number, b: number) => a + Math.random() * (b - a);
 
 /**
@@ -35,6 +38,7 @@ class Sound {
   #under?: Loop;
   #phone?: ReturnType<typeof setInterval>;
   #whistling = 0;
+  #dragged: Record<'castors' | 'scrape', Loop | undefined> = { castors: undefined, scrape: undefined };
   #paused = false;
   #talk?: ReturnType<typeof setTimeout>;
 
@@ -97,7 +101,7 @@ class Sound {
     } else { l.setPosition(e[12], e[13], e[14]); l.setOrientation(-e[8], -e[9], -e[10], e[4], e[5], e[6]); }
   }
 
-  #source(name: string, { gain: share = 1, at, rate = 1, delay = 0, echo = 1 }: Options, fade: number, to: AudioNode) {
+  #source(name: string, { gain: share = 1, at, rate = 1, delay = 0, echo = 1, below }: Options, fade: number, to: AudioNode) {
     const ctx = this.#ctx, cue = this.#cues?.[name], buffer = cue && this.#buffers.get(cue.file as File), gain = share * (at ? NEARBY : 1);
     if (!ctx || !cue || !buffer) return undefined;
     // Never the same take twice in a row.
@@ -110,6 +114,7 @@ class Sound {
     level.gain.setValueAtTime(fade ? 0 : gain, t);
     if (fade) level.gain.linearRampToValueAtTime(gain, t + fade);
     let last: AudioNode = src.connect(level);
+    if (below) { const dull = ctx.createBiquadFilter(); dull.type = 'lowpass'; dull.frequency.value = below; last = last.connect(dull); }
     if (at) {
       const p = ctx.createPanner(), [x, y, z] = toWorld(at);
       p.panningModel = 'HRTF';
@@ -134,6 +139,27 @@ class Sound {
       level: (gain, seconds = 0.3) => s?.level.gain.setTargetAtTime(gain, ctx!.currentTime, seconds / 3),
       stop: (seconds = 1.5) => { if (!s) return; const t = ctx!.currentTime; s.level.gain.cancelScheduledValues(t); s.level.gain.setTargetAtTime(0, t, seconds / 4); s.src.stop(t + seconds * 1.5); },
     };
+  }
+
+  // ---------------------------------------------------------------- things that are pushed, dropped and broken
+  /** Heavy things answer lower, soft floors swallow the treble, and what falls hard is loud. */
+  impact({ at, speed, kind, stuff, against, mass, broke, splinter }: Impact) {
+    const hard = Math.min(1, (speed / 4) ** 1.2), rate = random(0.94, 1.07);
+    if (splinter) { this.play(stuff === 'ceramic' ? 'shardCeramic' : 'shardGlass', { at, gain: 0.3 + 0.5 * hard, rate: random(0.8, 1.3), echo: 0.6 }); return; }
+    if (broke) this.play(kind === 'monitor' ? 'breakScreen' : stuff === 'ceramic' ? 'breakCeramic' : 'breakGlass', { at, gain: 1.1, rate: rate * (mass > 5 ? 0.82 : 1) });
+    const weight = Math.min(1.35, 0.4 + 0.32 * Math.log2(1 + mass)), muffled = against === 'soft' ? { below: 900 + 2600 * hard } : {};
+    this.play(HITS[stuff], { at, gain: hard * weight, rate: rate * Math.min(1.5, Math.max(0.6, 1.12 * (mass + 0.15) ** -0.13)), ...muffled });
+    if (mass > 0.8) this.play(against === 'soft' ? 'thudSoft' : 'thudHard', { at, gain: hard * weight, rate: rate * Math.max(0.75, 1.15 - mass * 0.02) });
+    if (mass > 4 && speed > 1.6) this.play('clatter', { at, gain: 0.35 + 0.65 * hard, rate });
+  }
+  grab(stuff: Stuff, at: V3) { this.play('grab', { at, gain: 0.9, rate: random(0.9, 1.1), echo: 0.2 }); this.play(HITS[stuff], { at, gain: 0.14, rate: random(1, 1.2), delay: 0.05, echo: 0.2 }); }
+  hurl(at: V3) { this.play('whoosh', { at, rate: random(0.9, 1.15), echo: 0.1 }); this.play('cloth', { gain: 0.9, echo: 0 }); }
+  shove(stuff: Stuff, at: V3) { this.play('grab', { at, gain: 1.1, rate: random(0.8, 0.95), echo: 0.2 }); this.play(HITS[stuff], { at, gain: 0.5, rate: random(0.8, 0.95), echo: 0.3 }); }
+  /** What rolls or is dragged over the floor; `share` is between 0 and 1. */
+  drag(kind: 'castors' | 'scrape', share: number) {
+    const now = this.#dragged[kind];
+    if (share < 0.03) { now?.stop(0.2); this.#dragged[kind] = undefined; return; }
+    (this.#dragged[kind] ??= this.loop(kind, { gain: 0.001 }, 0.05)).level(share * useSettings.getState().effects, 0.12);
   }
 
   // ---------------------------------------------------------------- the player
@@ -177,7 +203,7 @@ class Sound {
   locked(at: V3) { this.play('doorLocked', { at }); }
   unlock(at: V3) { this.play('unlock', { at }); }
   grille(at: V3) { this.play('grille', { at }); }
-  door(kind: 'glass' | 'heavy', at?: V3) { this.play(kind === 'glass' ? 'doorGlass' : 'doorHeavy', { at }); }
+  door(kind: keyof typeof LEAVES, at?: V3) { this.play(LEAVES[kind], { at }); }
   /** Feet that walk through loose paper. */
   rustle() { this.play('rustle', { gain: random(0.6, 1), rate: random(0.9, 1.15), echo: 0.2 }); }
   paper() { this.play('paper', { rate: random(0.9, 1.1), echo: 0.2 }); }

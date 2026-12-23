@@ -2,7 +2,7 @@ import type { RGB } from './palette.ts';
 import type { V3 } from './builder.ts';
 
 export interface SunSetup { /** Direction of travel, Blender axes. */ dir: V3; energy: number; color: RGB; sky: number; clouds: number; warmth: number; /** Thunderstorm at dusk; `dir` is the direction of the lightning. */ storm?: boolean }
-export const OFFICE_SUN: SunSetup = { dir: [-0.72, -0.5, -0.27], energy: 11.5, color: [1, 0.86, 0.68], sky: 1.9, clouds: 0.2, warmth: 0.12 };
+export const OFFICE_SUN: SunSetup = { dir: [-0.72, -0.5, -0.27], energy: 17, color: [1, 0.8, 0.56], sky: 1.65, clouds: 0.25, warmth: 0.16 };
 /** What the windows show. The light in the rooms is made for eyes that are used to them; outside the same eyes would only see white. */
 export const OFFICE_VIEW: SunSetup = { ...OFFICE_SUN, sky: 0.95, clouds: 0.55, warmth: 0.75 };
 export const STORM: SunSetup = { dir: [-0.42, -0.8, -0.42], energy: 0.12, color: [0.78, 0.83, 1], sky: 1, clouds: 1, warmth: 0, storm: true };

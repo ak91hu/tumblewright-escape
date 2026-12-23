@@ -99,14 +99,14 @@ You come to in a stairwell that is filling with water. Between you and the stree
 | **Runs in** | Chrome and Chromium, with WebGPU or WebGL2. Other browsers are [untested](#known-gaps) |
 | **Input** | Mouse and keyboard, or two thumbs on a touchscreen |
 | **Languages** | English (default) and Hungarian |
-| **Download** | About 38 MB on Lite, 61 MB on Standard and High, music included. The prologue starts before all of it has arrived |
+| **Download** | About 41 MB on Lite, 63 MB on Standard and High, music included. The prologue starts before all of it has arrived |
 | **Price** | Free, without advertising, tracking or an account |
 | **Built with** | TypeScript, three.js, React Three Fiber, Rapier, Hono, QuickJS, Blender Cycles |
 
 ## Contents
 
 - **Play:** [The game](#the-game) · [Room by room](#room-by-room) · [Help, time and rank](#help-time-and-rank) · [Two devices](#play-across-two-devices) · [Languages](#in-english-and-in-hungarian) · [What it teaches](#what-it-teaches) · [Controls](#controls) · [Settings](#settings) · [Accessibility](#accessibility) · [Requirements](#requirements-and-performance) · [Questions](#questions-and-answers)
-- **Build:** [Quick start](#quick-start) · [No spoilers](#no-spoilers-in-this-repository) · [Scripts](#scripts) · [Architecture](#architecture) · [How it works](#how-it-works) · [The API](#the-api) · [Assets](#assets) · [Making changes](#making-changes)
+- **Build:** [Quick start](#quick-start) · [No spoilers](#no-spoilers-in-this-repository) · [Scripts](#scripts) · [Architecture](#architecture) · [How it works](#how-it-works) · [Art direction](#art-direction) · [The API](#the-api) · [Assets](#assets) · [Making changes](#making-changes)
 - **Run:** [Security and privacy](#security-and-privacy) · [Tests and workflows](#tests-and-workflows) · [Deploy your own](#deploy-your-own-copy) · [Troubleshooting](#troubleshooting) · [Known gaps](#known-gaps) · [Licence](#licence)
 
 ## The game
@@ -282,6 +282,8 @@ The attacks of room 1 are aimed at a fictional company. Its secrets exist for on
 | | `F` | Walk to the current goal by itself, down the stairs too; any movement key takes over |
 | | `E` | Interact, sit down, stand up |
 | | `Q` or right mouse button | Inspect closely |
+| | `G` | Pick something up, take hold of furniture; press it again to put it down or let go |
+| | `R` or left mouse button | Throw what you hold; `R` also shoves a chair or a table that you look at |
 | | `V` | Replay the voicemail, once you have heard it |
 | | `Tab` | Case file: objectives, evidence, items, hints, pairing |
 | | `Esc` | Step back or pause |
@@ -302,7 +304,7 @@ Hold the phone sideways; the first tap also asks the browser for the full screen
 |---|---|
 | Left thumb, anywhere on the left | A stick appears under it: the further you push, the faster you walk. At its edge you run, or swim hard strokes |
 | Right thumb, anywhere else | Look around, also while you walk |
-| Round and wide buttons | Appear only when they do something: interact, inspect, walk to the goal, stroke, push, skip, back |
+| Round and wide buttons | Appear only when they do something: interact, inspect, pick up, throw, shove, walk to the goal, stroke, push, skip, back |
 | Two fingers | Zoom in a close-up |
 | Buttons at the top right | Case file, pause |
 
@@ -357,8 +359,8 @@ The prologue starts before the rest has arrived; everything else streams in whil
 | Preset | Goal | Render resolution | Differences |
 |---|---|---|---|
 | Lite | 30 fps, integrated graphics | 60–78 % | Baked light at half detail, no contact shadows, no real mirror image on the water |
-| Standard | 60 fps, recent laptops | 78–100 % | Contact shadows at half resolution, mirror image, restrained bloom |
-| High | 60 fps, dedicated graphics | 90–125 % | Contact shadows at full resolution, reflections on wet floors and screens, shafts of sunlight, drifting dust, splashing rain, slight vignette |
+| Standard | 60 fps, recent laptops | 78–120 % | Contact shadows at half resolution, mirror image, shafts of sunlight, restrained bloom, slight vignette |
+| High | 60 fps, dedicated graphics | 90–125 % | Contact shadows at full resolution, reflections on wet floors and screens, finer shafts of sunlight, drifting dust, splashing rain, slight vignette |
 
 The first start picks a preset from the name of the graphics chip. After that the resolution follows the machine: it falls when frames take too long, and recovers when there is room.
 
@@ -366,18 +368,18 @@ The first start picks a preset from the name of the graphics chip. After that th
 
 | Part | Size | Budget |
 |---|---|---|
-| Application core | 1.1 MB | 1.2 MB |
-| Prologue | 3.7 MB | 10 MB |
-| Room 1, with the physics engine | 26.0 MB | 46 MB |
+| Application core | 1.2 MB | 1.2 MB |
+| Prologue | 3.8 MB | 10 MB |
+| Room 1, with the physics engine | 24.1 MB | 46 MB |
 | Room 3 | 2.5 MB | 4 MB |
-| Room 4 | 3.3 MB | 4 MB |
-| Room 5 | 3.4 MB | 3.5 MB |
-| Room 6 | 3.3 MB | 3.5 MB |
-| Room 7 | 3.2 MB | 3.5 MB |
+| Room 4 | 2.8 MB | 4 MB |
+| Room 5 | 3.3 MB | 3.5 MB |
+| Room 6 | 3.2 MB | 3.5 MB |
+| Room 7 | 2.7 MB | 3.5 MB |
 | Epilogue | 11.9 MB | 12 MB |
 | Music, one piece after the other | 7.7 MB | 8 MB |
-| **Everything, Standard and High** | **66.1 MB** | 70 MB |
-| **Everything, Lite** | **40.1 MB** | 42 MB |
+| **Everything, Standard and High** | **63.1 MB** | 70 MB |
+| **Everything, Lite** | **40.8 MB** | 42 MB |
 
 Room 2 stands in the office and needs next to nothing of its own.
 
@@ -668,18 +670,87 @@ The server hands out four new courses for every submission. The browser runs the
 - **Interface:** no boxes over the picture. Texts stand on a soft shadow, colour is used as a signal only, and steps that are not due yet fade out after a few seconds; the case file keeps the full list.
 - **Finish:** one chain for all presets, from contact shadows and bloom to tone mapping and anti-aliasing, so their colours match. There is no depth of field and no motion blur.
 
+### The things
+
+Whatever is not screwed down can be moved. Chairs roll away when you walk into them, mugs and staplers can be picked up, carried and thrown, and what is brittle breaks.
+
+- **Real bodies:** chairs, tables, bins, plants, flip charts, crockery, books, keyboards and laptops are bodies of the physics engine with a mass, a centre of gravity and a surface. Push a chair low and it rolls on its castors; push it high and it falls over.
+- **Damage depends on the blow.** A mug survives the fall from a desk on carpet, but not on tiles. Glass and china are cut in advance into pieces that fill exactly the space of the whole thing; the pieces fly, come to rest, stay on the floor and crunch under your shoes.
+- **The flood does the same.** The water of the simulation pushes on the furniture of the office: chairs tip over and drift, a side table goes down, and the vase on it breaks. This is computed once, stored as a path for every thing and every shard, and handed over to the physics engine when the water has gone, so you can pick up what is left.
+- **Nothing blocks the way for good.** The planned walk leads around furniture that you have moved, and a thing that ends up outside of its room is back in its place once nobody looks.
+- **Doors have weight.** The lever goes down before the leaf moves, a closer with two arms slows it before it meets its stop, and an open leaf stands in the way like any other.
+
 ### The sound
 
 Every sound is computed from physical models: vibrating modes for steel, glass and boards, bubbles for water, sticking friction for creaks, filtered noise for wind and rain. Nothing was recorded or downloaded. Sounds come from where they happen, each room has its own echo, and under water the world goes dull. Now and then your character whistles one of three tunes, unless you forbid it.
 
 - **No place is silent.** Each of them has beds that go on all the time and things that happen now and then: wind and birds behind the office windows, the hum of the sorting hall, a radiator and capsules in the tubes of the night desk, drips and pipes in the stairwell, rain, fire and distant sirens on the street.
 - **Controls answer.** Buttons, switches, sliders and doors, a message sent and one received, a right and a wrong answer each have a sound of their own, in the menus and on the page of every room.
+- **A blow sounds like what is hit.** Paper, plastic, wood, metal, china and glass each have their own voice on soft and on hard ground, louder with the speed and deeper with the mass.
 - **Music stays in the background.** Seven composed pieces of two to three minutes share one theme and follow the story. Each is played once from beginning to end and then leaves the room to itself. A mood that returns goes on where it was left, and the music steps back when somebody speaks or the game rests.
 - **Levelled by loudness, not by peak.** The workflow measures every sound in LUFS, once for headphones and once for the small speaker of a phone, and a test checks that what happens in a place stands out of its air.
 
 ### Loading
 
 The title screen is drawn at once, and the 3D engine follows while you read the menu. Stairwell and water come first, then the office, then the other rooms in their order. A room you are about to enter is compiled in advance, so its door does not open on a frozen picture. Files carry a checksum in their name; a service worker keeps them, so a second visit needs the network for little more than the page itself. If a download breaks off, the game returns to the title screen and continues from the last checkpoint.
+
+## Art direction
+
+How the picture and the interface came to look the way they do: what the references had in common, what the game made of it, and what it left out on purpose.
+
+### The references
+
+Three developers who show their browser games in public set the standard. Their posts, their technical notes and their pictures were studied; no code, model, texture or sound of theirs is in this repository.
+
+| Reference | What makes it convincing | What it led to here |
+|---|---|---|
+| [**A rally stage**](https://x.com/matthewabides/status/2135714692202991764), by Matthew | Detail that survives a close look, down to the single stitches of a glove. Light that is baked first and mixed live. An engine note computed by code, without a sound file. Lettering that sits quietly on a dark, cinematic picture | Stitched seams, paint rubbed off at the edges, notes on masking tape, and an interface without boxes |
+| [**Night Rounds**](https://x.com/TokenGremlin/status/2135579015964434896) and [**HARROW**](https://x.com/TokenGremlin/status/2135207447035854885), two horror games by Token Gremlin | Darkness with sharp pools of light in it. Strong contrast, so the eye knows where to go. A second pass over the finished game that replaces every object that looks machine-made | Ceiling lamps that mostly stay off, a dark stairwell with few lights, and several rounds of rebuilding furniture, doors, trees and wrecks |
+| [**A tow truck game**](https://x.com/VanhDesign/status/2135595196280688690), still in the making, by vanh | A low, golden sun and haze in the air. A wet road that mirrors the sky. Few colours, clearly separated | A late afternoon sun with long shadows, visible shafts of light, and landings that are damp and stand in puddles |
+
+Some of this confirmed what the game already did, such as baked light and computed sound. The rest changed it.
+
+### What every picture is measured against
+
+1. **One light leads.** Each place has a main source: the low sun in the office, a few lamps in the stairwell, fire and lightning on the street. Everything else only fills in.
+2. **Things touch the ground.** A chair, a box or a desk leg darkens the floor where it stands. Without that, objects seem to float.
+3. **No surface is one flat tone.** Fabric has a weave, plastic a grain, glass the marks of the last wipe, and paint is thinnest where hands and shoes have been.
+4. **The air is visible, but only just.** Sunlight draws shafts, dust drifts through them, and rain and smoke give the street its depth.
+5. **Water leaves traces.** What has been flooded is darker, smoother and mirrors its surroundings.
+6. **What looks loose is loose.** A chair that cannot be pushed gives the picture away as scenery, so it [rolls, falls over or breaks](#the-things).
+7. **Clues stay readable.** The game asks you to read notes and screens. That is why it has no depth of field, no motion blur and no heavy film grain, and why it never gets as dark as the horror games.
+
+The references also spend far more: one of them loads about 220 MB before it starts. This game has to begin early and run on a laptop without a graphics card, so its objects have fewer triangles, and the baked light carries more of the picture.
+
+**The way of working** was the same in every round. A workflow photographs the game from fixed points in every place, the pictures are laid beside the references and the previous round, and the weakest things are corrected at their cause. A change stays only if the picture is better for it.
+
+### How the interface was made
+
+**It began with drawings.** Fourteen boards, each 1440 pixels wide, fixed the colours, the typefaces, the components and the main screens before any of them was built. That width is still the unit of measure: the type grows and shrinks with the window as if the board were being scaled.
+
+**Every colour has a job.**
+
+| Colour | Name | Meaning |
+|---|---|---|
+| `#090b0e` | Ink | The ground of menus and shadows |
+| `#f3efe6` | Bone | Text: a warm white that does not glare in a dark room |
+| `#e2b04a` | Brass | Done, or the main action |
+| `#5fd4e0` | Signal | What comes next, and what has the focus |
+| `#ff6a55` | Alert | Danger, a miss, a contradiction |
+
+Signal and alert differ in lightness as well as in hue, and the [colour filters](#settings) replace the last three colours with sets for three kinds of colour vision.
+
+**Each typeface has one voice.** Instrument Serif speaks in titles, Barlow Condensed in labels and keys, Inter in everything that has to be read, JetBrains Mono in code, and Caveat in what people in the building wrote by hand.
+
+**Then the boxes went.** The first version put its texts on panels, which made the game look like a web page with a room behind it. Now they stand on a soft shadow that was tried over a bright scene and a dark one. Steps that are not due yet fade out after a few seconds; the case file keeps them. Only small phones still have a dark ground behind the goal, because there the letters need it.
+
+**Whatever can be an object is one.** Messages hang on the walls as notes, plans stand on a whiteboard, and the computers in the rooms show real pages that you operate inside the 3D picture. The still lifes on the clue cards are rendered in Blender Cycles, and the chapter menu shows the rooms themselves.
+
+**Little stands between the design and the screen.** Display and menus are plain DOM, CSS and inline SVG, without a component library. The icons were drawn for this game on a grid of 24 pixels, with one line width and round ends.
+
+**A phone gets its own layout, not a smaller one.** Shrunk to a phone, the boards would have had letters of 6 to 7 pixels. So every page was laid out again, the stick appears where the thumb lands, and a button is there only while it does something.
+
+What the tests check, and what is still judged by eye, is listed under [Accessibility](#accessibility) and [Known gaps](#known-gaps).
 
 ## The API
 
@@ -869,7 +940,7 @@ The first run creates the project, the database and a random `HMAC_SECRET`. The 
 - The picture goes dark for 1 to 2 seconds at the door to the lobby on that laptop, and longer for players who get there very quickly.
 - Overlapping objects are checked automatically in the offices and on the robot course, but only by eye in the stairwell and on the street.
 - The contrast of text over the 3D picture is checked by eye only.
-- High has gained reflections and shafts of light that no dedicated graphics card has been measured with yet.
+- High has gained reflections and Standard shafts of light, and no dedicated graphics card has been measured with either yet.
 - The Hungarian voices depend on the device. Where none is installed, the subtitles appear without sound.
 - No real phone has run the game yet: neither its speed nor its warmth, and Safari has not been tried at all.
 - The street stutters on the weak laptop. The cause has not been found.

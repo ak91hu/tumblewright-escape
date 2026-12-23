@@ -11,6 +11,8 @@ mkdirSync(out, { recursive: true });
 const b = new Builder(), o = new Builder();
 // Larger emitters instead of tiny lamps; the other parts and their order stay the same.
 b.baking = true;
+// Things that can be moved leave no shadow in the light of a room; the game draws them with one.
+if (stage !== 'key') b.things = [];
 build(b);
 outside?.(o);
 for (const [name, list] of o.parts) b.parts.set(name, [...(b.parts.get(name) ?? []), ...list]);

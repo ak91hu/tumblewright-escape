@@ -2,7 +2,7 @@ import type { Builder } from './builder.ts';
 import { BELOW, CANTEEN, CONSOLE_BELOW, lockBelow, shellBelow, stool, volumeBelow } from './below.ts';
 import { cable, hinge, pull, vent } from './fittings.ts';
 import type { MaterialName } from './palette.ts';
-import { cushion, mug, plant } from './props.ts';
+import { cushion, jar, mug, plant, plate } from './props.ts';
 import { tube } from './ruin.ts';
 import { consoleDesk, lamp } from './sorting.ts';
 import { FIRE_DOOR, lobbyDoor, WELL } from './stairs.ts';
@@ -41,7 +41,7 @@ export const buildCanteen = (b: Builder) => b.in([0, 0, CANTEEN.z], 0, () => {
   stool(b, 5.08, -9.78, 'inkYellow', 'stairSteel', 0.4);
   stool(b, 6.42, -9.7, 'inkYellow', 'stairSteel', 0.1);
   b.item('console', () => consoleDesk(b, CONSOLE_BELOW.canteen, { id: 'canteenConsole', anchor: 'console', paint: 'coral', cup: 'inkYellow' }));
-  plant(b, 6.75, -11.5, 0, { h: 1.35, s: 1.15, n: 17 });
+  plant(b, 6.75, -11.5, 0, { h: 1.35, s: 1.15 });
   exit(b);
   b.anchor('robot', [4.35, -8.7, 0]);
 });
@@ -170,13 +170,11 @@ function backBar(b: Builder) {
     const at = x - w / 2 + 0.16 + k * 0.262, m = (['coral', 'ceramic', 'inkYellow', 'ceramicBlue'] as const)[(k * 5 + 2) % 4];
     if (k % 3 === 1) {
       // Jars with beans, tea and sugar.
-      b.lathe('tubeGlass', [at, Y1 - 0.13, 1.3765], [[0, 0], [0.056, 0], [0.06, 0.006], [0.06, 0.13], [0.05, 0.145]], 36);
-      b.cyl((['coffee', 'enamelGreen', 'ceramic', 'cork'] as const)[Math.floor(k / 3)], [at, Y1 - 0.13, 1.427], 0.0565, 0.095, { segs: 32 });
-      b.cyl('cork', [at, Y1 - 0.13, 1.534], 0.05, 0.028, { segs: 32 });
+      b.loose('jar', [at, Y1 - 0.13, 1.3765], k, () => jar(b), { paint: { coffee: (['coffee', 'enamelGreen', 'ceramic', 'cork'] as const)[Math.floor(k / 3)] } });
     } else mug(b, at, Y1 - 0.14, 1.3765, m, k * 1.7, false);
   }
   // Plates in two stacks and a tray that leans on the wall.
-  for (const [px, n, m] of [[2.15, 9, 'ceramic'], [2.5, 6, 'inkYellow']] as const) for (let k = 0; k < n; k++) b.lathe(m, [px, Y1 - 0.24, h + 0.001 + k * 0.011], [[0, 0], [0.065, 0], [0.075, 0.004], [0.115, 0.016], [0.118, 0.019], [0.112, 0.019], [0.072, 0.008], [0, 0.007]], 40);
+  for (const [px, n, m] of [[2.15, 9, 'ceramic'], [2.5, 6, 'inkYellow']] as const) for (let k = 0; k < n; k++) b.loose('plate', [px, Y1 - 0.24, h + 0.001 + k * 0.011], k, () => plate(b), { paint: { ceramic: m } });
   b.pose([3.35, Y1 - 0.075, h + 0.158], [turn + 0.2, 0, 0], () => b.lathe('chrome', [0, 0, 0], [[0, 0], [0.14, 0], [0.152, 0.008], [0.156, 0.012], [0.15, 0.012], [0.138, 0.004], [0, 0.004]], 56));
 }
 

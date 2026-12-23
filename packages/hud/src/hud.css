@@ -132,7 +132,7 @@
 .s-elapsed:not([hidden]) ~ .s-notice { top: 7.4em; }
 /* Nothing covers the code field of the workstation, and no two lines of text share a place. */
 .s-station:not([hidden]) ~ .s-notice { top: 9.6em; }
-.hud:has(.s-pill:not([hidden])) .s-subtitle { bottom: 6.2em; }
+.hud:has(.s-pill:not([hidden])) .s-subtitle { bottom: 8.6em; }
 .hud:has(.s-inspect:not([hidden])) .s-subtitle { left: 65%; max-width: 30em; bottom: 5.6em; }
 .s-voicemail:not([hidden]) ~ .s-notice, .s-notice:not([hidden]) ~ .s-voicemail { top: 9.4em; }
 .s-notice > i, .s-voicemail > i { width: 2.5em; height: 2.5em; border-radius: .5em; background: color-mix(in srgb, var(--brass) 20%, transparent); color: var(--brass); display: grid; place-items: center; flex: none; }
@@ -159,7 +159,7 @@
 :root[data-subtitle-background='soft'] .s-subtitle > div { background: rgb(6 7 9 / 52%); }
 :root[data-subtitle-background='solid'] .s-subtitle > div { background: rgb(6 7 9 / 93%); }
 .s-reticle { left: 50%; top: 50%; width: .5em; height: .5em; margin: -.25em; border: 1.6px solid rgb(243 239 230 / 85%); border-radius: 50%; }
-.s-pill { left: 50%; bottom: 2.4em; transform: translateX(-50%); display: flex; align-items: center; gap: .8em; padding: .7em 1.8em; white-space: nowrap; }
+.s-pill { left: 50%; bottom: 5em; transform: translateX(-50%); display: flex; align-items: center; gap: .8em; padding: .7em 1.8em; white-space: nowrap; }
 .s-pill .ic { color: var(--signal); }
 .s-bars { inset: 0; }
 .s-bars > div { position: absolute; left: 0; right: 0; height: 11.3%; background: #030405; display: flex; justify-content: space-between; align-items: center; padding: 0 2.8em; animation: bar-top .5s ease-out; }

@@ -291,6 +291,7 @@ export function buildFireDoor(b: Builder, pane = true) {
   b.box('alu', [W - 0.1, 0.05, 1.05], [0.12, 0.02, 0.02]);
   b.box('brushed', [W - 0.06, 0.029, 1.05], [0.05, 0.008, 0.16], { bevel: 0.002 });
   b.box('stairSteel', [0.2, 0.05, 2.03], [0.24, 0.05, 0.06], { bevel: 0.004 });
+  b.cyl('steel', [0.13, 0.05, 2.064], 0.011, 0.014, { segs: 14 });
   b.trim(() => {
     // Kick plate and pane are held by screws; a frame of steel holds the wired glass, on both sides.
     b.in([W / 2, -0.028, 0.16], 0, () => screws(b, around(W - 0.06, 0.28, 0.016, 3)));

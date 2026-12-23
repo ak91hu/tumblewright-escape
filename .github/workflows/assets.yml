@@ -60,7 +60,7 @@ jobs:
           if [ "$BAKED" != true ]; then node tools/bake.mjs "$STAGE" "$RAYS"; fi
           node tools/assets/pack.mjs "$STAGE"
           node tools/assets/models.mjs "$STAGE"
-          if [ "$STAGE" = office ]; then node tools/assets/models.mjs desk robot; fi
+          if [ "$STAGE" = office ]; then node tools/assets/models.mjs desk robot; node tools/assets/loose.mjs; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "baked-probes-${{ matrix.stage }}", path: "assets-cache/*.glb\nassets-cache/*.pack", retention-days: 7 }
   light:
@@ -125,7 +125,9 @@ jobs:
       - run: |
           chmod +x bin/basisu
           node tools/assets/textures.mjs pictures
-          node tools/assets/burst.mjs pictures && mkdir -p out && cp pictures/burst.tracks.json out/
+          node tools/assets/burst.mjs pictures
+          mkdir -p out
+          cp pictures/burst.tracks.json pictures/burst.swept.json pictures/burst.swept.pack out/
           for kind in color normal orm vat; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/*."$kind".png; done
           for name in carpet ceiling tileDark oak fabric fabricBlue keys brushed; do
             for kind in color normal orm; do SHRINK=0.5 BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/"$name.$kind".png; done

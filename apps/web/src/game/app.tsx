@@ -89,6 +89,7 @@ function controls(d: Director, host: HTMLElement): () => void {
     else if (e.code === 'KeyE' && g.mode !== 'keypad') { d.use('E'); if (PAGES.includes(g.mode)) lock(); }
     else if (e.code === 'KeyQ') { const close = closeUp(); d.use('Q'); if (close) lock(); else if (g.mode === 'seat') d.setMode('note'); }
     else if (e.code === 'KeyV' && FREE.includes(g.mode) && useSession.getState().state!.solved.voicemail) d.playVoicemail();
+    else if ((e.code === 'KeyG' || e.code === 'KeyR') && g.mode === 'walk') d.handle(e.code === 'KeyR');
     else if (e.code === 'KeyF' && g.mode === 'walk') { const b = beacon(d); if (b && !d.guide(b.at)) sound.bad(); }
     else if (g.mode === 'walk') { d.player.keys.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); }
   }, { signal });
@@ -117,6 +118,7 @@ function controls(d: Director, host: HTMLElement): () => void {
     if (!FREE.includes(g.mode)) return;
     if (!document.pointerLockElement) lock();
     else if (e.button === 2) d.use('Q');
+    else if (g.mode === 'walk' && (d.things.held || (d.things.target && !useSettings.getState().teleport))) d.handle(Boolean(d.things.held));
     else if (useSettings.getState().teleport && g.mode === 'walk') d.teleport();
   }, { signal });
   host.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
