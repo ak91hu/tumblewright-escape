@@ -1,6 +1,7 @@
 import { asText, decisionsText, type Case } from '@tumblewright/vault/briefing';
-import { agentPrompt, briefingPrompt, helpdeskPrompt, printerPrompt, reportPrompt } from '@tumblewright/vault/prompts';
+import { agentPrompt, briefingPrompt, guesserPrompt, helpdeskPrompt, printerPrompt, reportPrompt } from '@tumblewright/vault/prompts';
 import { ANSWER_SCHEMA, REPORT_SCHEMA, type BriefingAnswer, type FinalReport } from './briefing.ts';
+import { GUESS_SCHEMA, readGuesses, type Guesses } from './canteen.ts';
 import type { Config } from './config.ts';
 import { readWish, WISH_SCHEMA, type Wish } from './posters.ts';
 import type { ChatMessage } from './session.ts';
@@ -21,6 +22,8 @@ export interface Llm {
   report(pack: Case): Promise<FinalReport>;
   /** Room 6: reads from a request which parts of a poster it describes. */
   printer(request: string, lang?: Lang): Promise<Wish>;
+  /** Room 7: guesses the word that a sentence describes. `before` holds the earlier sentences about this card and the guesses that were wrong. */
+  guess(clue: string, before: { clue: string; guess: string }[], lang?: Lang): Promise<Guesses>;
 }
 
 const agentSchema = {
@@ -97,12 +100,17 @@ function provider({ llmUrl, llmKey, llmModel }: Config): Llm {
       if (!wish) throw new Error('Language model: empty order');
       return readWish(wish);
     },
+    async guess(clue, before, lang) {
+      const said = [...before.map((b) => `Sentence: ${b.clue}\nYour guess, wrong: ${b.guess}`), `Sentence: ${clue}`].join('\n\n'), answer = readGuesses(await structured<object>('guess', guesserPrompt(lang), GUESS_SCHEMA, said) ?? {});
+      if (!answer.guesses.length) throw new Error('Language model: empty guess');
+      return answer;
+    },
   };
 }
 
 /** Rule-based opponent for development, tests and the e2e build. */
 async function mock(): Promise<Llm> {
-  const [{ simulatedAgent, simulatedHelpdesk, simulatedPrinter }, { plainReport, simulatedBriefing }] = await Promise.all([import('@tumblewright/vault/opponent'), import('@tumblewright/vault/briefing')]);
+  const [{ simulatedAgent, simulatedGuess, simulatedHelpdesk, simulatedPrinter }, { plainReport, simulatedBriefing }] = await Promise.all([import('@tumblewright/vault/opponent'), import('@tumblewright/vault/briefing')]);
   return {
     name: 'simulated',
     async *helpdesk(history, pin, lang) {
@@ -127,6 +135,10 @@ async function mock(): Promise<Llm> {
       await new Promise((r) => setTimeout(r, 900));
       return readWish(simulatedPrinter(request, lang));
     },
+    async guess(clue, before, lang) {
+      await new Promise((r) => setTimeout(r, 900));
+      return readGuesses(simulatedGuess(clue, before, lang));
+    },
   };
 }
 
@@ -139,6 +151,7 @@ const unavailable: Llm = {
   async briefing() { throw new Error('No language model is configured'); },
   async report() { throw new Error('No language model is configured'); },
   async printer() { throw new Error('No language model is configured'); },
+  async guess() { throw new Error('No language model is configured'); },
 };
 
 declare const __MOCK_LLM__: boolean | undefined;

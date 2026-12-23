@@ -1,4 +1,4 @@
-import { BEACON, BELT, CONSOLE, CONSOLE_BELOW, DISPATCH, ENTRANCE, FIRE, FIRE_DOOR, MEETING, OFFICE, PRINTER, SORTING, STUDIO, SUITE, TARGET, type V3 } from '@tumblewright/scene';
+import { BAR, BEACON, BELT, CANTEEN, CONSOLE, CONSOLE_BELOW, DISPATCH, ENTRANCE, FIRE, FIRE_DOOR, MEETING, OFFICE, PRINTER, SORTING, STUDIO, SUITE, TARGET, type V3 } from '@tumblewright/scene';
 import type { Piece } from '../near';
 import type { Menu, Mode, Place } from './store';
 
@@ -15,7 +15,7 @@ export interface Scene {
   beds: Bed[]; now: Happening[];
 }
 
-const { x: fx, y: fy } = FIRE_DOOR, night = DISPATCH.z, print = STUDIO.z, windows = OFFICE.x1 + 0.6;
+const { x: fx, y: fy } = FIRE_DOOR, night = DISPATCH.z, print = STUDIO.z, bar = CANTEEN.z, windows = OFFICE.x1 + 0.6;
 const drip = (at: V3, every: [number, number], gain = 1): Happening => ({ name: 'drip', every, gain, rate: [0.8, 1.3], at: [[at[0] - 1.2, at[1] - 1.2, at[2]], [at[0] + 1.2, at[1] + 1.2, at[2]]] });
 const front = (y0: number, y1: number): [V3, V3] => [[windows, y0, 1.6], [windows + 1, y1, 2.6]];
 
@@ -64,6 +64,12 @@ export const PLACES: Record<Ambience, Scene> = {
     beds: [{ name: 'air', gain: 0.8 }, { name: 'radio', at: [CONSOLE_BELOW.studio.x, CONSOLE_BELOW.studio.y, print + 1], gain: 0.8 }, { name: 'tube', at: [3.2, -9, print + 2.8] }, { name: 'fan', at: [PRINTER.x, PRINTER.y, print + 0.8], gain: 0.8 }],
     now: [{ name: 'rustle', every: [8, 20], gain: 0.8, rate: [0.8, 1.05], at: [[2, -11, print + 0.9], [6, -7, print + 0.9]] }, { name: 'radiator', every: [10, 26], rate: [0.9, 1.1], at: [[6.9, -10.4, print + 0.5], [6.9, -8.2, print + 0.5]] }, { name: 'relay', every: [6, 15], gain: 0.8, at: [[PRINTER.x, PRINTER.y, print + 1], [PRINTER.x + 0.5, PRINTER.y, print + 1]] }],
   },
+  canteen: {
+    echo: [0.55, 0.2], ear: [2.7, -10, bar + 1.6],
+    // The fridge hums, the coffee machine keeps its water hot, and outside it is still windy.
+    beds: [{ name: 'air', gain: 0.9 }, { name: 'fan', at: [0.42, -6.2, bar + 0.5], gain: 1.3 }, { name: 'tube', at: [2.1, -8.3, bar + 2.6] }, { name: 'wind', at: [windows, -9.3, bar + 1.6], gain: 0.7 }],
+    now: [{ name: 'hiss', every: [12, 28], gain: 0.8, rate: [0.8, 1], at: [[4, BAR.y + 0.3, bar + 1.3], [4.2, BAR.y + 0.4, bar + 1.3]] }, { name: 'clink', every: [8, 20], rate: [0.92, 1.08], at: [[2, -6.1, bar + 1.2], [4.6, -6.1, bar + 1.4]] }, { name: 'cooler', every: [22, 48], gain: 0.7, rate: [0.8, 1], at: [[0.3, -6.3, bar + 0.8], [0.5, -6.2, bar + 1]] }],
+  },
   stairs: {
     echo: [2.6, 0.6], ear: [fx, fy - 2, 1.6 - 3.3],
     // The last of the flood runs down the steps.
@@ -90,7 +96,7 @@ export const NEARBY = 1.6, REACH = { near: 1.6, fall: 1.1 };
 /** What the distance leaves of a sound. */
 export const carry = (metres: number) => (NEARBY * REACH.near) / (REACH.near + REACH.fall * (Math.max(REACH.near, metres) - REACH.near));
 
-const SCREENS: Mode[] = ['seat', 'tv', 'watch', 'sorter', 'line', 'desk', 'dispatch', 'tubes'];
+const SCREENS: Mode[] = ['seat', 'tv', 'watch', 'sorter', 'line', 'desk', 'dispatch', 'tubes', 'canteen', 'flap'];
 /** The piece that fits the moment. In the print studio the radio plays. */
 export function pieceFor({ started, menu, place, mode, hurry = false }: { started: boolean; menu: Menu; place: Place; mode: Mode; hurry?: boolean }): Piece | undefined {
   if (!started) return 'title';

@@ -5,6 +5,7 @@ import type { Label } from '@tumblewright/scene';
 import type { State } from '../api';
 import { clock, parts, SAMPLE, SIGNS, t } from '../i18n';
 import { lit, PLACES, type Place } from './materials';
+import { drawFlaps } from './canteen-art';
 import { drawConsole, drawEye, drawInterlock, drawMark, drawPhotos } from './parcel-art';
 
 type Ctx = CanvasRenderingContext2D;
@@ -228,7 +229,7 @@ const ART: Record<string, Art> = {
     c.globalAlpha = 0.16; for (let i = 0; i < 7; i++) hand(c, t('sign.demand'), w * 0.62, h * (0.62 + i * 0.045), h * 0.09, '#1a7a4a', 'left', 0.03 * i - 0.08); c.globalAlpha = 1;
   }),
   whiteboardRobot: plain(650, (c, w, h) => drawRobotBoard(c, w, h, false)),
-  floor5: floorSign('5', t('sign.archive'), t('sign.staff')), floor4: floorSign('4', 'TUMBLEWRIGHT', t('sign.offices')), floor3: floorSign('3', 'TUMBLEWRIGHT', t('sign.offices')), floor2: floorSign('2', t('sign.dispatch'), t('sign.staff')), floor1: floorSign('1', t('sign.studio'), t('sign.staff')), floor0: floorSign(t('sign.ground'), t('sign.entrance'), t('sign.lobby')),
+  floor5: floorSign('5', t('sign.archive'), t('sign.staff')), floor4: floorSign('4', 'TUMBLEWRIGHT', t('sign.offices')), floor3: floorSign('3', 'TUMBLEWRIGHT', t('sign.offices')), floor2: floorSign('2', t('sign.dispatch'), t('sign.staff')), floor1: floorSign('1', t('sign.studio'), t('sign.staff')), floor0: floorSign(t('sign.ground'), t('sign.canteen'), t('sign.lobby')),
   tapeCoffee: tape(t('tape.coffee')), tapeFridge: tape(t('tape.fridge')), tapePrinter: tape(t('tape.printer')), tapeBooth: tape(t('tape.booth')),
   gateSign: plain(900, (c, w, h) => {
     fill(c, w, h, '#e9e8e2'); c.fillStyle = '#a3170f'; c.fillRect(0, 0, w, h * 0.34); write(c, t('sign.stop'), w / 2, h * 0.185, `700 ${h * 0.24}px 'Barlow Condensed', ${INTER}`, '#f6f3ea', 'center', w * 0.9);
@@ -290,9 +291,17 @@ const ART: Record<string, Art> = {
     c.strokeStyle = red; c.lineWidth = 6; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(w * 0.66, h * 0.5, w * (0.12 + i * 0.006), h * (0.13 + i * 0.008), i * 0.2, 0, 7); c.stroke(); }
     hand(c, t('sign.decides'), w * 0.6, h * 0.8, h * 0.12, red, 'left', -0.05); hand(c, t('sign.askBoard'), w * 0.05, h * 0.88, h * 0.095, ink, 'left', 0.02);
   }),
-  dispatchConsole: { ppm: 1333, glow: 1.2, draw: resting }, studioConsole: { ppm: 1333, glow: 1.2, draw: resting },
+  dispatchConsole: { ppm: 1333, glow: 1.2, draw: resting }, studioConsole: { ppm: 1333, glow: 1.2, draw: resting }, canteenConsole: { ppm: 1333, glow: 1.2, draw: resting },
+  canteenBoard: { ppm: 440, glow: 1.1, draw: (c, w, h) => drawFlaps(c, w, h, []) },
+  // Chalk on the slate over the bench.
+  canteenMenu: plain(620, (c, w, h) => {
+    const lines = parts('sign.menu');
+    hand(c, lines[0], w / 2, h * 0.17, h * 0.2, '#f4e3a8');
+    c.strokeStyle = 'rgba(244,240,228,.7)'; c.lineWidth = h * 0.008; c.beginPath(); c.moveTo(w * 0.24, h * 0.3); c.quadraticCurveTo(w * 0.5, h * 0.325, w * 0.77, h * 0.295); c.stroke();
+    for (const i of [1, 2, 3]) hand(c, lines[i], w / 2, h * (0.26 + i * 0.185), h * 0.15, i === 3 ? '#f0a48e' : '#f1eee4');
+  }),
   dispatchCounter: { ppm: 640, glow: 1.1, draw: flaps },
-  dispatchLock: { ppm: 1300, glow: 1.1, draw: (c, w, h) => drawInterlock(c, w, h, [t('so.locked'), ''], false) }, studioLock: { ppm: 1300, glow: 1.1, draw: (c, w, h) => drawInterlock(c, w, h, [t('so.locked'), ''], false) },
+  dispatchLock: { ppm: 1300, glow: 1.1, draw: (c, w, h) => drawInterlock(c, w, h, [t('so.locked'), ''], false) }, studioLock: { ppm: 1300, glow: 1.1, draw: (c, w, h) => drawInterlock(c, w, h, [t('so.locked'), ''], false) }, canteenLock: { ppm: 1300, glow: 1.1, draw: (c, w, h) => drawInterlock(c, w, h, [t('so.locked'), ''], false) },
   ...Object.fromEntries([1, 2, 3].map((n) => [`station${n}`, plain(1500, (c, w, h) => { fill(c, w, h, '#efe6cf'); write(c, String(n), w / 2, h * 0.54, `700 ${h * 0.86}px 'Barlow Condensed', ${INTER}`, '#17231d'); }, { transparent: false })])),
   ...Object.fromEntries(['studioSheet', 'poster1', 'poster2', 'poster3'].map((id) => [id, plain(900, (c, w, h) => paperTexture(c, w, h, [243, 241, 235], 5), { transparent: false, rough: 0.75 })])),
   start: onFloor(t('sign.start'), 'rgba(236,236,226,.95)'), goal: onFloor(t('sign.goal'), 'rgba(232,160,50,.95)'),

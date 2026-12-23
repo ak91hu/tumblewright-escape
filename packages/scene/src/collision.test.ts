@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { MeshBVH } from 'three-mesh-bvh';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PREVIEW } from '../../robot-sim/src/course.ts';
-import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, buildDispatch, buildStudio, CARRIER, CONSOLE_BELOW, DISPATCH, GATES, laneBack, laneOut, POSTERS, PRINTER, SHEET, STATION, STUDIO, TRAY, buildSuite, buildDirectorChair, buildTargetChair, cellCentre, loosePapers, SORTING_DOOR, SUITE, SUITE_DOOR, buildSorting, chair, obstacle, robotBody, robotHead, STAGES } from './index.ts';
+import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, buildDispatch, buildStudio, buildCanteen, BAR, CANTEEN, LOBBY_EXIT, BENCH, CARRIER, CONSOLE_BELOW, DISPATCH, GATES, laneBack, laneOut, POSTERS, PRINTER, SHEET, STATION, STUDIO, TRAY, buildSuite, buildDirectorChair, buildTargetChair, cellCentre, loosePapers, SORTING_DOOR, SUITE, SUITE_DOOR, buildSorting, chair, obstacle, robotBody, robotHead, STAGES } from './index.ts';
 
 /** Objects may stand on each other but must not cut into each other; 1.5 mm are tolerated for contact. */
-const LOOSE = new Set(['chair', 'monitor', 'mug', 'keyboard', 'laptop', 'headphones', 'plant', 'obstacle', 'robot', 'console', 'station', 'sender', 'blower', 'pigeonholes', 'radiator', 'stool', 'printer', 'cloth', 'crate', 'jar']);
+const LOOSE = new Set(['chair', 'monitor', 'mug', 'keyboard', 'laptop', 'headphones', 'plant', 'obstacle', 'robot', 'console', 'station', 'sender', 'blower', 'pigeonholes', 'radiator', 'stool', 'printer', 'cloth', 'crate', 'jar', 'bistro', 'counter', 'machine', 'till', 'cake', 'cupboards', 'fridge', 'bench']);
 
 function cuts(b: Builder): string[] {
   const items = b.items!.map(({ name, parts }) => {
@@ -70,6 +70,7 @@ test('the way from Meeting 2 through the sorting room to the desk of the directo
 for (const [name, build, room, goals] of [
   ['dispatch', buildDispatch, DISPATCH, [[CONSOLE_BELOW.dispatch.x, CONSOLE_BELOW.dispatch.y - 0.95], ...STATION.x.map((x) => [x, STATION.y - 0.75]), [1.28, -11.4], [0.1, -6.7], [TRAY.x, -9.45]]],
   ['studio', buildStudio, STUDIO, [[CONSOLE_BELOW.studio.x, CONSOLE_BELOW.studio.y - 0.95], [PRINTER.x + 1.35, PRINTER.y], ...POSTERS.x.map((x) => [x, -6.8]), [1.28, -11.4], [5.35, -7]]],
+  ['canteen', buildCanteen, CANTEEN, [[CONSOLE_BELOW.canteen.x, CONSOLE_BELOW.canteen.y - 0.95], [LOBBY_EXIT.x, LOBBY_EXIT.y - 0.7], [BAR.x0 + 1, BAR.y - 0.5], [4.35, -8.7], [1.28, -11.4], [1.3, BENCH.y]]],
 ] as const) test(`${name}: nothing cuts into anything, and every place can be reached from the door`, () => {
   const b = new Builder();
   b.items = [];

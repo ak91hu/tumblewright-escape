@@ -238,3 +238,11 @@ surroundings
 wind
 music
 upper
+connection
+saying
+straight
+alphabet
+keywords
+detail
+paint
+hm

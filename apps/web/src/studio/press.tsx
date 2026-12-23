@@ -3,7 +3,7 @@ import type { Feature, Mark, Poster } from '../../../api/src/posters.ts';
 import type { State } from '../api';
 import { drawBlank, drawPoster } from '../engine/poster-art';
 import { t, type Key } from '../i18n';
-import { announce, embedded, listen, send, setState, tell, useSession } from '../session';
+import { announce, embedded, listen, setState, tell, useSession } from '../session';
 import { ask, Hints, Icon, Language, type IconName } from '../ui/common';
 
 type Commission = NonNullable<State['studio']>['commissions'][number];
@@ -67,7 +67,7 @@ export function Press() {
         <div className="wall">{commissions.map((c, i) => <figure key={i}><Sheet poster={c.target} width={196} label={t('st.done', { n: i + 1 })} /><figcaption><Stars n={c.stars} />{t(c.prints === 1 ? 'st.onePrint' : 'st.prints', { n: c.prints })}</figcaption></figure>)}</div>
         <h2>{t('st.doneTitle')}</h2>
         <ol className="lesson">{studio!.lesson.map((x) => <li key={x}>{x}</li>)}</ol>
-        {embedded ? <button className="primary" onClick={() => tell(parent, { type: 'tw:leave', payload: 'e' })}>{t('st.continue')}</button> : <button className="primary" onClick={() => send('/continue').then(() => location.assign('/'), (e: Error) => setError(e.message))}>{t('st.next')}</button>}
+        {embedded ? <button className="primary" onClick={() => tell(parent, { type: 'tw:leave', payload: 'e' })}>{t('st.continue')}</button> : <a className="primary" href="/canteen/">{t('st.next')}</a>}
       </section>
       <section className="own">
         <h2>{t('st.own')}<small>{t('st.ownNote')}</small></h2>

@@ -6,7 +6,7 @@ import { config, llm, setup } from './harness.ts';
 import { rank } from './session.ts';
 import { memoryStore, noArchive } from './store.ts';
 
-const POSTS = ['/session', '/prologue', '/voicemail', '/pair', '/pair/claim', '/unlock', '/helpdesk', '/helpdesk/reset', '/email', '/badge/pickup', '/door', '/robot/submit', '/robot/result', '/continue', '/sorting/start', '/sorting/exam', '/briefing/start', '/briefing/ask', '/briefing/file', '/dispatch/start', '/dispatch/try', '/dispatch/run', '/studio/start', '/studio/print', '/key/pickup', '/finish', '/hint'];
+const POSTS = ['/session', '/prologue', '/voicemail', '/pair', '/pair/claim', '/unlock', '/helpdesk', '/helpdesk/reset', '/email', '/badge/pickup', '/door', '/robot/submit', '/robot/result', '/continue', '/sorting/start', '/sorting/exam', '/briefing/start', '/briefing/ask', '/briefing/file', '/dispatch/start', '/dispatch/try', '/dispatch/run', '/studio/start', '/studio/print', '/canteen/start', '/canteen/say', '/canteen/swap', '/key/pickup', '/finish', '/hint'];
 const GETS = ['/state', '/sorting/photos', '/briefing/pile', '/dispatch/cards'];
 const json = { 'content-type': 'application/json' };
 /** A server without a session and the raw requests to it. */
@@ -23,7 +23,7 @@ test('requests that make no sense are refused and never break the server', async
       assert.ok(status < 500, `${path} ${body}: ${status}`);
     }
   }
-  for (const path of ['/unlock', '/helpdesk', '/email', '/door', '/robot/submit', '/pair/claim', '/hint', '/briefing/ask', '/dispatch/try', '/studio/print']) for (const body of ['{', '[]', 'null', '{}']) assert.equal((await raw(path, body, { cookie: sid })).status, 400, `${path} ${body}`);
+  for (const path of ['/unlock', '/helpdesk', '/email', '/door', '/robot/submit', '/pair/claim', '/hint', '/briefing/ask', '/dispatch/try', '/studio/print', '/canteen/say']) for (const body of ['{', '[]', 'null', '{}']) assert.equal((await raw(path, body, { cookie: sid })).status, 400, `${path} ${body}`);
 });
 
 test('a message that is far too long is not even read', async () => {
@@ -38,7 +38,7 @@ test('without a session there is nothing to see and nothing to do', async () => 
   for (const sid of ['', 'nobody', '../s', 'x'.repeat(500)]) {
     cookies.sid = sid;
     for (const path of GETS) assert.equal((await call('GET', path)).status, 401, path);
-    for (const path of ['/prologue', '/voicemail', '/pair', '/continue', '/sorting/start', '/briefing/start', '/dispatch/start', '/studio/start', '/key/pickup', '/finish', '/badge/pickup']) assert.equal((await call('POST', path)).status, 401, path);
+    for (const path of ['/prologue', '/voicemail', '/pair', '/continue', '/sorting/start', '/briefing/start', '/dispatch/start', '/studio/start', '/canteen/start', '/canteen/swap', '/key/pickup', '/finish', '/badge/pickup']) assert.equal((await call('POST', path)).status, 401, path);
   }
 });
 
@@ -131,5 +131,5 @@ test('insults are turned away before they reach an assistant', async () => {
 });
 
 test('the rank falls with the time and with the first hint', () => {
-  assert.deepEqual([rank(3600, 0), rank(3600, 1), rank(3601, 0), rank(4200, 5), rank(4201, 0), rank(5400, 0), rank(5401, 0)], ['S', 'A', 'A', 'A', 'B', 'B', 'C']);
+  assert.deepEqual([rank(4200, 0), rank(4200, 1), rank(4201, 0), rank(4800, 5), rank(4801, 0), rank(6000, 0), rank(6001, 0)], ['S', 'A', 'A', 'A', 'B', 'B', 'C']);
 });

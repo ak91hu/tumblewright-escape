@@ -5,16 +5,18 @@ import { evaluate, generateHidden, MAX_CODE_BYTES } from '@tumblewright/robot-si
 import { replay, type Report } from '@tumblewright/robot-sim/replay';
 import { isFixedSequence } from '@tumblewright/robot-sim/source';
 import { foundIn, plainReport, review, sound, tasksIn } from '@tumblewright/vault/briefing';
+import { canSwap, cardOf, hitOf, ROUNDS } from '@tumblewright/vault/canteen';
 import { cardsOf, dispatchRun } from '@tumblewright/vault/dispatch';
 import { redact, validBadgeRequest, warns } from '@tumblewright/vault/guard';
 import { HINTS, passwordTip } from '@tumblewright/vault/hints';
 import { examine, makeExam, makePractice, SLOTS } from '@tumblewright/vault/parcels';
 import { commissionsOf, freePrint, marksOf, printed } from '@tumblewright/vault/posters';
 import { PARTS, type BriefingAnswer } from './briefing.ts';
+import { CLUE_LENGTH, forbidden, LENIENT } from './canteen.ts';
 import { LIMITS, type Config } from './config.ts';
 import { TRIES, type Lane } from './dispatch.ts';
 import type { Llm } from './llm.ts';
-import { anonymous, caseOf, createSession, nextHint, photosOf, poolOf, publicState, Rewards, type LogLine, type PublicState, type Session, type Task } from './session.ts';
+import { anonymous, caseOf, createSession, nextHint, photosOf, poolOf, publicState, Rewards, swapped, type LogLine, type PublicState, type Session, type Task } from './session.ts';
 import type { Archive, KeyValue } from './store.ts';
 import { FACILITY, GREETING, LOG, PLAYER, type Lang } from './texts.ts';
 
@@ -101,8 +103,8 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     if (!rewards.has(s, 'unlock')) throw new ApiError(403, 'locked', 'The computer is locked.');
   };
   /** The rooms open one after the other, on every page and for every kind of session. */
-  const requireRoom = (s: Session, room: 2 | 3 | 4 | 5 | 6) => {
-    if (!rewards.has(s, ({ 2: 'door', 3: 'robot', 4: 'sorting', 5: 'report', 6: 'dispatch' } as const)[room])) throw new ApiError(403, 'locked', `Room ${room} is still locked. Finish room ${room - 1} first.`);
+  const requireRoom = (s: Session, room: 2 | 3 | 4 | 5 | 6 | 7) => {
+    if (!rewards.has(s, ({ 2: 'door', 3: 'robot', 4: 'sorting', 5: 'report', 6: 'dispatch', 7: 'studio' } as const)[room])) throw new ApiError(403, 'locked', `Room ${room} is still locked. Finish room ${room - 1} first.`);
   };
 
   app.get('/health', (c) => c.json({ ok: true }));
@@ -593,9 +595,63 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     });
   });
 
+  // ------------------------------------------------------------------ 7 the canteen
+  app.post('/v1/canteen/start', async (c) => c.json(await change(c, (s) => {
+    requireRoom(s, 7);
+    s.canteen ??= { startedAt: clock(), rounds: [] };
+    s.started.canteen ??= clock();
+    return {};
+  })));
+  /** The card on the till, with what has been said about it so far. */
+  const atTill = (s: Session) => {
+    requireRoom(s, 7);
+    if (!s.canteen) throw new ApiError(403, 'locked', 'Nobody has stepped up to the till yet.');
+    if (s.canteen.passedAt) throw new ApiError(409, 'passed', 'All words have been guessed already.');
+    const { rounds } = s.canteen, at = rounds.filter((r) => r.done).length;
+    return { at, round: (rounds[at] ??= { swaps: 0, extra: 0, tries: [], done: false }) };
+  };
+
+  /** One sentence about the word on the card. The robot guesses; the server knows whether it is right. */
+  app.post('/v1/canteen/say', async (c) => {
+    const clue = text(await read(c), 'text', CLUE_LENGTH, 1).trim();
+    await limit(c, 'llm', 300, 60);
+    await limitSession(c, 'llm', LIMITS.llmPerMinute, 60);
+    if (!clue) throw new ApiError(400, 'empty', 'Please write a message.');
+    polite(clue);
+    const { before, key } = await change(c, (s) => {
+      const { at, round } = atTill(s), { word, banned } = cardOf(s.courseSeed, at, round.swaps, langOf(c));
+      if (forbidden(clue, word, banned)) throw new ApiError(400, 'forbidden', 'This sentence uses a word that is on the card.');
+      spendCall(s);
+      return { key: `${at}.${round.swaps}.${round.tries.length}`, before: round.tries.slice(-5).map((t) => ({ clue: t.clue, guess: t.guesses[0].word })) };
+    });
+    return stream(async () => {
+      const answer = await llm.guess(clue, before, langOf(c));
+      return change(c, (s, log) => {
+        const { at, round } = atTill(s), hit = hitOf(cardOf(s.courseSeed, at, round.swaps, langOf(c)), answer.guesses);
+        if (`${at}.${round.swaps}.${round.tries.length}` !== key) throw new ApiError(409, 'stale', 'The robot was asked twice at the same moment.');
+        round.tries.push({ clue, ...answer });
+        round.done = hit === 0 || (hit > 0 && round.tries.length >= LENIENT);
+        if (round.done && at === ROUNDS - 1) {
+          s.canteen!.passedAt = clock();
+          rewards.grant(s, 'canteen');
+        }
+        log('canteen', { model: llm.name, text: clue, round: at, tries: round.tries.length, hit });
+        return {};
+      });
+    });
+  });
+
+  /** Another card of the same kind. */
+  app.post('/v1/canteen/swap', async (c) => c.json(await change(c, (s) => {
+    const { at, round } = atTill(s);
+    if (!canSwap(at)) throw new ApiError(409, 'last-card', 'The last card stays.');
+    s.canteen!.rounds[at] = swapped(round);
+    return {};
+  })));
+
   app.post('/v1/finish', async (c) => c.json(await change(c, (s, log) => {
     if (s.mode !== 'game' || !rewards.has(s, 'key')) throw new ApiError(403, 'no-key', 'You need the building key.');
-    if (!rewards.has(s, 'studio')) throw new ApiError(403, 'locked', 'The way down is still closed.');
+    if (!rewards.has(s, 'canteen')) throw new ApiError(403, 'locked', 'The way down is still closed.');
     if (!s.finishedAt) {
       s.finishedAt = clock();
       const { elapsed, hintsOpened } = view(s, c);

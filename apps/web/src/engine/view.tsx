@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three/webgpu';
-import { BELOW, BELT, BOARD, CONSOLE, CONSOLE_BELOW, DIRECTOR, DISPATCH, MEETING, POSTERS, PRINTER, SORTING, STUDIO, SUITE, TARGET, toWorld, type StageName, type V3 } from '@tumblewright/scene';
+import { BELOW, BELT, BOARD, CANTEEN, CONSOLE, CONSOLE_BELOW, DIRECTOR, DISPATCH, FLAPS, MEETING, POSTERS, PRINTER, SORTING, STUDIO, SUITE, TARGET, toWorld, type StageName, type V3 } from '@tumblewright/scene';
 import { t } from '../i18n';
 import { qa } from '../qa';
 import { useSession } from '../session';
@@ -65,6 +65,13 @@ export const POSES = {
   studio: { at: [0.35, -11.35, STUDIO.z + 1.68], look: [2.75, -7.3, STUDIO.z + 1.2], fov: lens(20) },
   studioTable: { at: [3.35, -7.15, STUDIO.z + 1.62], look: [5, -9.1, STUDIO.z + 0.95], fov: lens(24) },
   studioBack: { at: [4.6, -6.7, STUDIO.z + 1.65], look: [1.4, -11.2, STUDIO.z + 1.15], fov: lens(20) },
+  canteenConsole: { at: [CONSOLE_BELOW.canteen.x, CONSOLE_BELOW.canteen.y - 0.98, CANTEEN.z + 1.45], look: [CONSOLE_BELOW.canteen.x, CONSOLE_BELOW.canteen.y, CANTEEN.z + 1.43], fov: 38 },
+  canteenBoard: { at: [FLAPS.x + 0.1, FLAPS.y - 2.9, CANTEEN.z + 1.85], look: [FLAPS.x + 0.1, FLAPS.y, CANTEEN.z + FLAPS.z - 0.12], fov: 46 },
+  canteen: { at: [0.35, -11.35, CANTEEN.z + 1.68], look: [3.3, -7.3, CANTEEN.z + 1.3], fov: lens(20) },
+  canteenBench: { at: [3.9, -10.9, CANTEEN.z + 1.62], look: [0.1, -8.7, CANTEEN.z + 1.05], fov: lens(22) },
+  canteenBack: { at: [1.3, -7.95, CANTEEN.z + 1.65], look: [5.9, -9.9, CANTEEN.z + 0.95], fov: lens(20) },
+  canteenBar: { at: [2.4, -8.7, CANTEEN.z + 1.6], look: [3.6, -6.6, CANTEEN.z + 1.15], fov: lens(22) },
+  canteenExit: { at: [5.3, -8.6, CANTEEN.z + 1.65], look: [6.2, -6, CANTEEN.z + 1.25], fov: lens(22) },
   /** The landing with its door and the grille over the way down. */
   landing: { at: [1.75, -15.4, DISPATCH.z + 2.25], look: [-0.15, -12.4, DISPATCH.z + 1.05], fov: lens(20) },
   chaos: { at: [-0.35, SUITE.y0 + 0.55, 2.5], look: [3.7, SUITE.y0 + 5.1, 0.85], fov: lens(20) },

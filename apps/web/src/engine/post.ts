@@ -32,6 +32,7 @@ export const GRADES: Record<StageName, Grade> = {
   suite: { exposure: 0.9, contrast: 1.28, saturation: 1.08, tint: [1.006, 1, 0.99] },
   dispatch: { exposure: 1.08, contrast: 1.22, saturation: 1.08, tint: [1.02, 1, 0.965] },
   studio: { exposure: 0.96, contrast: 1.3, saturation: 1.24, tint: [1.004, 1, 0.99] },
+  canteen: { exposure: 1, contrast: 1.24, saturation: 1.14, tint: [1.012, 1, 0.98] },
   street: { exposure: 2.05, contrast: 1.07, saturation: 0.9, tint: [0.985, 1.012, 0.985] },
 };
 

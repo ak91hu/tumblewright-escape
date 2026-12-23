@@ -58,7 +58,7 @@ export class Fingers {
 }
 
 /** Modes in which a page lies over the view. */
-export const PAGES: Mode[] = ['seat', 'tv', 'sorter', 'desk', 'board', 'dispatch', 'studio'];
+export const PAGES: Mode[] = ['seat', 'tv', 'sorter', 'desk', 'board', 'dispatch', 'studio', 'canteen'];
 export interface TouchButton { code: string; icon: IconName; label: Key; place: 'bar' | 'main' | 'side' | 'back' }
 /** The buttons that do something at this moment. What the player looks at brings its own button, and so does the door of the prologue. */
 export function buttons({ mode, guide, replay, locked, holds }: { mode: Mode; guide: boolean; replay: boolean; locked: boolean; holds: boolean }): TouchButton[] {
@@ -71,7 +71,7 @@ export function buttons({ mode, guide, replay, locked, holds }: { mode: Mode; gu
   if (mode === 'note' || mode === 'zoom') add('back', 'KeyQ', 'back', 'menu.back');
   if (PAGES.includes(mode)) add('back', 'Escape', 'back', mode === 'seat' || mode === 'desk' ? 'act.stand' : 'keypad.back');
   if (mode === 'seat' && locked) add('back', 'KeyQ', 'note', 'act.note');
-  if (['watch', 'line', 'tubes', 'press', 'reveal'].includes(mode)) add('main', 'Escape', 'arrow', 'phone.skip');
+  if (['watch', 'line', 'tubes', 'press', 'flap', 'reveal'].includes(mode)) add('main', 'Escape', 'arrow', 'phone.skip');
   return list;
 }
 

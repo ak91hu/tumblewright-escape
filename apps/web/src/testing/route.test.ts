@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Builder, buildDispatch, buildOffice, buildSorting, buildStairs, buildStudio, buildSuite, CONSOLE_BELOW, DISPATCH, FIRE_DOOR, SORTING_DOOR, STUDIO, SUITE_DOOR, WELL, type Solid } from '@tumblewright/scene';
+import { Builder, buildCanteen, buildDispatch, buildOffice, buildSorting, buildStairs, buildStudio, buildSuite, CANTEEN, CONSOLE_BELOW, DISPATCH, FIRE_DOOR, SORTING_DOOR, STUDIO, SUITE_DOOR, WELL, type Solid } from '@tumblewright/scene';
 import { flights, route } from '../game/route';
 
 const b = new Builder();
 b.detail = 2;
-for (const build of [buildOffice, buildStairs, buildSorting, buildSuite, buildDispatch, buildStudio]) build(b);
+for (const build of [buildOffice, buildStairs, buildSorting, buildSuite, buildDispatch, buildStudio, buildCanteen]) build(b);
 type Place = [number, number];
 const wall = (x: number, y: number, w: number, d: number): Solid => ({ center: [x, 1.5, -y], half: [w / 2, 1.5, d / 2], yaw: 0 });
 /** Distance of a place to the nearest thing that blocks a person. */
@@ -30,7 +30,7 @@ test('one click leads from the stairwell to the sorting room and on to the direc
 
 test('in the rooms below, one click leads from the landing to the console and back', () => {
   const landing: Place = [FIRE_DOOR.x, FIRE_DOOR.y - 0.9];
-  for (const [{ z }, { x, y }] of [[DISPATCH, CONSOLE_BELOW.dispatch], [STUDIO, CONSOLE_BELOW.studio]] as const) {
+  for (const [{ z }, { x, y }] of [[DISPATCH, CONSOLE_BELOW.dispatch], [STUDIO, CONSOLE_BELOW.studio], [CANTEEN, CONSOLE_BELOW.canteen]] as const) {
     const console: Place = [x, y - 0.8];
     near(walk(b.solids, landing, console, z), console, 0.4);
     near(walk(b.solids, console, landing, z), landing, 0.4);

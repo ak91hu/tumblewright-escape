@@ -141,7 +141,7 @@ export function lit<M extends THREE.NodeMaterial>(material: M, room: Room, outsi
 }
 
 // ------------------------------------------------------------------ rooms
-export const rooms = { office: new Room(true), stairs: new Room(true), sorting: new Room(true), suite: new Room(true), dispatch: new Room(true), studio: new Room(true), street: new Room(true) } satisfies Record<StageName, Room>;
+export const rooms = { office: new Room(true), stairs: new Room(true), sorting: new Room(true), suite: new Room(true), dispatch: new Room(true), studio: new Room(true), canteen: new Room(true), street: new Room(true) } satisfies Record<StageName, Room>;
 export const skies = { day: new Room(false), storm: new Room(false) };
 /** Follows the robot and other moving things. */
 export const moving = new Room(true);
@@ -231,7 +231,7 @@ const cache = new Map<string, THREE.NodeMaterial>();
 export interface Place { id: string; room: Room; sky: Room }
 export const PLACES: Record<StageName | 'moving', Place> = {
   office: { id: 'office', room: rooms.office, sky: skies.day }, stairs: { id: 'stairs', room: rooms.stairs, sky: skies.day },
-  sorting: { id: 'sorting', room: rooms.sorting, sky: skies.day }, suite: { id: 'suite', room: rooms.suite, sky: skies.day }, dispatch: { id: 'dispatch', room: rooms.dispatch, sky: skies.day }, studio: { id: 'studio', room: rooms.studio, sky: skies.day }, street: { id: 'street', room: rooms.street, sky: skies.storm }, moving: { id: 'moving', room: moving, sky: skies.day },
+  sorting: { id: 'sorting', room: rooms.sorting, sky: skies.day }, suite: { id: 'suite', room: rooms.suite, sky: skies.day }, dispatch: { id: 'dispatch', room: rooms.dispatch, sky: skies.day }, studio: { id: 'studio', room: rooms.studio, sky: skies.day }, canteen: { id: 'canteen', room: rooms.canteen, sky: skies.day }, street: { id: 'street', room: rooms.street, sky: skies.storm }, moving: { id: 'moving', room: moving, sky: skies.day },
 };
 /** `mapped`: for geometry whose indirect light is in the baked picture of its place. */
 export function material(name: MaterialName, place: Place, mapped = false): THREE.NodeMaterial {

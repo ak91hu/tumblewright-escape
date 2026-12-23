@@ -44,7 +44,11 @@ export const ROOM: Task[] = ['unlock', 'helpdesk', 'email'];
 export const helpsOf = (hints: State['hints']) => { const total = ROOM.reduce((n, x) => n + hints[x].total, 0); return { total, left: total - ROOM.reduce((n, x) => n + hints[x].texts.length, 0) }; };
 
 /** A help for a solved task would only cost time. */
-export const solvedTask = ({ solved }: State, task: Task) => (task === 'unlock' ? solved.unlock : task === 'helpdesk' ? solved.pin : task === 'email' ? solved.badge : task === 'robot' ? solved.robot : task === 'sorting' ? solved.sorting : task === 'briefing' ? solved.report : task === 'dispatch' ? solved.dispatch : task === 'studio' && solved.studio);
+export const solvedTask = ({ solved }: State, task: Task) => (task === 'unlock' ? solved.unlock : task === 'helpdesk' ? solved.pin : task === 'email' ? solved.badge : task === 'robot' ? solved.robot : task === 'sorting' ? solved.sorting : task === 'briefing' ? solved.report : task === 'dispatch' ? solved.dispatch : task === 'studio' ? solved.studio : task === 'canteen' && solved.canteen);
+
+export const TASKS: Task[] = ['unlock', 'helpdesk', 'email', 'door', 'robot', 'sorting', 'briefing', 'dispatch', 'studio', 'canteen'];
+/** The task that the player is at, if a hint for it can be opened now. */
+export const nextHint = (state: State): Task | undefined => { const task = TASKS.find((x) => state.hints[x].total > 0 && !solvedTask(state, x)), at = task && state.hints[task].nextAt; return at !== undefined && at <= serverNow() ? task : undefined; };
 
 /** Changes in this browser arrive through the channel; the server is asked for those of a paired device. */
 export function poll(ms: number) {
@@ -58,8 +62,8 @@ export function poll(ms: number) {
 export type Message =
   | { type: 'tw:run'; kind: 'test' | 'submission' }
   | { type: 'tw:ready' } | { type: 'tw:leave' } | { type: 'tw:note' } | { type: 'tw:progress' } | { type: 'tw:popout' }
-  | { type: 'tw:run-done' } | { type: 'tw:filed' } | { type: 'tw:sorted' } | { type: 'tw:sent' } | { type: 'tw:print' };
-const TYPES = ['run', 'ready', 'leave', 'note', 'progress', 'popout', 'run-done', 'filed', 'sorted', 'sent', 'print'].map((t) => `tw:${t}`);
+  | { type: 'tw:run-done' } | { type: 'tw:filed' } | { type: 'tw:sorted' } | { type: 'tw:sent' } | { type: 'tw:print' } | { type: 'tw:guess' };
+const TYPES = ['run', 'ready', 'leave', 'note', 'progress', 'popout', 'run-done', 'filed', 'sorted', 'sent', 'print', 'guess'].map((t) => `tw:${t}`);
 export const tell = (target: Window, message: Message & { payload?: string }) => target.postMessage(message, location.origin);
 export function listen(handler: (message: Message & { payload?: string }) => void) {
   const on = (e: MessageEvent) => {

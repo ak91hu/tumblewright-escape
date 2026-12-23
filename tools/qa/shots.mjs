@@ -19,7 +19,7 @@ const results = [];
 /** Rooms that open in the course of the game, and what has to be solved for them. Needs the sealed vault. */
 const ROOMS = { meeting: 'robot', sorting: 'sorting', belt: 'sorting', chaos: 'suite', suite: 'suite', board: 'exit' };
 /** The rooms below the office need nothing that is solved. */
-const BELOW = ['dispatch', 'dispatchDesk', 'dispatchBack', 'dispatchRun', 'dispatchConsole', 'studio', 'studioTable', 'studioBack', 'studioPrint', 'studioPosters', 'studioConsole', 'landing'];
+const BELOW = ['dispatch', 'dispatchDesk', 'dispatchBack', 'dispatchRun', 'dispatchConsole', 'studio', 'studioTable', 'studioBack', 'studioPrint', 'studioPosters', 'studioConsole', 'canteen', 'canteenBench', 'canteenBack', 'canteenBar', 'canteenExit', 'canteenBoard', 'canteenConsole', 'landing'];
 /** Every photo point prepares the page and returns when the picture is worth taking. */
 const CAMS = ['camP1', 'camP2', 'camP3', 'camP4', 'camP5', 'camP6', 'camP7', 'camP8', 'camA', 'camD', 'sofa', 'partition', 'neighbour', 'entry', 'innerDoor', 'kitchen'];
 /** An asset that is missing or a shader that fails ends the wait at once. */
@@ -67,7 +67,7 @@ const points = {
     run: async (p) => {
       await p.waitForFunction(READY, null, { timeout: limit });
       await p.evaluate(async (shot) => {
-        const d = window.director, { world } = d, room = shot.startsWith('studio') ? 'studio' : 'dispatch';
+        const d = window.director, { world } = d, room = shot.startsWith('studio') ? 'studio' : shot.startsWith('canteen') ? 'canteen' : 'dispatch';
         await world.load(room);
         await world.prepare(room, d.post);
         window.game.set({ menu: '', started: false });
@@ -76,29 +76,30 @@ const points = {
         if (shot === 'dispatchRun') { void world.tubes.play([0, 1, 2, 1, 0, 2, 2, 1, 0, 1].map((lane, i) => ({ lane, ok: i % 4 !== 2 }))); step(world.tubes, 4.3); world.tubes.speed = 0; }
         if (shot === 'studioPrint') { void world.press.print(); step(world.press, 2.75); world.press.speed = 0; }
         if (shot === 'studio') world.press.finished();
+        if (shot === 'canteenBoard') { world.flaps.set([' THE ROBOT GUESSES', 'CANDLE           64%', 'LAMP             22%', 'LANTERN           9%'], -1); world.flaps.signal('bad'); }
         if (shot === 'landing') { const { stages, water } = world; stages.get('stairs').doors.dispatch.set(true, true); water.level = -9.86; water.update(4, new water.group.position.constructor(), 0, 0); }
         world.updateShadows();
       }, id);
     },
   }])),
-  /** Draw calls and triangles from many places in the stairwell and the two rooms below, all doors open, eight directions each. */
+  /** Draw calls and triangles from many places in the stairwell and the three rooms below, all doors open, eight directions each. */
   tour: {
     path: '/?qa=1&shot=landing',
     run: async (p) => {
       await p.waitForFunction(READY, null, { timeout: limit });
       const rows = await p.evaluate(async () => {
         const d = window.director, { world } = d, pose = window.__poses.landing, stairs = world.stages.get('stairs');
-        for (const room of ['dispatch', 'studio']) { await world.load(room); await world.prepare(room, d.post); }
+        for (const room of ['dispatch', 'studio', 'canteen']) { await world.load(room); await world.prepare(room, d.post); }
         for (const door of Object.values(stairs.doors)) door.set(true, true);
         world.water.level = -9.86;
         world.water.update(4, new world.water.group.position.constructor(), 0, 0);
         window.game.set({ menu: '', started: false });
         world.updateShadows();
         const frames = (n) => new Promise((r) => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }), places = { door: [0.3, -12.7, 1.65] }, rows = [];
-        for (const [f, name] of ['', 'dispatch', 'studio', 'ground'].entries()) {
+        for (const [f, name] of ['', 'dispatch', 'studio', 'canteen'].entries()) {
           const z = -3.3 * f + 1.65;
           if (f) Object.assign(places, { [`${name} landing`]: [0.6, -13.2, z], [`${name} sill`]: [0.3, -12.1, z], [`flight to ${name}`]: [1.4, -15.6, z + 0.8], [`turn above ${name}`]: [0.3, -17.4, z + 1.65] });
-          if (f === 1 || f === 2) Object.assign(places, { [`${name} entry`]: [0.35, -11.3, z], [`${name} middle`]: [3, -8.6, z], [`${name} corner`]: [6.6, -6.4, z], [`${name} west`]: [-0.3, -6.4, z] });
+          if (f) Object.assign(places, { [`${name} entry`]: [0.35, -11.3, z], [`${name} middle`]: [3, -8.6, z], [`${name} corner`]: [6.6, -6.4, z], [`${name} west`]: [-0.3, -6.4, z] });
         }
         pose.fov = 72;
         for (const [name, at] of Object.entries(places)) for (let k = 0; k < 8; k++) {

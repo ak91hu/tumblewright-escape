@@ -10,10 +10,11 @@ export const LIGHTMAPS = {
   suite: { size: [1024, 512], texels: { parquet: 50, wall: 26, accent: 26, ceiling: 20, laminate: 30 } },
   dispatch: { size: [1024, 512], texels: { checker: 46, plasterWarm: 26 } },
   studio: { size: [1024, 512], texels: { paleFloor: 46, brickWhite: 26, coral: 26, wall: 20 } },
+  canteen: { size: [1024, 512], texels: { parquet: 44, plasterWarm: 26, matTeal: 26, brickWhite: 26, wall: 20 } },
   street: { size: [1024, 1024], texels: { asphalt: 8, paving: 8, sidewalk: 10, mud: 6, curb: 8, lobbyWall: 10, lobbyFloor: 12, lobbyCeiling: 8, plywood: 12 } },
 };
 /** Places that are baked at twice this size: Standard and High load that picture after the start, Lite only the small one. */
-export const FINE = ['office', 'sorting', 'suite', 'dispatch', 'studio'];
+export const FINE = ['office', 'sorting', 'suite', 'dispatch', 'studio', 'canteen'];
 /** Texels between two charts. */
 const GAP = 4;
 

@@ -14,7 +14,7 @@ import { addLightmap, LIGHTMAPS } from './lightmap.mjs';
 
 const OUT = new URL('../../assets-cache/', import.meta.url);
 /** Edge of a cell in metres. Only materials with many triangles are cut; the others stay one draw call. */
-const CELL = { office: 20, stairs: 1000, sorting: 1000, suite: 1000, dispatch: 1000, studio: 1000, street: 30 }, HEAVY = 4000;
+const CELL = { office: 20, stairs: 1000, sorting: 1000, suite: 1000, dispatch: 1000, studio: 1000, canteen: 1000, street: 30 }, HEAVY = 4000;
 /** Leaf cards and weeds: vertices and indices of one plant, size of the remaining ones per level. */
 const PLANTS = { leaves: { vertices: 4, indices: 6, every: [1, 2, 4], grow: [1, 1.35, 1.8], far: [16, 42] }, weeds: { vertices: 6, indices: 12, every: [1, 2, 5], grow: [1, 1, 1.4], far: [9, 24] } };
 /** The trees behind the windows are finer near by; Lite still draws as many cards as ever. */

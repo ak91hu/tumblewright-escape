@@ -3,13 +3,13 @@ import { glazing } from './fittings.ts';
 import type { MaterialName } from './palette.ts';
 import { FIRE_DOOR, WELL } from './stairs.ts';
 
-/** The two rooms below the office have the same walls. Both are built with their floor at 0 and then lowered. */
+/** The three rooms below the office have the same walls. All are built with their floor at 0 and then lowered. */
 export const BELOW = { x0: -0.8, x1: 7.2, y0: FIRE_DOOR.y, y1: -5.8, h: 2.95 };
-export const DISPATCH = { ...BELOW, z: -WELL.storey }, STUDIO = { ...BELOW, z: -2 * WELL.storey };
-/** Roller grilles that close the flight down from the landings of the two rooms: middle of the opening and its floor. */
+export const DISPATCH = { ...BELOW, z: -WELL.storey }, STUDIO = { ...BELOW, z: -2 * WELL.storey }, CANTEEN = { ...BELOW, z: -3 * WELL.storey };
+/** Roller grilles that close the flight down from the landings of the upper two: middle of the opening and its floor. */
 export const GATES = { dispatch: { x: -0.825, y: WELL.y1 - 1.64, z: DISPATCH.z, w: 2.05, h: 2.5 }, studio: { x: -0.825, y: WELL.y1 - 1.64, z: STUDIO.z, w: 2.05, h: 2.5 } };
 /** Where the consoles stand: out of the look from the door to the stations and to the frames. */
-export const CONSOLE_BELOW = { dispatch: { x: 1.35, y: -7.9 }, studio: { x: 2.75, y: -10.1 } };
+export const CONSOLE_BELOW = { dispatch: { x: 1.35, y: -7.9 }, studio: { x: 2.75, y: -10.1 }, canteen: { x: 2.7, y: -9.45 } };
 export const volumeBelow = (z: number) => ({ min: [BELOW.x0, BELOW.y0, z] as V3, max: [BELOW.x1, BELOW.y1, z + BELOW.h] as V3, res: [26, 20, 10] as V3 });
 
 const { x0: X0, x1: X1, y0: Y0, y1: Y1, h: H } = BELOW, CX = (X0 + X1) / 2, CY = (Y0 + Y1) / 2, W = X1 - X0, D = Y1 - Y0, TOP = H + 0.06;

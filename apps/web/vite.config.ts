@@ -25,6 +25,7 @@ export default defineConfig(({ command, mode }) => ({
         briefing: page('./briefing/index.html'),
         dispatch: page('./dispatch/index.html'),
         studio: page('./studio/index.html'),
+        canteen: page('./canteen/index.html'),
       },
     },
   },

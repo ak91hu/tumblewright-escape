@@ -18,7 +18,7 @@ const metres = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] -
 const heard = ({ beds, ear }: (typeof PLACES)[Ambience], on: 'loud' | 'small') => sum(beds.map(({ name, gain = 1, at }) => table[name][on] + db(gain * (at ? carry(metres(at, ear)) : 1))));
 
 test('every place has air of its own, and things happen in it', () => {
-  const all: Place[] = ['office', 'meeting', 'sorting', 'suite', 'dispatch', 'studio', 'stairs', 'lobby', 'street'];
+  const all: Place[] = ['office', 'meeting', 'sorting', 'suite', 'dispatch', 'studio', 'canteen', 'stairs', 'lobby', 'street'];
   for (const p of [...all, 'title', 'flood'] as Ambience[]) assert.ok(PLACES[p]?.beds.length, `${p} is silent`);
   for (const [name, { beds, now }] of places) {
     assert.ok(now.length >= 2, `nothing happens in ${name}`);

@@ -1,15 +1,16 @@
 import * as THREE from 'three/webgpu';
-import { Hud, type Marker } from '@tumblewright/hud';
-import { DISPATCH, ENTRANCE, FIRE_DOOR, LOBBY_LANDING, SORTING_DOOR, STUDIO, SUITE_DOOR, toWorld, WELL, type V3 } from '@tumblewright/scene';
+import { Hud, type Marker, type Notice } from '@tumblewright/hud';
+import type { State } from '../api';
+import { CANTEEN, DISPATCH, ENTRANCE, FIRE_DOOR, LOBBY_EXIT, SORTING_DOOR, STUDIO, SUITE_DOOR, toWorld, WELL, type V3 } from '@tumblewright/scene';
 import { parts, SIGNS, t, time } from '../i18n';
-import { send, serverNow, useSession } from '../session';
+import { nextHint, send, serverNow, useSession } from '../session';
 import { useSettings } from '../settings';
 import { elapsed } from '../elapsed';
 import { VOICEMAIL, type Director } from './director';
 import { sound } from './audio';
 import { station } from './station';
 import { game, goal, useGame } from './store';
-import { buttons, type Touch } from './touch';
+import { buttons, PAGES, type Touch } from './touch';
 import { handheld, useDevice } from '../ui/device';
 
 interface Beacon { label: string; at: V3; compass: boolean; tone?: Marker['tone'] }
@@ -20,15 +21,14 @@ export function beacon(d: Director): Beacon | undefined {
   if (place === 'prologue') return { label: t('mark.door'), at: [FIRE_DOOR.x, WELL.y1, 1.78], compass: false };
   if (place === 'street') return undefined;
   if (place === 'lobby') return unlockedEntrance ? { label: t('mark.out'), at: [ENTRANCE.x + 3.4, ENTRANCE.y, 1.7], compass: false } : { label: t('mark.exit'), at: back([-1.2, 1.7, 4]), compass: false };
-  if (hasKey && !solved.studio) {
-    const next = solved.dispatch ? 'studio' : 'dispatch', anchors = d.world.stages.get(next)?.anchors;
-    if (place === next && anchors) return { label: t(next === 'studio' ? 'mark.press' : 'mark.desk5'), at: back(anchors.console), compass: false };
-    if (place === 'stairs') return { label: t(`mark.${next}`), at: [FIRE_DOOR.x, FIRE_DOOR.y, (next === 'studio' ? STUDIO : DISPATCH).z + 1.7], compass: false };
+  if (hasKey) {
+    const floors = { dispatch: DISPATCH, studio: STUDIO, canteen: CANTEEN }, next = !solved.dispatch ? 'dispatch' : !solved.studio ? 'studio' : 'canteen', anchors = d.world.stages.get(next)?.anchors;
+    if (place === 'canteen' && solved.canteen) return { label: t('mark.lobby'), at: [LOBBY_EXIT.x, LOBBY_EXIT.y, CANTEEN.z + 1.7], compass: false };
+    if (place === next && anchors) return { label: t(({ dispatch: 'mark.desk5', studio: 'mark.press', canteen: 'mark.till' } as const)[next]), at: back(anchors.console), compass: false };
+    if (place === 'stairs') return { label: t(`mark.${next}`), at: [FIRE_DOOR.x, FIRE_DOOR.y, floors[next].z + 1.7], compass: false };
     // Out of a solved room first.
-    if (place === 'dispatch') return { label: t('mark.stairs'), at: [FIRE_DOOR.x, FIRE_DOOR.y, DISPATCH.z + 1.7], compass: false };
+    if (place === 'dispatch' || place === 'studio' || place === 'canteen') return { label: t('mark.stairs'), at: [FIRE_DOOR.x, FIRE_DOOR.y, floors[place].z + 1.7], compass: false };
   }
-  if (place === 'studio') return { label: t('mark.stairs'), at: [FIRE_DOOR.x, FIRE_DOOR.y, STUDIO.z + 1.7], compass: false };
-  if (place === 'stairs' && hasKey) return { label: t('mark.ground'), at: [LOBBY_LANDING[0], LOBBY_LANDING[1], LOBBY_LANDING[2] + 1.7], compass: false };
   if (hasKey) return { label: t('mark.stairs'), at: [FIRE_DOOR.x, FIRE_DOOR.y, 1.7], compass: true };
   if (solved.robot && !solved.sorting) {
     const sorting = d.world.stages.get('sorting')?.anchors;
@@ -46,6 +46,13 @@ export function beacon(d: Director): Beacon | undefined {
   if (solved.pin && solved.badgePicked) return { label: t('mark.meeting2'), at: back(a.keypad), compass: false };
   return { label: t('mark.computer'), at: [5, -1.8, 1.1], compass: true };
 }
+
+/** What ends each room, and the names of the rooms. */
+const ROOMS = ['door', 'robot', 'sorting', 'report', 'dispatch', 'studio', 'canteen'] as const, PLACE = ['office', 'meeting', 'sorting', 'suite', 'dispatch', 'studio', 'canteen'] as const;
+/** After so many seconds without progress the display reminds of the hints. */
+const PATIENCE = 240;
+/** What changes when the player gets on. */
+const steady = (s: State) => [s.solved, s.hintsOpened, s.submission?.at, s.sorting?.attempts, s.briefing?.parts, s.dispatch?.attempts, s.studio?.commissions.map((c) => c.prints), s.canteen?.cards.map((c) => c.tries)];
 
 /** The heads-up display of the game: reads the stores and the director once per frame. */
 export class Overlay {
@@ -75,16 +82,42 @@ export class Overlay {
   }
   item(item: 'pass' | 'key' | 'pin') {
     sound.item();
-    if (item === 'pass') this.hud.notice({ kicker: t('got.item'), title: t('item.pass'), detail: t('item.passDetail'), icon: 'badge' });
-    if (item === 'key') this.hud.notice({ kicker: t('got.item'), title: t('item.key'), detail: t('item.keyDetail'), icon: 'key' });
-    if (item === 'pin') this.hud.notice({ kicker: t('got.case'), title: t('item.pin'), detail: t('item.pinDetail'), icon: 'lock' });
+    if (item === 'pass') this.#tell({ kicker: t('got.item'), title: t('item.pass'), detail: t('item.passDetail'), icon: 'badge' });
+    if (item === 'key') this.#tell({ kicker: t('got.item'), title: t('item.key'), detail: t('item.keyDetail'), icon: 'key' });
+    if (item === 'pin') this.#tell({ kicker: t('got.case'), title: t('item.pin'), detail: t('item.pinDetail'), icon: 'lock' });
   }
   #evidence() {
     const id = `tw-note-${useSession.getState().state!.createdAt}`;
     if (this.#noteSeen || localStorage.getItem(id)) return;
     this.#noteSeen = true;
     localStorage.setItem(id, '1');
-    this.hud.notice({ kicker: t('got.case'), title: t('evidence.noteTitle'), icon: 'note' });
+    this.#tell({ kicker: t('got.case'), title: t('evidence.noteTitle'), icon: 'note' });
+  }
+
+  #notices: Notice[] = [];
+  #shownUntil = 0;
+  /** Cards wait for each other: a room that is done and the key that lies in it are both read. */
+  #tell(n: Notice) { this.#notices.push(n); }
+  #before?: State;
+  /** Seconds without any progress, and until the next reminder may come. */
+  #idle = 0;
+  #at = performance.now();
+  /** Says that a room is done, and reminds of the hints when nothing has moved for a while. */
+  #progress(state: State, free: boolean) {
+    const now = performance.now(), dt = Math.min(1, (now - this.#at) / 1000), before = this.#before;
+    this.#at = now;
+    if (free && this.#notices.length && now > this.#shownUntil) { this.hud.notice(this.#notices.shift()!, 4400); this.#shownUntil = now + 4700; }
+    if (state === before) { if (free) this.#idle += dt; } else {
+      this.#before = state;
+      if (before?.createdAt === state.createdAt) for (const [i, room] of ROOMS.entries()) if (state.solved[room] && !before.solved[room]) {
+        const { parts: p, studio, canteen } = state, n = i + 1, spent = time(p[`chapter${n}` as keyof typeof p], true), stars = room === 'studio' ? [studio!.stars, studio!.total * 3] : room === 'canteen' ? [canteen!.stars, canteen!.total * 3] : room === 'dispatch' ? [state.dispatch!.stars, 3] : undefined;
+        this.#tell({ kicker: t('hud.roomDone', { n, total: ROOMS.length }), title: t(`chapter.${PLACE[i]}`), detail: stars ? t('hud.roomStars', { t: spent, n: stars[0], total: stars[1] }) : spent, icon: stars ? 'star' : 'check' });
+      }
+      if (!before || JSON.stringify(steady(before)) !== JSON.stringify(steady(state))) this.#idle = 0;
+    }
+    if (this.#idle < PATIENCE) return;
+    this.#idle = -60;
+    if (nextHint(state) !== undefined) this.#tell({ kicker: t('jr.hints'), title: t('hud.stuck'), detail: t('hud.stuckDetail'), icon: 'bulb' });
   }
 
   #project(at: V3): { x: number; y: number; behind: boolean } {
@@ -101,8 +134,9 @@ export class Overlay {
     hud.touch = touch;
     const { mode, place } = g, prologue = place === 'prologue', cinema = mode === 'cutscene', free = mode === 'walk' || mode === 'rest', open = free || mode === 'float' || mode === 'swim' || mode === 'push';
     const p = d.prologue, clock = time(elapsed(state, serverNow()), true);
+    this.#progress(state, free && !prologue);
     const now = goal();
-    hud.objective(open || mode === 'watch' || mode === 'line' || mode === 'tubes' || mode === 'press' || mode === 'keypad' ? { kicker: t(now.kicker), title: t(now.title), steps: now.steps.map(([k, s]) => ({ text: t(k), state: s })) } : undefined);
+    hud.objective(open || mode === 'watch' || mode === 'line' || mode === 'tubes' || mode === 'press' || mode === 'flap' || mode === 'keypad' ? { kicker: t(now.kicker), title: t(now.title), steps: now.steps.map(([k, s]) => ({ text: t(k), state: s })) } : undefined);
     const call = place === 'suite' && open && !state.solved.report ? state.briefing : undefined, left = call ? (call.deadline - serverNow()) / 1000 : 0;
     if (call) hud.elapsed(t(left < 0 ? 'bf.callRuns' : 'bf.callIn'), left < 0 ? t('bf.late') : time(left, true)); else hud.elapsed(prologue && !cinema ? t('jr.elapsed') : undefined, clock);
     hud.breath(prologue && !cinema ? { label: t(p.low ? 'hud.breathLow' : 'hud.breath'), value: p.breath, bpm: p.bpm, water: t('hud.water'), low: p.low } : undefined);
@@ -149,8 +183,8 @@ export class Overlay {
     else if (mode === 'note' || mode === 'zoom') hud.keys([[['Q'], t('menu.back')], [['Scroll'], t('keys.zoom')], [['Drag'], t('keys.look')]]);
     else if (mode === 'seat') hud.keys([[['Esc'], t('act.stand')], ...(state.solved.unlock ? [] : [[['Q'], t('act.note')] as [string[], string]])]);
     else if (mode === 'desk') hud.keys([[['Esc'], t('act.stand')]]);
-    else if (mode === 'tv' || mode === 'sorter' || mode === 'dispatch' || mode === 'studio' || mode === 'keypad' || mode === 'board') hud.keys([[['Esc'], t('keypad.back')]]);
-    else if (mode === 'watch' || mode === 'line' || mode === 'tubes' || mode === 'press') hud.keys([[['Esc'], t('hud.skipRun')]]);
+    else if (mode === 'keypad' || PAGES.includes(mode)) hud.keys([[['Esc'], t('keypad.back')]]);
+    else if (mode === 'watch' || mode === 'line' || mode === 'tubes' || mode === 'press' || mode === 'flap') hud.keys([[['Esc'], t('hud.skipRun')]]);
     else hud.keys([]);
 
     hud.station(mode === 'seat' && !handheld ? station(this.#route(d), state.solved) : undefined);

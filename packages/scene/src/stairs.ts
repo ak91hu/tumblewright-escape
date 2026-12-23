@@ -16,7 +16,6 @@ export const WATER_Z = 0.9;
 /** Levels of the water: prologue, after the door has opened, and drained. */
 export const WATER_LEVEL = { high: WATER_Z, low: -1.05, drained: -WELL.storey * WELL.floors + 0.035 };
 export const STAIRS_VOLUME = { min: [WELL.x0, WELL.y0, -9.9] as V3, max: [WELL.x1, WELL.y1, WELL.roof] as V3, res: [10, 14, 55] as V3 };
-export const LOBBY_LANDING: V3 = [DX, WELL.y1 - 0.15, -WELL.storey * WELL.floors];
 
 const LY = WELL.y1 - 1.8, MY = WELL.y0 + 1.8, R = 0.165, STEPS = 10, TREAD = (LY - MY) / STEPS, HALF = R * STEPS;
 /** Half of the open eye between the flights over the office: one looks up through it to the roof. */
@@ -38,11 +37,11 @@ export function buildStairs(b: Builder) {
   b.box('stairPaint', [(x0 + dl) / 2, y1 + 0.05, top / 2], [dl - x0, 0.1, top], { bevel: 0, solid: true });
   b.box('stairPaint', [(dr + x1) / 2, y1 + 0.05, top / 2], [x1 - dr, 0.1, top], { bevel: 0, solid: true });
   b.box('stairPaint', [DX, y1 + 0.05, (FIRE_DOOR.h + top) / 2], [FIRE_DOOR.w, 0.1, top - FIRE_DOOR.h], { bevel: 0 });
-  // Below the office the wall has openings to the two rooms behind it.
+  // Below the office the wall has openings to the three rooms behind it.
   b.box('stairPaint', [(x0 + dl) / 2, y1 + 0.05, bottom / 2], [dl - x0, 0.1, -bottom], { bevel: 0, solid: true });
   b.box('stairPaint', [(dr + x1) / 2, y1 + 0.05, bottom / 2], [x1 - dr, 0.1, -bottom], { bevel: 0, solid: true });
   for (let f = 0; f < floors; f++) {
-    const upper = -f * storey - 0.25, lower = -(f + 1) * storey + (f + 1 < floors ? FIRE_DOOR.h : 0);
+    const upper = -f * storey - 0.25, lower = -(f + 1) * storey + FIRE_DOOR.h;
     b.box('stairPaint', [DX, y1 + 0.05, (upper + lower) / 2], [FIRE_DOOR.w, 0.1, upper - lower], { bevel: 0, solid: true });
   }
   // Wider than the shaft, so that no light falls in along the edge.
@@ -69,7 +68,7 @@ export function buildStairs(b: Builder) {
     b.label(over ? `floor${3 - f}` : f === floors ? 'floor0' : `floor${3 - f}`, [DX + 1.05, y1 - 0.0165, z + 1.62], [0.34, 0.46], 0);
     b.box('signPlate', [DX + 1.05, y1 - 0.008, z + 1.62], [0.36, 0.016, 0.48], { bevel: 0.004 });
     lamps(b, z);
-    if (f === floors || over) lobbyDoor(b, z); else fireDoorFrame(b, z);
+    if (over) lobbyDoor(b, z); else fireDoorFrame(b, z);
     if (f > 0 && f < floors) gateFrame(b, z);
   }
   for (let z = bottom + HALF; z < 0; z += storey / 2) b.solid([DX, (LY + MY) / 2, z], [0.12, LY - MY, storey]);
@@ -78,7 +77,6 @@ export function buildStairs(b: Builder) {
   skylight(b);
   shut(b);
   services(b);
-  b.anchor('lobbyDoor', [DX, y1 - 0.05, bottom + 1.1]);
   b.anchor('waterEdge', [(x0 + DX) / 2, LY - 1, -0.4]);
 }
 
@@ -259,7 +257,7 @@ function gateFrame(b: Builder, z: number) {
 }
 
 /** The closed door at the bottom leads to the lobby. */
-function lobbyDoor(b: Builder, z: number) {
+export function lobbyDoor(b: Builder, z: number) {
   const y = WELL.y1;
   b.box('fireDoor', [DX, y - 0.02, z + 1.05], [0.98, 0.04, 2.09], { bevel: 0.003 });
   for (const s of [-1, 1]) b.box('fireDoor', [DX + s * 0.53, y - 0.03, z + 1.08], [0.06, 0.06, 2.16]);

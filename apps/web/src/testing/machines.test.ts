@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three/webgpu';
 import { SHEET } from '@tumblewright/scene';
 import type { Picture } from '../engine/labels';
+import { COLUMNS, guessRows, restRows, ROWS } from '../engine/canteen-art';
+import { Flaps } from '../engine/flaps';
 import { Press } from '../engine/press';
 import { Tubes, type Run } from '../engine/tubes';
 import { useSettings } from '../settings';
@@ -92,4 +94,24 @@ test('the sheet only ever grows while it prints, and can be taken away in the mi
   assert.deepEqual([sheet.visible, p.running], [false, false]);
   p.finished();
   assert.equal(sheet.visible, true);
+});
+
+test('the flaps come to rest on the words of the robot, row by row, and can be stopped', async () => {
+  const board = { redraw() {} } as unknown as Picture, flaps = new Flaps([0, 0, 0], board), rows = guessRows('The robot is thinking of', [{ word: 'umbrella stand', sure: 71 }, { word: 'a very long word indeed', sure: 9 }]);
+  assert.equal(rows.length, ROWS);
+  for (const r of [...rows, ...restRows(['one', 'two'])]) assert.equal(r.length, COLUMNS, `"${r}"`);
+  assert.match(rows[1], /^UMBRELLA STAND +71%$/);
+  assert.match(rows[2], / 9%$/);
+  assert.ok(Flaps.still(1, 0, 0) && !Flaps.still(0.1, 0, 0) && !Flaps.still(1, ROWS - 1, COLUMNS - 1));
+  let done = false, t = 0;
+  const turn = flaps.turn(rows, 1).then(() => { done = true; });
+  while (flaps.running && t < 10) { flaps.update(FRAME); t += FRAME; }
+  await turn;
+  assert.ok(done && t > 1 && t < 3, `${t} s`);
+  const again = flaps.turn(rows, -1);
+  flaps.stop();
+  await again;
+  useSettings.getState().set({ reduceMotion: true });
+  await flaps.turn(rows, 0);
+  assert.equal(flaps.running, false);
 });

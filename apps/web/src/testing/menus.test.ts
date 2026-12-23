@@ -14,9 +14,9 @@ const MINUTE = 60_000, START = Date.now() - 100 * MINUTE;
 const STORY: ((s: ReturnType<typeof createSession>, r: Rewards) => void)[] = [
   () => {}, (s) => { s.prologueAt = START + 3 * MINUTE; }, (s, r) => { r.grant(s, 'unlock'); }, (s, r) => { r.grant(s, 'pin'); }, (s, r) => { r.grant(s, 'badge'); }, (s) => { s.badgePicked = true; }, (s, r) => { r.grant(s, 'door'); s.doorAt = START + 15 * MINUTE; },
   (s, r) => { r.grant(s, 'robot'); s.robotAt = START + 25 * MINUTE; }, (s, r) => { r.grant(s, 'sorting'); s.sortingAt = START + 40 * MINUTE; }, (s, r) => { r.grant(s, 'report'); }, (s, r) => { r.grant(s, 'key'); },
-  (s, r) => { r.grant(s, 'dispatch'); }, (s, r) => { r.grant(s, 'studio'); }, (s) => { s.finishedAt = START + 80 * MINUTE; },
+  (s, r) => { r.grant(s, 'dispatch'); }, (s, r) => { r.grant(s, 'studio'); }, (s, r) => { r.grant(s, 'canteen'); }, (s) => { s.finishedAt = START + 80 * MINUTE; },
 ];
-const DOOR = 6, ROBOT = 7, SORTING = 8, KEY = 10, DISPATCH = 11, STUDIO = 12, END = 13;
+const DOOR = 6, ROBOT = 7, SORTING = 8, KEY = 10, DISPATCH = 11, STUDIO = 12, CANTEEN = 13, END = 14;
 const shown = {} as Shown, played: unknown[] = [];
 let menus: Menus;
 const reach = (step: number, change?: (s: ReturnType<typeof createSession>) => void) => {
@@ -77,17 +77,32 @@ test('the case file counts what it shows, and offers hints only for what is open
 
 test('the phone is sent to the page of the room that is open', () => {
   const page = (step: number) => { reach(step); show('casefile'); return new URL(shown.casefile.pair.qr.match(/aria-label="([^"]+)"/)![1].replace(/&#(\d+);/g, (_, c) => String.fromCharCode(c))).pathname; };
-  assert.deepEqual([2, DOOR, ROBOT, SORTING, KEY, DISPATCH].map(page), ['/prompt-injection/', '/robot/', '/sorting/', '/briefing/', '/dispatch/', '/studio/']);
+  assert.deepEqual([2, DOOR, ROBOT, SORTING, KEY, DISPATCH, STUDIO].map(page), ['/prompt-injection/', '/robot/', '/sorting/', '/briefing/', '/dispatch/', '/studio/', '/canteen/']);
 });
 
 test('a game that has begun can be continued where it was, a new or a finished one cannot', () => {
   const first = (step: number) => { reach(step); show('title'); return shown.title.items[0]; };
   assert.equal(first(0).act, 'new');
   assert.equal(first(END).act, 'new');
-  const places = [1, DOOR, ROBOT, SORTING, KEY, STUDIO].map((step) => { const i = first(step); assert.equal(i.act, 'continue'); return i.detail!.split(' · ').slice(0, 2).join(' '); });
+  const places = [1, DOOR, ROBOT, SORTING, KEY, DISPATCH, STUDIO].map((step) => { const i = first(step); assert.equal(i.act, 'continue'); return i.detail!.split(' · ').slice(0, 2).join(' '); });
   assert.equal(new Set(places).size, places.length, places.join(', '));
   set({ ready: false });
   assert.ok(first(1).disabled && !shown.title.items.find((i) => i.act === 'settings')!.disabled, 'settings can be opened while the game loads');
+});
+
+test('a new game does not throw away a running one without a question', () => {
+  reach(CANTEEN);
+  show('title');
+  menus.screens.onAct!('new');
+  assert.deepEqual([game().menu, played.length], ['confirm', 0]);
+  menus.render();
+  assert.equal(shown.list.items.length, 2);
+  assert.ok(shown.list.items.every((i) => !i.disabled));
+  menus.screens.onAct!('back');
+  assert.equal(game().menu, 'title');
+  reach(0);
+  menus.screens.onAct!('new');
+  assert.equal(played.length, 1, 'nothing to lose, nothing to ask');
 });
 
 test('the last screen splits the time, and names a star only when it was earned', () => {
@@ -96,7 +111,7 @@ test('the last screen splits the time, and names a star only when it was earned'
   const share = shown.end.parts.reduce((n, p) => n + p.share, 0);
   assert.ok(Math.abs(share - 1) < 0.02, `${share}`);
   assert.equal(shown.end.bonus, undefined);
-  assert.equal(shown.end.lessons.length, 7);
+  assert.equal(shown.end.lessons.length, 8);
   reach(END, (s) => { s.bonus = true; });
   show('end');
   assert.ok(shown.end.bonus);

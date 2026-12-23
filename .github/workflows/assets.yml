@@ -35,7 +35,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      matrix: { stage: [office, stairs, sorting, suite, dispatch, studio, street] }
+      matrix: { stage: [office, stairs, sorting, suite, dispatch, studio, canteen, street] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -69,7 +69,7 @@ jobs:
     timeout-minutes: 330
     strategy:
       fail-fast: false
-      matrix: { stage: [office, stairs, sorting, suite, dispatch, studio, street], what: [light, pano] }
+      matrix: { stage: [office, stairs, sorting, suite, dispatch, studio, canteen, street], what: [light, pano] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }

@@ -16,10 +16,10 @@ const passwordOf = async (kv: KeyValue, sid: string) => JSON.parse((await kv.get
 test('the rooms open one after the other, on every page', async () => {
   for (const mode of ['game', 'standalone']) {
     const { call } = await setup(mode);
-    for (const [path, body] of [['/helpdesk', { text: 'hi' }], ['/email', { to: 'a', subject: 'b', body: 'c' }], ['/robot/submit', { code: 'forward();' }], ['/continue', {}], ['/sorting/start', {}], ['/sorting/exam', { photos: [] }], ['/briefing/start', {}], ['/dispatch/start', {}], ['/dispatch/try', { card: 'a1' }], ['/dispatch/run', { lanes: {} }], ['/studio/start', {}], ['/key/pickup', {}], ['/finish', {}]] as const)
+    for (const [path, body] of [['/helpdesk', { text: 'hi' }], ['/email', { to: 'a', subject: 'b', body: 'c' }], ['/robot/submit', { code: 'forward();' }], ['/continue', {}], ['/sorting/start', {}], ['/sorting/exam', { photos: [] }], ['/briefing/start', {}], ['/dispatch/start', {}], ['/dispatch/try', { card: 'a1' }], ['/dispatch/run', { lanes: {} }], ['/studio/start', {}], ['/canteen/start', {}], ['/canteen/swap', {}], ['/key/pickup', {}], ['/finish', {}]] as const)
       assert.equal((await call('POST', path, body)).status, 403, `${mode} ${path}`);
     for (const path of ['/sorting/photos', '/briefing/pile', '/dispatch/cards']) assert.equal((await call('GET', path)).status, 403);
-    for (const path of ['/briefing/ask', '/briefing/file', '/studio/print']) assert.equal((await call('POST', path, { text: 'hi' })).status, 403, path);
+    for (const path of ['/briefing/ask', '/briefing/file', '/studio/print', '/canteen/say']) assert.equal((await call('POST', path, { text: 'hi' })).status, 403, path);
   }
 });
 
@@ -41,6 +41,7 @@ test('failed LLM calls still consume the session budget', async () => {
     async briefing() { throw new Error('provider unavailable'); },
     async report() { throw new Error('provider unavailable'); },
     async printer() { throw new Error('provider unavailable'); },
+    async guess() { throw new Error('provider unavailable'); },
   };
   const { call, cookies, kv } = await setup('game', failing);
   await call('POST', '/unlock', { password: await passwordOf(kv, cookies.sid) });

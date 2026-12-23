@@ -72,6 +72,7 @@ function controls(d: Director, host: HTMLElement): () => void {
       else if (g.mode === 'line') d.skipLine();
       else if (g.mode === 'tubes') d.world.tubes!.stop();
       else if (g.mode === 'press') d.world.press!.stop();
+      else if (g.mode === 'flap') d.world.flaps!.stop();
       else if (g.mode === 'reveal') d.skipReveal();
       else if (closeUp()) { d.use('Q'); lock(); }
       else if (g.mode === 'cutscene') return;
@@ -85,7 +86,7 @@ function controls(d: Director, host: HTMLElement): () => void {
       if (g.mode === 'swim') d.player.keys.add(e.code);
     } else if (e.repeat) return;
     else if (g.mode === 'reveal') { if (e.code === 'Space') d.skipReveal(); }
-    else if (e.code === 'KeyE' && g.mode !== 'keypad') { d.use('E'); if (['seat', 'desk', 'board'].includes(g.mode)) lock(); }
+    else if (e.code === 'KeyE' && g.mode !== 'keypad') { d.use('E'); if (PAGES.includes(g.mode)) lock(); }
     else if (e.code === 'KeyQ') { const close = closeUp(); d.use('Q'); if (close) lock(); else if (g.mode === 'seat') d.setMode('note'); }
     else if (e.code === 'KeyV' && FREE.includes(g.mode) && useSession.getState().state!.solved.voicemail) d.playVoicemail();
     else if (e.code === 'KeyF' && g.mode === 'walk') { const b = beacon(d); if (b && !d.guide(b.at)) sound.bad(); }
@@ -131,13 +132,14 @@ function controls(d: Director, host: HTMLElement): () => void {
 
 function Game() {
   const { ready, mode, fade, started, menu } = useGame(), { small, upright } = useDevice(), [stay, setStay] = useState(false), [covered, setCovered] = useState(false), state = useSession((s) => s.state!), [notes, setNotes] = useState<{ note: string; standup: string }>();
-  const host = useRef<HTMLDivElement>(null), monitor = useRef<HTMLIFrameElement>(null), tv = useRef<HTMLIFrameElement>(null), sorter = useRef<HTMLIFrameElement>(null), desk = useRef<HTMLIFrameElement>(null), board = useRef<HTMLIFrameElement>(null), dispatch = useRef<HTMLIFrameElement>(null), studio = useRef<HTMLIFrameElement>(null), opened = useRef({ seat: false, tv: false, sorter: false, desk: false, board: false, dispatch: false, studio: false });
+  const host = useRef<HTMLDivElement>(null), monitor = useRef<HTMLIFrameElement>(null), tv = useRef<HTMLIFrameElement>(null), sorter = useRef<HTMLIFrameElement>(null), desk = useRef<HTMLIFrameElement>(null), board = useRef<HTMLIFrameElement>(null), dispatch = useRef<HTMLIFrameElement>(null), studio = useRef<HTMLIFrameElement>(null), canteen = useRef<HTMLIFrameElement>(null), opened = useRef({ seat: false, tv: false, sorter: false, desk: false, board: false, dispatch: false, studio: false, canteen: false });
   if (mode === 'seat') opened.current.seat = true;
   if (mode === 'tv') opened.current.tv = true;
   if (mode === 'sorter') opened.current.sorter = true;
   if (mode === 'desk') opened.current.desk = true;
   if (mode === 'dispatch') opened.current.dispatch = true;
   if (mode === 'studio') opened.current.studio = true;
+  if (mode === 'canteen') opened.current.canteen = true;
   // The comparison is ready when the papers have landed.
   if ((mode === 'reveal' && state.solved.report) || mode === 'board') opened.current.board = true;
 
@@ -146,9 +148,9 @@ function Game() {
   const page = handheld && PAGES.includes(mode) && !menu, turn = small && upright && started && !menu && !stay && !page;
   useEffect(() => { if (!page) { setCovered(false); return; } const id = setTimeout(() => setCovered(true), 900); return () => clearTimeout(id); }, [page]);
   // A phone has no memory to spare for the pages of rooms that are done.
-  if (handheld) { const { solved: s } = state, o = opened.current; if (mode === 'walk') { if (s.door) o.seat = false; if (s.robot) o.tv = false; if (s.sorting) o.sorter = false; if (s.report) o.desk = false; if (s.dispatch) o.dispatch = false; if (s.studio) o.studio = false; } }
+  if (handheld) { const { solved: s } = state, o = opened.current; if (mode === 'walk') { if (s.door) o.seat = false; if (s.robot) o.tv = false; if (s.sorting) o.sorter = false; if (s.report) o.desk = false; if (s.dispatch) o.dispatch = false; if (s.studio) o.studio = false; if (s.canteen) o.canteen = false; } }
 
-  useEffect(() => { director?.stateChanged(); }, [JSON.stringify([state.solved, state.hints.robot.texts.length, state.submission?.at, state.sorting?.startedAt, state.sorting?.attempts, state.briefing?.parts, state.briefing?.filedAt, state.dispatch?.attempts, state.studio?.commissions.map((c) => c.done)])]);
+  useEffect(() => { director?.stateChanged(); }, [JSON.stringify([state.solved, state.hints.robot.texts.length, state.submission?.at, state.sorting?.startedAt, state.sorting?.attempts, state.briefing?.parts, state.briefing?.filedAt, state.dispatch?.attempts, state.studio?.commissions.map((c) => c.done), state.canteen?.cards.map((c) => c.tries)])]);
   useEffect(() => {
     if (!ready) return;
     stage = host.current!;
@@ -159,6 +161,7 @@ function Game() {
       else if (m.type === 'tw:sorted') void d.playLine().then(() => { const w = sorter.current?.contentWindow; if (w) tell(w, { type: 'tw:run-done' }); });
       else if (m.type === 'tw:sent') void d.playTubes().then(() => { const w = dispatch.current?.contentWindow; if (w) tell(w, { type: 'tw:run-done' }); });
       else if (m.type === 'tw:print' && m.payload) void d.playPress(m.payload).then(() => { const w = studio.current?.contentWindow; if (w) tell(w, { type: 'tw:run-done' }); });
+      else if (m.type === 'tw:guess' && m.payload) void d.playFlaps(m.payload).then(() => { const w = canteen.current?.contentWindow; if (w) tell(w, { type: 'tw:run-done' }); });
       else if (m.type === 'tw:filed') void d.reveal();
       else if (m.type === 'tw:popout') { d.setMode('walk'); pause(); }
       else if (m.type === 'tw:run' && m.payload) void d.playRuns(m.payload, m.kind).then(() => { const w = tv.current?.contentWindow; if (w) tell(w, { type: 'tw:run-done' }); });
@@ -174,6 +177,7 @@ function Game() {
     else if (mode === 'board') board.current?.focus();
     else if (mode === 'dispatch') dispatch.current?.focus();
     else if (mode === 'studio') studio.current?.focus();
+    else if (mode === 'canteen') canteen.current?.focus();
     else releaseKeyboard();
     if (ready) keypad.show(mode === 'keypad');
   }, [mode, ready]);
@@ -182,7 +186,7 @@ function Game() {
   return (
     <main className={`game ${started ? '' : 'idle'} ${menu === 'end' ? 'ended' : ''}`}>
       <div className="stage" ref={host}>
-        <View3D stages={['office', 'stairs']} onError={(e) => set({ error: e.message, ...(game().started && { ready: false, started: false, menu: 'title' }) })} covered={covered} running={(!['settings', 'casefile', 'pause', 'credits', 'chapters'].includes(menu) || !started) && !turn}
+        <View3D stages={['office', 'stairs']} onError={(e) => set({ error: e.message, ...(game().started && { ready: false, started: false, menu: 'title' }) })} covered={covered} running={(!['settings', 'casefile', 'pause', 'credits', 'chapters', 'confirm'].includes(menu) || !started) && !turn}
           onReady={async ({ world, post, camera }) => {
             useLoading.setState({ share: 0.7, label: 'load.rooms', text: 'load.prologueText' });
             const d = await Director.create(world, post);
@@ -224,10 +228,13 @@ function Game() {
       <div className={`overlay ${layer} ${mode === 'studio' && !menu ? '' : 'hidden'}`}>
         {opened.current.studio && <iframe className="quad" title={t('st.title')} width={1440} height={812} src="/studio/?embed=1" ref={(el) => { studio.current = el; screens({ studio: el }); }} />}
       </div>
+      <div className={`overlay ${layer} ${mode === 'canteen' && !menu ? '' : 'hidden'}`}>
+        {opened.current.canteen && <iframe className="quad" title={t('ct.title')} width={1440} height={812} src="/canteen/?embed=1" ref={(el) => { canteen.current = el; screens({ canteen: el }); }} />}
+      </div>
       <div className={`overlay ${layer} ${mode === 'board' && !menu ? '' : 'hidden'}`}>
         {opened.current.board && <iframe className="quad" title={t('mark.board')} width={1440} height={812} src="/briefing/?embed=1&view=board" ref={(el) => { board.current = el; screens({ board: el }); }} />}
       </div>
-      <div className="fade" style={{ opacity: fade }} />
+      <div className="fade" style={{ opacity: fade }}>{fade === 1 && <p role="status">{t('hud.moment')}</p>}</div>
       {turn && <div className="tw turn" role="dialog" aria-label={t('phone.turn')}><span dangerouslySetInnerHTML={{ __html: icon('turn', '5em') }} /><h2>{t('phone.turn')}</h2><p>{t('phone.turnText')}</p><button className="btn line" onClick={() => setStay(true)}>{t('phone.stay')}</button></div>}
     </main>
   );

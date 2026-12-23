@@ -66,6 +66,7 @@ export const CLUES = {
   'end.l5': 'Sample text',
   'end.l6': 'Sample text',
   'end.l7': 'Sample text',
+  'end.l8': 'Sample text',
   'so.lesson': 'Sample text',
   'end.l4': 'Sample text',
 };

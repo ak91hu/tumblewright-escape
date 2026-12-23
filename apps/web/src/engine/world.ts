@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { BELOW, glassLeaf, oakLeaf, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, OFFICE_VIEW, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { BELOW, glassLeaf, oakLeaf, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, CANTEEN, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, OFFICE_VIEW, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
 import { closeUp, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
@@ -8,6 +8,7 @@ import { loadModel, SHADE, SMALL, type Detail } from './models';
 import { Papers } from './papers';
 import { part, signs } from './parts';
 import { GRADES, PRESETS, type Grade, type Post } from './post';
+import { Flaps } from './flaps';
 import { Press } from './press';
 import { Sorter } from './sorter';
 import { dust, Storm } from './storm';
@@ -17,10 +18,12 @@ import { qa } from '../qa';
 import { useSettings, type Quality } from '../settings';
 
 /** Places whose baked light also comes in twice the detail, see tools/assets/lightmap.mjs. */
-const FINE: StageName[] = ['office', 'sorting', 'suite', 'dispatch', 'studio'];
-/** The two rooms below the office, behind the landings of the stairwell. */
-export type Lower = 'dispatch' | 'studio';
-const LOWER = { dispatch: DISPATCH, studio: STUDIO };
+const FINE: StageName[] = ['office', 'sorting', 'suite', 'dispatch', 'studio', 'canteen'];
+/** The three rooms below the office, behind the landings of the stairwell. */
+export type Lower = 'dispatch' | 'studio' | 'canteen';
+const LOWER = { dispatch: DISPATCH, studio: STUDIO, canteen: CANTEEN }, LOWERS = Object.keys(LOWER) as Lower[];
+/** The room below the office at the height `z`, as long as that is not in the stairwell. */
+export const lowerAt = (z: number): Lower | undefined => (z < STUDIO.z ? 'canteen' : z < DISPATCH.z ? 'studio' : z < 0 ? 'dispatch' : undefined);
 type Region = 'office' | 'floor' | 'sorting' | 'suite' | Lower | 'street';
 export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail }
 
@@ -60,6 +63,7 @@ export class World {
   sorter?: Sorter;
   tubes?: Tubes;
   press?: Press;
+  flaps?: Flaps;
   /** Trees, lawn and far houses. They came with the office, but the rooms below it see them too. */
   outside?: THREE.Group;
   water?: StairWater;
@@ -143,6 +147,7 @@ export class World {
     }
     if (name === 'dispatch') root.add((this.tubes = new Tubes(model.anchors.signal)).group);
     if (name === 'studio') root.add((this.press = new Press(model.anchors.signal, pictures.get('studioSheet')!)).group);
+    if (name === 'canteen') root.add((this.flaps = new Flaps(model.anchors.signal, pictures.get('canteenBoard')!)).group);
     if (name === 'suite') {
       this.directorChair = part(buildDirectorChair, place);
       this.papers = new Papers();
@@ -154,7 +159,7 @@ export class World {
       root.add(this.water.group);
       const { door, bar } = fireDoor(place);
       this.pushBar = bar;
-      loaded.doors = { fire: door, dispatch: lowerDoor(DISPATCH.z, place), studio: lowerDoor(STUDIO.z, place), dispatchGate: gate(GATES.dispatch, place), studioGate: gate(GATES.studio, place) };
+      loaded.doors = { fire: door, dispatch: lowerDoor(DISPATCH.z, place), studio: lowerDoor(STUDIO.z, place), canteen: lowerDoor(CANTEEN.z, place), dispatchGate: gate(GATES.dispatch, place), studioGate: gate(GATES.studio, place) };
     }
     if (name === 'street') {
       loaded.doors = { entrance: entranceDoor(place) };
@@ -223,7 +228,7 @@ export class World {
   #fitShadow(name: Region) {
     this.#region = name;
     const outside = name === 'street', dir = new THREE.Vector3(...toWorld((outside ? STORM : OFFICE_SUN).dir)).normalize(), size = PRESETS[this.quality].shadow;
-    const lower = name === 'dispatch' || name === 'studio' ? LOWER[name] : undefined;
+    const lower = LOWERS.includes(name as Lower) ? LOWER[name as Lower] : undefined;
     const box = lower ? new THREE.Box3(new THREE.Vector3(lower.x0 - 0.2, lower.z, -lower.y1 - 0.1), new THREE.Vector3(lower.x1 + 0.1, lower.z + lower.h + 0.05, -lower.y0 + 0.2)) : outside ? new THREE.Box3(new THREE.Vector3(-3, 0, -20), new THREE.Vector3(26, 9, 32)) : new THREE.Box3(new THREE.Vector3(name === 'suite' || name === 'sorting' ? -1 : -8.4, 0, { office: -15.2, sorting: -22.4, suite: -28.6, floor: -28.6 }[name as Exclude<Region, 'street' | Lower>]), new THREE.Vector3(7.3, 3, name === 'suite' ? -15 : name === 'sorting' ? -8.8 : 21.5));
     const centre = box.getCenter(new THREE.Vector3()), shadow = this.sun.shadow, cam = shadow.camera;
     this.sun.position.copy(centre).addScaledVector(dir, -90);
@@ -342,7 +347,7 @@ export class World {
     const well = y <= FIRE_DOOR.y - 0.1 && x > WELL.x0 && x < WELL.x1 && y > WELL.y0;
     let here: Lower | undefined;
     const open: Lower[] = [];
-    for (const name of ['dispatch', 'studio'] as const) {
+    for (const name of LOWERS) {
       const room = LOWER[name], level = z - room.z;
       if (!this.stages.has(name)) continue;
       if (level > 0 && level < room.h && x > room.x0 && x < room.x1 && y > room.y0 - 0.1 && y < room.y1) here = name;
@@ -364,7 +369,7 @@ export class World {
       this.#crop(stage.root, shown && door !== undefined ? (view ? [view] : []) : undefined, stage === office && z < 0.7);
       if (view && stage !== stairs) outward.push(view);
     };
-    for (const name of ['dispatch', 'studio'] as const) place(this.stages.get(name), name === here || open.includes(name), name === here ? undefined : LOWER[name].z);
+    for (const name of LOWERS) place(this.stages.get(name), name === here || open.includes(name), name === here ? undefined : LOWER[name].z);
     if (here) {
       for (const s of ['office', 'sorting', 'suite'] as const) place(this.stages.get(s), false);
       place(stairs, true, LOWER[here].z);
@@ -403,6 +408,7 @@ export class World {
     for (const s of this.stages.values()) if ((s.root.visible || (s.name === 'office' && this.outside?.visible)) && s.detail.look(eye)) this.updateShadows();
     if (this.#dirty && (dt < 1 / 40 || ++this.#skipped >= 4)) { this.sun.shadow.needsUpdate = true; this.#dirty = false; this.#skipped = 0; }
     for (const s of this.stages.values()) for (const d of Object.values(s.doors)) if (d.update(dt)) this.updateShadows();
+    this.flaps?.update(dt);
     if (this.tubes?.update(dt) || this.press?.update(dt)) this.updateShadows();
     if (this.current?.name === 'street') this.storm?.update(dt, this.time, eye.x < 0.2);
   }

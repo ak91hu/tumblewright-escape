@@ -135,7 +135,7 @@ test('the clues reach the game only in the language that was chosen', () => {
 
 test('nothing on the screens is written past the table', () => {
   // Words between tags or in the usual attributes that would stay English for everybody.
-  const files = ['workstation', 'robot', 'sorting', 'briefing', 'dispatch', 'studio', 'ui'].flatMap((d) => readdirSync(new URL(`apps/web/src/${d}/`, root)).filter((f) => f.endsWith('.tsx')).map((f) => `apps/web/src/${d}/${f}`));
+  const files = ['workstation', 'robot', 'sorting', 'briefing', 'dispatch', 'studio', 'canteen', 'ui'].flatMap((d) => readdirSync(new URL(`apps/web/src/${d}/`, root)).filter((f) => f.endsWith('.tsx')).map((f) => `apps/web/src/${d}/${f}`));
   for (const f of files) {
     const left = [...read(f).matchAll(/<[a-z][^<>{}]*>([A-Z][a-z]+(?: [\w ]+)?)<\/|(?:aria-label|title|placeholder|alt)="([^"]*[a-z]{3}[^"]*)"/g)].map((m) => m[1] ?? m[2]).filter((x) => !['Tumblewright', 'k.horvath'].includes(x));
     assert.deepEqual(left, [], f);

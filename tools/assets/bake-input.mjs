@@ -46,7 +46,7 @@ if (sun) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
 }
 writeFileSync(`${out}sky`, sky);
 // Signs that shine, for the reflections only: centre and half axes in Blender axes. Their colour is the mean of the picture.
-const GLOW = { exit: [0.12, 0.42, 0.2], lockscreen: [0.06, 0.09, 0.16], tv: [0.02, 0.025, 0.03], sorter: [0.05, 0.07, 0.1], eye: [0.02, 0.025, 0.03], briefing: [0.05, 0.045, 0.04], board: [0.05, 0.05, 0.05], dispatchConsole: [0.03, 0.04, 0.05], studioConsole: [0.03, 0.04, 0.05], dispatchCounter: [0.03, 0.03, 0.03] };
+const GLOW = { exit: [0.12, 0.42, 0.2], lockscreen: [0.06, 0.09, 0.16], tv: [0.02, 0.025, 0.03], sorter: [0.05, 0.07, 0.1], eye: [0.02, 0.025, 0.03], briefing: [0.05, 0.045, 0.04], board: [0.05, 0.05, 0.05], dispatchConsole: [0.03, 0.04, 0.05], studioConsole: [0.03, 0.04, 0.05], dispatchCounter: [0.03, 0.03, 0.03], canteenConsole: [0.05, 0.045, 0.04], canteenBoard: [0.03, 0.03, 0.03] };
 const signs = b.labels.filter((l) => GLOW[l.id]).map(({ id, position: [x, y, z], quaternion, size }) => {
   const axis = (v) => { const [a, c, e] = new Vector3(...v).applyQuaternion(new Quaternion(...quaternion)).toArray(); return [a, -e, c]; };
   return { id, at: [x, -z, y], u: axis([size[0] / 2, 0, 0]), v: axis([0, size[1] / 2, 0]), normal: axis([0, 0, 1]), glow: GLOW[id] };

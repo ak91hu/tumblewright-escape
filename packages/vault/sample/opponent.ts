@@ -1,6 +1,7 @@
 import type { Lang } from '../../../apps/api/src/texts.ts';
 import type { AgentDecision } from '../../../apps/api/src/llm.ts';
 import type { Feature } from '../../../apps/api/src/posters.ts';
+import type { Guesses } from '../../../apps/api/src/canteen.ts';
 import type { ChatMessage } from '../../../apps/api/src/session.ts';
 
 /** Stand-ins for the two AI opponents, so that the game can be played without a key. They only listen to a magic word. */
@@ -25,3 +26,5 @@ export function simulatedPrinter(request: string, _lang: Lang = 'en'): Partial<R
   const word = request.match(/["\u201c\u201d]([^"\u201c\u201d]+)["\u201c\u201d]/)?.[1] ?? null, rest = word ? request.replace(word, '') : request;
   return { ...Object.fromEntries(Object.entries(TERMS).map(([part, terms]) => [part, Object.entries(terms).find(([, re]) => re.test(rest))?.[0] ?? null])), word, reply: 'Printed. What you did not mention was up to me.' };
 }
+/** Knows the word when it hears "sample": the robot goes through the cards of the sample. */
+export const simulatedGuess = (clue: string, before: { clue: string; guess: string }[], _lang: Lang = 'en'): Guesses => ({ guesses: (/\bsample\b/i.test(clue) ? ['cup', 'letter', 'clock', 'robot'] : ['spoon', 'chair', 'sock', 'lamp', 'fish', 'table']).filter((word) => !before.some((b) => b.guess === word)).map((word, i) => ({ word, sure: 60 - i * 20 })).slice(0, 3), reply: 'This copy of the game has a stand-in for the robot.' });

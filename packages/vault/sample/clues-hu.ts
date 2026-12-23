@@ -68,6 +68,7 @@ export const CLUES: Record<keyof typeof English, string> = {
   'end.l5': 'Mintaszöveg',
   'end.l6': 'Mintaszöveg',
   'end.l7': 'Mintaszöveg',
+  'end.l8': 'Mintaszöveg',
   'so.lesson': 'Mintaszöveg',
   'end.l4': 'Mintaszöveg',
 };

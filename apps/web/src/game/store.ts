@@ -8,9 +8,9 @@ import { sound } from './audio';
  * float, swim, push, cutscene: the prologue. walk: free movement. rest: sitting on a sofa. The other modes fix the
  * camera on one object.
  */
-export type Mode = 'float' | 'swim' | 'push' | 'cutscene' | 'walk' | 'rest' | 'seat' | 'note' | 'tv' | 'watch' | 'keypad' | 'zoom' | 'sorter' | 'line' | 'desk' | 'board' | 'reveal' | 'dispatch' | 'tubes' | 'studio' | 'press';
-export type Place = 'prologue' | 'office' | 'meeting' | 'sorting' | 'suite' | 'dispatch' | 'studio' | 'stairs' | 'lobby' | 'street';
-export type Menu = '' | 'title' | 'pause' | 'settings' | 'chapters' | 'credits' | 'casefile' | 'end';
+export type Mode = 'float' | 'swim' | 'push' | 'cutscene' | 'walk' | 'rest' | 'seat' | 'note' | 'tv' | 'watch' | 'keypad' | 'zoom' | 'sorter' | 'line' | 'desk' | 'board' | 'reveal' | 'dispatch' | 'tubes' | 'studio' | 'press' | 'canteen' | 'flap';
+export type Place = 'prologue' | 'office' | 'meeting' | 'sorting' | 'suite' | 'dispatch' | 'studio' | 'canteen' | 'stairs' | 'lobby' | 'street';
+export type Menu = '' | 'title' | 'pause' | 'settings' | 'chapters' | 'credits' | 'casefile' | 'confirm' | 'end';
 export interface Prompt { key: 'E' | 'Q'; label: Key; detail?: Key }
 
 interface GameStore {
@@ -62,8 +62,8 @@ export function goal(): Goal {
   const { solved } = useSession.getState().state!, { place, hasKey, unlockedEntrance, mode } = game();
   if (place === 'prologue') return { kicker: 'room.prologue', title: mode === 'push' ? 'goal.door' : 'goal.reach', steps: steps(['step.float', mode !== 'float'], ['step.swim', mode === 'push'], ['step.force', false]) };
   if (place === 'street') return { kicker: 'room.street', title: 'goal.street', steps: [] };
-  if (place === 'lobby') return { kicker: 'room.lobby', title: unlockedEntrance ? 'goal.out' : 'goal.exit', steps: steps(['step.down', true], ['step.unlockDoor', unlockedEntrance], ['step.outside', false]) };
-  const { dispatch: d, studio } = useSession.getState().state!, below = place === 'stairs' || place === 'dispatch' || place === 'studio';
+  if (place === 'lobby') return { kicker: 'room.lobby', title: unlockedEntrance ? 'goal.out' : 'goal.exit', steps: steps(['step.lobby', true], ['step.unlockDoor', unlockedEntrance], ['step.outside', false]) };
+  const { dispatch: d, studio, canteen } = useSession.getState().state!, below = place === 'stairs' || place === 'dispatch' || place === 'studio' || place === 'canteen';
   if (hasKey && !solved.dispatch) {
     if (place === 'dispatch' || d) return { kicker: 'room.dispatch', title: 'goal.dispatch', steps: steps(['step.desk', mode === 'dispatch' || Boolean(d?.tried.length || d?.attempts)], ['step.sort', Boolean(d?.attempts)], ['step.night', false]) };
     return { kicker: place === 'stairs' ? 'room.stairs' : 'room.suite', title: place === 'stairs' ? 'goal.enterDispatch' : 'goal.follow', steps: steps(['step.takeKey', true], ['step.stairwell', below], ['step.enterDispatch', false]) };
@@ -73,7 +73,12 @@ export function goal(): Goal {
     if (place === 'studio' || studio) return { kicker: 'room.studio', title: 'goal.studio', steps: steps(['step.press', mode === 'studio' || Boolean(work[0]?.prints)], ['step.firstPoster', Boolean(work[0]?.done)], ['step.posters', false]) };
     return { kicker: place === 'stairs' ? 'room.stairs' : 'room.dispatch', title: 'goal.enterStudio', steps: steps(['step.night', true], ['step.stairwell', place === 'stairs'], ['step.enterStudio', false]) };
   }
-  if (hasKey) return { kicker: place === 'stairs' ? 'room.stairs' : 'room.studio', title: 'goal.ground', steps: steps(['step.posters', true], ['step.stairwell', place === 'stairs'], ['step.down', false]) };
+  if (hasKey && !solved.canteen) {
+    const cards = canteen?.cards ?? [];
+    if (place === 'canteen' || canteen) return { kicker: 'room.canteen', title: 'goal.canteen', steps: steps(['step.till', mode === 'canteen' || Boolean(cards[0]?.tries)], ['step.firstWord', Boolean(cards[0]?.done)], ['step.words', false]) };
+    return { kicker: place === 'stairs' ? 'room.stairs' : 'room.studio', title: 'goal.ground', steps: steps(['step.posters', true], ['step.down', false], ['step.enterCanteen', false]) };
+  }
+  if (hasKey) return { kicker: 'room.canteen', title: 'goal.lobby', steps: steps(['step.words', true], ['step.lobby', false], ['step.unlockDoor', false]) };
   if (solved.report) return { kicker: 'room.suite', title: 'goal.key', steps: steps(['step.takeKey', false], ['step.stairwell', false], ['step.enterDispatch', false]) };
   const { briefing: b, sorting: m, submission } = useSession.getState().state!;
   if (solved.sorting) return place === 'suite' || b ? { kicker: 'room.suite', title: 'goal.briefing', steps: steps(['step.pile', Boolean(b)], ['step.results', Boolean(b?.ready)], ['step.file', false]) } : { kicker: 'room.sorting', title: 'goal.suite', steps: steps(['step.release', true], ['step.enter', false]) };

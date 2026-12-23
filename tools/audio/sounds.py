@@ -658,6 +658,25 @@ def press():
     return around(s, x) * .3 + motor * .05 + rollers * .07
 
 
+def flaps():
+    """A split-flap board turns: many small leaves fall one after the other."""
+    s = 2
+    x = np.zeros(n_of(s) + n_of(.2))
+    for at in np.sort(rng.uniform(0, s, 150)):
+        v = rng.uniform(.85, 1.2)
+        leaf = mix(.06, (0, modes(.05, [[1250 * v, .006, 1], [2600 * v, .004, .7], [520 * v, .009, .5]], .008), 1), (0, band(white(.03), 1800, 8000) * decay(.03, .004), .5))
+        i = n_of(at)
+        x[i:i + len(leaf)] += leaf * rng.uniform(.4, 1)
+    return around(s, x)
+
+
+def clink():
+    """A cup is set down on its saucer."""
+    v = rng.uniform(.92, 1.12)
+    cup = modes(.5, [[2350 * v, .07, 1], [3920 * v, .05, .7], [6100 * v, .03, .4], [1180 * v, .03, .3]], .01)
+    return hall(mix(.9, (0, cup, 1), (rng.uniform(.07, .12), cup, .45), (rng.uniform(.17, .24), cup, .2)), .6, .2)
+
+
 def heart():
     """What one hears when the air runs out."""
     beat = lambda f: modes(.3, [[f, .06, 1], [f * 2.1, .045, .8], [f * 4.6, .035, .7], [f * 7.3, .02, .4]])
@@ -755,13 +774,13 @@ SOUNDS = [
     ('rooms', 'robotMove', 3, robot_move, -21), ('rooms', 'robotTurn', 2, robot_turn, -21), ('rooms', 'robotHello', 1, lambda: voice((392, 587, .16), (587, 523, .1), (523, 880, .24)), -17),
     ('rooms', 'robotGoal', 1, lambda: voice((523, 659, .12), (659, 784, .12), (784, 1175, .3)), -17), ('rooms', 'robotCrash', 1, crash, -15), ('rooms', 'lift', 1, lambda: hall(mix(1.6, (0, bell(1.4, 880, .5), 1), (.32, bell(1.2, 659, .5), 1)), 1, .35), -19),
     ('rooms', 'whistle', 3, lambda tunes=iter(TUNES): whistle(*next(tunes)), -20), ('rooms', 'thunder', 3, lambda near=iter([True, True, False]): thunder(next(near)), -12), ('rooms', 'alarm', 1, alarm, -27), ('rooms', 'relay', 1, lambda: modes(.08, PLASTIC), -24),
-    ('rooms', 'gust', 3, gust, -23), ('rooms', 'bird', 4, lambda kinds=iter(range(4)): bird(next(kinds)), -24), ('rooms', 'siren', 1, siren, -29), ('rooms', 'pipe', 3, pipe, -22), ('rooms', 'cooler', 2, cooler, -21), ('rooms', 'radiator', 3, radiator, -23),
+    ('rooms', 'gust', 3, gust, -23), ('rooms', 'bird', 4, lambda kinds=iter(range(4)): bird(next(kinds)), -24), ('rooms', 'siren', 1, siren, -29), ('rooms', 'pipe', 3, pipe, -22), ('rooms', 'cooler', 2, cooler, -21), ('rooms', 'clink', 3, clink, -24), ('rooms', 'radiator', 3, radiator, -23),
     ('rooms', 'beep', 2, lambda f=iter([1760, 2090]): beep(next(f)), -23), ('rooms', 'tubeRush', 3, tube_rush, -19), ('rooms', 'deskBell', 1, lambda: hall(bell(1.6, 2093, .42), .8, .2), -20), ('rooms', 'debris', 2, debris, -20), ('rooms', 'spark', 3, spark, -20),
     ('ui', 'uiMove', 2, lambda: modes(.05, [[1900, .006, 1], [950, .01, .6]], .02), -33), ('ui', 'uiPress', 3, ui_press, -24), ('ui', 'uiBack', 1, ui_back, -24), ('ui', 'uiOn', 1, lambda: ui_two(740, 988), -24), ('ui', 'uiOff', 1, lambda: ui_two(740, 554), -24),
     ('ui', 'uiOpen', 1, ui_open, -21), ('ui', 'uiClose', 1, ui_close, -22), ('ui', 'uiSend', 1, ui_send, -21), ('ui', 'uiReceive', 1, ui_receive, -20), ('ui', 'uiGood', 1, lambda: chime(784, 988, 1319), -18), ('ui', 'uiBad', 1, refuse, -18), ('ui', 'uiPlace', 2, ui_place, -20), ('ui', 'uiStart', 1, ui_start, -17),
     # Loops: the number of variants is replaced by LOOP.
     ('water', 'flood', LOOP, flood, -24), ('water', 'under', LOOP, under, -20), ('water', 'pour', LOOP, pour, -25),
-    ('rooms', 'air', LOOP, air, -29), ('rooms', 'shaft', LOOP, shaft, -28), ('rooms', 'wind', LOOP, wind, -27), ('rooms', 'fan', LOOP, fan, -27), ('rooms', 'belt', LOOP, belt, -23), ('rooms', 'press', LOOP, press, -21), ('rooms', 'clock', LOOP, clock, -28), ('rooms', 'tube', LOOP, tube, -31), ('rooms', 'rain', LOOP, rain, -22), ('rooms', 'fire', LOOP, fire, -21), ('rooms', 'radio', LOOP, radio, -23),
+    ('rooms', 'air', LOOP, air, -29), ('rooms', 'shaft', LOOP, shaft, -28), ('rooms', 'wind', LOOP, wind, -27), ('rooms', 'fan', LOOP, fan, -27), ('rooms', 'belt', LOOP, belt, -23), ('rooms', 'press', LOOP, press, -21), ('rooms', 'flaps', LOOP, flaps, -21), ('rooms', 'clock', LOOP, clock, -28), ('rooms', 'tube', LOOP, tube, -31), ('rooms', 'rain', LOOP, rain, -22), ('rooms', 'fire', LOOP, fire, -21), ('rooms', 'radio', LOOP, radio, -23),
     # The pieces are played from beginning to end; two of the moods have a second one, so that an evening does not repeat itself.
     *[(f'music.{name}', name, PIECE, None, level) for name, level in (('title', -21), ('calm', -22), ('calm2', -22), ('work', -22), ('work2', -22), ('tense', -20), ('after', -20))],
 ]
