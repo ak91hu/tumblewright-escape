@@ -6,7 +6,7 @@ import { startServer } from './server.mjs';
 const server = await startServer(8797), { base } = server;
 const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--window-size=1960,1210'] });
 const page = await (await browser.newContext({ viewport: { width: 1920, height: 1080 } })).newPage();
-await page.addInitScript(() => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: 'high', volume: 0, voices: false }, version: 2 })));
+await page.addInitScript(() => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: 'high', volume: 0, voices: false }, version: 3 })));
 await page.goto(`${base}/?qa=1`);
 await page.waitForFunction(() => window.game?.get().ready && performance.getEntriesByName('tw:shown').length, null, { timeout: 240000 });
 await page.screenshot({ path: process.argv[2] + '/title-hud.png' });

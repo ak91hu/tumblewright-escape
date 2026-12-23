@@ -260,6 +260,7 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Ajtók:** előbb a kilincs mozdul, a behúzó kar fékez, a szárny finoman ütközik. A nyitott szárny testként áll ott, ahol a képen látszik.
 - **Fény:** a mennyezeti lámpák ötöde ég, a kép fő fénye az alacsony nap. A légben látszó fénysávok Standardon is megjelennek, kevesebb mintával.
 - **A fák a házon kívül maradnak.** Teszt ellenőrzi, hogy egyetlen lombkorona sem ér az ablaküvegig.
+- **A Standard többet kér, ezért a gép sebességéhez igazodik.** 100%-os felbontásról indul, és csak akkor megy 120%-ig, ha a gép tartja a tempót. Korábban a 0,4 másodpercnél hosszabb képkockát a szabályzó egyszeri akadásnak vette, ezért egy integrált grafikájú laptopon sosem vett vissza, és a betöltés 70%-nál állt; négy ilyen kocka után most azonnal a legkisebb felbontás jön. A mentett minőséget a játék egyszer újra ajánlja a grafikus kártya alapján.
 - **Megemelt keretek:** a játék saját kódja 0,28 → 0,29 MB (0,285 lett), mert a mozdítható tárgyak és az ajtók új kódot hoztak; a `/prompt-injection/` oldal 3 → 3,1 MB (3,06 lett).
 
 ## ADR-038 – A valódi modell csak akkor kap kérdést, ha van mit mérni

@@ -164,3 +164,20 @@ test('a computer keeps its own rule', () => {
   for (let i = 0; i < 45; i++) p.add(0.018);
   assert.equal(p.scale, 1);
 });
+
+test('a computer that drowns gets the least at once, and a fast one more than its own pixels', () => {
+  const p = new Pace(0.78, 1.2);
+  assert.equal(p.scale, 1);
+  p.add(0.9);
+  p.add(0.016);
+  assert.equal(p.scale, 1, 'one hitch while loading changes nothing');
+  for (let i = 0; i < 4; i++) p.add(0.9);
+  assert.equal(p.scale, 0.78, 'one frame a second, again and again, does');
+  assert.ok(near(settle(new Pace(0.78, 1.2), (s) => 120 * s * s, 6), 0.78), 'eight frames a second: a few seconds are enough');
+  assert.ok(near(settle(new Pace(0.78, 1.2), () => 16.7), 1.2), 'a screen at 60 Hz that is kept up with');
+  const edge = new Pace(0.78, 1.2), ms = (s: number) => (s > 1.1 ? 25 : 16.7);
+  settle(edge, ms, 40);
+  let changes = 0, last = edge.scale;
+  for (let t = 0; t < 120; ) { const dt = ms(edge.scale) / 1000; edge.add(dt); t += dt; if (edge.scale !== last) { changes++; last = edge.scale; } }
+  assert.ok(changes <= 3, `${changes} changes in two minutes`);
+});

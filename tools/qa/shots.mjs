@@ -151,7 +151,7 @@ for (const quality of qualities) for (const [id, point] of Object.entries(points
   const context = await browser.newContext({ viewport: { width, height } });
   await context.addInitScript((l) => localStorage.setItem('tw-lang', l), arg('lang', 'en'));
   context.setDefaultTimeout(limit);
-  await context.addInitScript((q) => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: q, volume: 0, voices: false }, version: 2 })), quality);
+  await context.addInitScript((q) => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: q, volume: 0, voices: false }, version: 3 })), quality);
   const page = await context.newPage(), errors = [];
   page.on('console', (m) => { if (m.type() === 'error' || /TSL|shader|THREE/.test(m.text()) && m.type() === 'warning') errors.push(m.text().slice(0, 600)); });
   page.on('pageerror', (e) => errors.push(`${e.message}\n${e.stack?.split('\n').slice(0, 4).join('\n')}`));

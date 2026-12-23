@@ -37,7 +37,7 @@ export const useSettings = create<Settings>()(persist((set) => ({
   quality: recommend(), fov: 70, sensitivity: 1, invertY: false, teleport: false, textScale: 1, volume: 0.7, effects: 1, ambience: 1, music: 0.6, voices: true, whistle: true,
   subtitleSize: 'M', subtitleBackground: 'soft', speakers: true, sway: 1, rhythmHold: false, holdMode: 'hold', reduceMotion: reduced, colourFilter: 'none',
   set,
-}), { name: 'tw-settings', version: 2, migrate: () => ({}) as Settings }));
+}), { name: 'tw-settings', version: 3, /* Standard asks for more than it did, so the preset is recommended anew. */ migrate: (old, v) => (v < 2 ? {} : { ...(old as Settings), quality: recommend() }) as Settings }));
 
 // A page inside of the game follows the settings of the game.
 if (window.parent !== window) addEventListener('storage', (e) => { if (e.key === 'tw-settings') void useSettings.persist.rehydrate(); });

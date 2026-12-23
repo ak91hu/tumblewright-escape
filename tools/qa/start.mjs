@@ -5,7 +5,7 @@ const [quality = 'standard', runs = '3', extra = ''] = process.argv.slice(2);
 const server = await startServer(8793), { base } = server;
 for (let i = 0; i < Number(runs); i++) {
   const browser = await chromium.launch({ channel: 'chrome', headless: false, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu'] }), page = await (await browser.newContext({ viewport: { width: 1440, height: 810 } })).newPage();
-  await page.addInitScript((q) => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: q, volume: 0 }, version: 2 })), quality);
+  await page.addInitScript((q) => localStorage.setItem('tw-settings', JSON.stringify({ state: { quality: q, volume: 0 }, version: 3 })), quality);
   await page.goto(`${base}/${extra}`);
   await page.waitForSelector('.title h1');
   const title = await page.evaluate(() => performance.now());
