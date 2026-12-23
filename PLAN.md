@@ -35,6 +35,7 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 13 | kész: mindkét szoba végigjátszható, a kép saját sütött fénnyel átment a 8. átnézési körön |
 | 14 | kész: a böngészős próba minden szobát végigjátszik magyarul, és minden szöveg elfér |
 | 16 | kész: a teljes végigjátszás, a laptesztek és a telefonos próba a futtatókon ment végig |
+| 17 | kész: a dobás, a tolás, a törés és az árvíz nyoma a böngészős végigjátszásban is ellenőrzött; a hangokat emberi fül még nem hallotta |
 | 15 | részben: emulált telefonon kész, valódi telefonon senki sem próbálta (ADR-033) |
 | 10 | részben: lásd `qa/ACCEPTANCE.md` |
 

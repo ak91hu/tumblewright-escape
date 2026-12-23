@@ -99,7 +99,7 @@ You come to in a stairwell that is filling with water. Between you and the stree
 | **Runs in** | Chrome and Chromium, with WebGPU or WebGL2. Other browsers are [untested](#known-gaps) |
 | **Input** | Mouse and keyboard, or two thumbs on a touchscreen |
 | **Languages** | English (default) and Hungarian |
-| **Download** | About 38 MB on Lite, 61 MB on Standard and High, music included. The prologue starts before all of it has arrived |
+| **Download** | About 41 MB on Lite, 63 MB on Standard and High, music included. The prologue starts before all of it has arrived |
 | **Price** | Free, without advertising, tracking or an account |
 | **Built with** | TypeScript, three.js, React Three Fiber, Rapier, Hono, QuickJS, Blender Cycles |
 
@@ -368,18 +368,18 @@ The first start picks a preset from the name of the graphics chip. After that th
 
 | Part | Size | Budget |
 |---|---|---|
-| Application core | 1.1 MB | 1.2 MB |
-| Prologue | 3.7 MB | 10 MB |
-| Room 1, with the physics engine | 26.0 MB | 46 MB |
+| Application core | 1.2 MB | 1.2 MB |
+| Prologue | 3.8 MB | 10 MB |
+| Room 1, with the physics engine | 24.1 MB | 46 MB |
 | Room 3 | 2.5 MB | 4 MB |
-| Room 4 | 3.3 MB | 4 MB |
-| Room 5 | 3.4 MB | 3.5 MB |
-| Room 6 | 3.3 MB | 3.5 MB |
-| Room 7 | 3.2 MB | 3.5 MB |
+| Room 4 | 2.8 MB | 4 MB |
+| Room 5 | 3.3 MB | 3.5 MB |
+| Room 6 | 3.2 MB | 3.5 MB |
+| Room 7 | 2.7 MB | 3.5 MB |
 | Epilogue | 11.9 MB | 12 MB |
 | Music, one piece after the other | 7.7 MB | 8 MB |
-| **Everything, Standard and High** | **66.1 MB** | 70 MB |
-| **Everything, Lite** | **40.1 MB** | 42 MB |
+| **Everything, Standard and High** | **63.1 MB** | 70 MB |
+| **Everything, Lite** | **40.8 MB** | 42 MB |
 
 Room 2 stands in the office and needs next to nothing of its own.
 
