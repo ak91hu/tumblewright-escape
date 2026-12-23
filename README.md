@@ -282,6 +282,8 @@ The attacks of room 1 are aimed at a fictional company. Its secrets exist for on
 | | `F` | Walk to the current goal by itself, down the stairs too; any movement key takes over |
 | | `E` | Interact, sit down, stand up |
 | | `Q` or right mouse button | Inspect closely |
+| | `G` | Pick something up, take hold of furniture; press it again to put it down or let go |
+| | `R` or left mouse button | Throw what you hold; `R` also shoves a chair or a table that you look at |
 | | `V` | Replay the voicemail, once you have heard it |
 | | `Tab` | Case file: objectives, evidence, items, hints, pairing |
 | | `Esc` | Step back or pause |
@@ -302,7 +304,7 @@ Hold the phone sideways; the first tap also asks the browser for the full screen
 |---|---|
 | Left thumb, anywhere on the left | A stick appears under it: the further you push, the faster you walk. At its edge you run, or swim hard strokes |
 | Right thumb, anywhere else | Look around, also while you walk |
-| Round and wide buttons | Appear only when they do something: interact, inspect, walk to the goal, stroke, push, skip, back |
+| Round and wide buttons | Appear only when they do something: interact, inspect, pick up, throw, shove, walk to the goal, stroke, push, skip, back |
 | Two fingers | Zoom in a close-up |
 | Buttons at the top right | Case file, pause |
 
@@ -668,12 +670,23 @@ The server hands out four new courses for every submission. The browser runs the
 - **Interface:** no boxes over the picture. Texts stand on a soft shadow, colour is used as a signal only, and steps that are not due yet fade out after a few seconds; the case file keeps the full list.
 - **Finish:** one chain for all presets, from contact shadows and bloom to tone mapping and anti-aliasing, so their colours match. There is no depth of field and no motion blur.
 
+### The things
+
+Whatever is not screwed down can be moved. Chairs roll away when you walk into them, mugs and staplers can be picked up, carried and thrown, and what is brittle breaks.
+
+- **Real bodies:** chairs, tables, bins, plants, flip charts, crockery, books, keyboards and laptops are bodies of the physics engine with a mass, a centre of gravity and a surface. Push a chair low and it rolls on its castors; push it high and it falls over.
+- **Damage depends on the blow.** A mug survives the fall from a desk on carpet, but not on tiles. Glass and china are cut in advance into pieces that fill exactly the space of the whole thing; the pieces fly, come to rest, stay on the floor and crunch under your shoes.
+- **The flood does the same.** The water of the simulation pushes on the furniture of the office: chairs tip over and drift, a side table goes down, and the vase on it breaks. This is computed once, stored as a path for every thing and every shard, and handed over to the physics engine when the water has gone, so you can pick up what is left.
+- **Nothing blocks the way for good.** The planned walk leads around furniture that you have moved, and a thing that ends up outside of its room is back in its place once nobody looks.
+- **Doors have weight.** The lever goes down before the leaf moves, a closer with two arms slows it before it meets its stop, and an open leaf stands in the way like any other.
+
 ### The sound
 
 Every sound is computed from physical models: vibrating modes for steel, glass and boards, bubbles for water, sticking friction for creaks, filtered noise for wind and rain. Nothing was recorded or downloaded. Sounds come from where they happen, each room has its own echo, and under water the world goes dull. Now and then your character whistles one of three tunes, unless you forbid it.
 
 - **No place is silent.** Each of them has beds that go on all the time and things that happen now and then: wind and birds behind the office windows, the hum of the sorting hall, a radiator and capsules in the tubes of the night desk, drips and pipes in the stairwell, rain, fire and distant sirens on the street.
 - **Controls answer.** Buttons, switches, sliders and doors, a message sent and one received, a right and a wrong answer each have a sound of their own, in the menus and on the page of every room.
+- **A blow sounds like what is hit.** Paper, plastic, wood, metal, china and glass each have their own voice on soft and on hard ground, louder with the speed and deeper with the mass.
 - **Music stays in the background.** Seven composed pieces of two to three minutes share one theme and follow the story. Each is played once from beginning to end and then leaves the room to itself. A mood that returns goes on where it was left, and the music steps back when somebody speaks or the game rests.
 - **Levelled by loudness, not by peak.** The workflow measures every sound in LUFS, once for headphones and once for the small speaker of a phone, and a test checks that what happens in a place stands out of its air.
 
@@ -869,7 +882,7 @@ The first run creates the project, the database and a random `HMAC_SECRET`. The 
 - The picture goes dark for 1 to 2 seconds at the door to the lobby on that laptop, and longer for players who get there very quickly.
 - Overlapping objects are checked automatically in the offices and on the robot course, but only by eye in the stairwell and on the street.
 - The contrast of text over the 3D picture is checked by eye only.
-- High has gained reflections and shafts of light that no dedicated graphics card has been measured with yet.
+- High has gained reflections and Standard shafts of light, and no dedicated graphics card has been measured with either yet.
 - The Hungarian voices depend on the device. Where none is installed, the subtitles appear without sound.
 - No real phone has run the game yet: neither its speed nor its warmth, and Safari has not been tried at all.
 - The street stutters on the weak laptop. The cause has not been found.

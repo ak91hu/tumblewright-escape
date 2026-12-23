@@ -1120,12 +1120,13 @@ export class Director {
   }
   #photo(camera: THREE.PerspectiveCamera, id: string) {
     const water = this.world.water!, p = (POSES as Record<string, Pose>)[id];
-    const burst = ({ camP3: 1.15, camP4: 2.4, camP5: 5, camP6: 20 } as Record<string, number>)[id];
+    const burst = ({ camP3: 1.15, camP4: 2.4, camP5: 5, camP6: 20, camP9: 20 } as Record<string, number>)[id];
     if (burst) {
       this.prologue.burst = burst;
       water.level = floodLevel(burst);
       water.update(burst, v3([0, -13.8, 0]), 0.3, burst < 9 ? 1 : 0);
       this.world.surge!.update(burst, water.edge);
+      this.world.swept?.update(burst, this.world.stages.get('office')!.loose!);
       this.world.stages.get('stairs')!.doors.fire.set(true, true);
       this.world.stages.get('stairs')!.doors.fire.group.rotation.y = 1.08;
       return;

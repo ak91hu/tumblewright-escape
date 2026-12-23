@@ -23,6 +23,7 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 14 | Magyar változat | mind a hat szoba magyarul is végigjátszható, az angol az alapértelmezett, a két nyelv szövegei hiánytalanok |
 | 15 | Játék telefonon | a játék ujjal irányítható, minden oldal és menü olvasható telefonos kijelzőn, mindkét nyelven |
 | 16 | Felhasználói élmény és 7. szoba | az átnézés találatai javítva, a büfé a földszinten mindkét nyelven, telefonon is végigjátszható, és nem hagyható ki |
+| 17 | Mozdítható világ és látvány | a tárgyak tolhatók, felvehetők, eldobhatók és törnek; az árvíz felborítja a berendezést; a növények az üvegen kívül maradnak; a kép és a hang új sütéssel a főágon |
 | 10 | Zárás | elfogadási kritériumok ellenőrizve, QA-kör lefutott |
 
 ## Állapot (2026-12-23)
