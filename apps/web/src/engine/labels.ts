@@ -204,7 +204,8 @@ const ART: Record<string, Art> = {
     c.strokeStyle = '#1b1e22'; c.lineWidth = h * 0.09; c.beginPath(); c.arc(h * 0.42, h * 0.36, h * 0.2, 0, 7); c.moveTo(h * 0.42, h * 0.55); c.lineTo(h * 0.42, h * 0.92); c.stroke();
     write(c, 'Tumblewright', h * 0.95, h * 0.54, `650 ${h * 0.6}px ${INTER}`, '#1b1e22', 'left');
   }),
-  exit: plain(1200, (c, w, h) => { fill(c, w, h, '#0a8a45'); write(c, t('sign.exit'), w * 0.65, h * 0.54, `700 ${h * 0.6}px ${INTER}`, '#f2fff7', 'center', w * 0.58); c.fillStyle = '#f2fff7'; c.beginPath(); c.moveTo(w * 0.1, h / 2); c.lineTo(w * 0.22, h * 0.2); c.lineTo(w * 0.22, h * 0.4); c.lineTo(w * 0.32, h * 0.4); c.lineTo(w * 0.32, h * 0.6); c.lineTo(w * 0.22, h * 0.6); c.lineTo(w * 0.22, h * 0.8); c.fill(); }, { transparent: false, glow: 1.1 }),
+  // Every one of these signs hangs over the door itself.
+  exit: plain(1200, (c, w, h) => { fill(c, w, h, '#0a8a45'); write(c, t('sign.exit'), w * 0.65, h * 0.54, `700 ${h * 0.6}px ${INTER}`, '#f2fff7', 'center', w * 0.58); c.fillStyle = '#f2fff7'; c.beginPath(); for (const [x, y] of [[0, 0.32], [0.3, 0], [0.11, 0], [0.11, -0.3], [-0.11, -0.3], [-0.11, 0], [-0.3, 0]]) c.lineTo(w * 0.2 + x * h, h / 2 + y * h); c.fill(); }, { transparent: false, glow: 1.1 }),
   phone: plain(3000, (c, w, h) => {
     fill(c, w, h, '#191b1e'); c.fillStyle = '#8fb7a6'; c.fillRect(w * 0.08, h * 0.05, w * 0.84, h * 0.26); write(c, t('sign.message'), w / 2, h * 0.18, `600 ${h * 0.09}px ${INTER}`, '#14201a');
     for (let i = 0; i < 12; i++) { const x = w * (0.2 + (i % 3) * 0.3), y = h * (0.42 + Math.floor(i / 3) * 0.155); c.fillStyle = '#3a3e44'; c.beginPath(); c.roundRect(x - w * 0.11, y - h * 0.055, w * 0.22, h * 0.11, 6); c.fill(); write(c, '123456789*0#'[i], x, y, `600 ${h * 0.075}px ${INTER}`, '#e8eaed'); }
