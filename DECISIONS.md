@@ -260,6 +260,7 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Ajtók:** előbb a kilincs mozdul, a behúzó kar fékez, a szárny finoman ütközik. A nyitott szárny testként áll ott, ahol a képen látszik.
 - **Fény:** a mennyezeti lámpák ötöde ég, a kép fő fénye az alacsony nap. A légben látszó fénysávok Standardon is megjelennek, kevesebb mintával.
 - **A fák a házon kívül maradnak.** Teszt ellenőrzi, hogy egyetlen lombkorona sem ér az ablaküvegig.
+- **Megemelt keretek:** a játék saját kódja 0,28 → 0,29 MB (0,285 lett), mert a mozdítható tárgyak és az ajtók új kódot hoztak; a `/prompt-injection/` oldal 3 → 3,1 MB (3,06 lett).
 
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
