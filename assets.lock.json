@@ -655,51 +655,51 @@
     {
       "name": "music.after.webm",
       "chapter": "music",
-      "size": 1257639,
-      "sha256": "4c52543a433951028fd811acbab7b9d2f34dd6c407adf98d4c90a9b21645e989",
-      "tag": "audio-20261223-14"
+      "size": 1257640,
+      "sha256": "471d26c995227ee4488383e9b2758dbb906baea3506010ee8abde3bafb78b608",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "music.calm.webm",
       "chapter": "music",
-      "size": 1279174,
-      "sha256": "fa1fa8a8d750bf597aa089dae2eaed9f3ebffb025b12eaa49a15da7f82692bfc",
-      "tag": "audio-20261223-14"
+      "size": 1279173,
+      "sha256": "da0e0e8e01eb3fb4618d85daaca0c67577e91cd1a710730a6714625ce7c8c405",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "music.calm2.webm",
       "chapter": "music",
-      "size": 1056050,
-      "sha256": "a292b7301a8a14c57a6b6dbbebc6b032f4d4d4e491380abedbc36440e314fd20",
-      "tag": "audio-20261223-14"
+      "size": 1056051,
+      "sha256": "9fc7f06a4747a825c390f159ad8d59b6459d95f271bb4659be0a33af0ea56bbf",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "music.tense.webm",
       "chapter": "music",
       "size": 926367,
-      "sha256": "361f57a10b01ed2e1e99eaa5041847f37339e94e2f15a52c51890c1e2352a309",
-      "tag": "audio-20261223-14"
+      "sha256": "9fd90fd7efb5468260d46bb132c815690ad3d9ea2846d4deccc55d9eb7b27195",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "music.title.webm",
       "chapter": "music",
-      "size": 895897,
-      "sha256": "8b02c0e72d41e880db96887926f1a11203fc25bb90c00a3a085f4d2d93d2ba7c",
-      "tag": "audio-20261223-14"
+      "size": 895900,
+      "sha256": "22a906dd3960173bdae971062f77384a04198224724e01e242c9b1c20de90c73",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "music.work.webm",
       "chapter": "music",
-      "size": 1241028,
-      "sha256": "9ce25929a3ce6523fa064c29940da0bed301f982deeda376feae789b262075b8",
-      "tag": "audio-20261223-14"
+      "size": 1241027,
+      "sha256": "175ca3bf85ed89bd20217ab01ea2f91d98deaeb343c75d985379c6a4775ab3d3",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "music.work2.webm",
       "chapter": "music",
       "size": 1009999,
-      "sha256": "92a1ac8490c94c053e5250d1bd3f65c3d6531b2fea256f41eb27345ae2718b93",
-      "tag": "audio-20261223-14"
+      "sha256": "15c8bbeffc403d24e1843a56ef1cd77d9345b6797d0c37f3ad6ce3d05bbdf10a",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "oak.color.ktx2",
@@ -879,9 +879,9 @@
     {
       "name": "rooms.webm",
       "chapter": "room1",
-      "size": 3404055,
-      "sha256": "486c2347ebbeb6f361f83d2ecb69f33f02751aa48a785878c235588d95fb3439",
-      "tag": "audio-20261223-14"
+      "size": 4053491,
+      "sha256": "41b0df3ebca7cb8309dc839181b6c56aa82a9eb5a037aa60b50c1a1933509f5b",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "sandbag.color.ktx2",
@@ -970,9 +970,9 @@
     {
       "name": "sounds.json",
       "chapter": "prologue",
-      "size": 11221,
-      "sha256": "90a66b53f53bbe070c6fb12452040a5a3dab0e2d463b0d80905634bd3673f465",
-      "tag": "audio-20261223-14"
+      "size": 14525,
+      "sha256": "0596f6cfc1d9ce02107a974eedda2bfc5879e83dfa43caedcf8194e3c0ec3d28",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "stairs.fine.glb",
@@ -1194,16 +1194,16 @@
     {
       "name": "ui.webm",
       "chapter": "core",
-      "size": 113924,
-      "sha256": "483f23ecfb520e1c3885ee26170b4d0022f99c03fe2d66659654e011f4652bb1",
-      "tag": "audio-20261223-14"
+      "size": 111804,
+      "sha256": "5920183872f1608291d782eb573f3b5ec6c3bb8481a35e916d63e8b45300a604",
+      "tag": "audio-20261223-16"
     },
     {
       "name": "water.webm",
       "chapter": "prologue",
-      "size": 1062519,
-      "sha256": "e1c239bd9a3bc89d87df691fd2d0f37b364e9b728c02b391a5454d3bc7e22671",
-      "tag": "audio-20261223-14"
+      "size": 1062367,
+      "sha256": "b957ef8805f7e656b305bd6845cb98d53a42892120b975cf3a8d5c3b0d0e4113",
+      "tag": "audio-20261223-16"
     }
   ]
 }

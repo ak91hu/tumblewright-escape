@@ -14,7 +14,7 @@ const R = createRequire(new URL('../../apps/web/package.json', import.meta.url))
 const RATE = 240, clean = (v) => Math.round(v * 1000) / 1000;
 
 /** `water(t, x, y)` gives [depth, speed along x, speed along y] in Blender axes. */
-export async function sweep(water, seconds = SWEPT.seconds) {
+export async function sweep(water, strength = 1, seconds = SWEPT.seconds) {
   await R.init();
   const world = new R.World({ x: 0, y: -9.81, z: 0 }), b = new Builder();
   b.things = []; b.hard = [];
@@ -37,7 +37,7 @@ export async function sweep(water, seconds = SWEPT.seconds) {
       if (d < 0.02 || !wet) continue;
       const arm = p.clone().sub(l.at), own = w.clone().cross(arm).add(v);
       push.set(u - own.x, -own.y * 0.6, -q - own.z);
-      const drag = 0.5 * 1000 * 1.15 * wide * 2 * half * wet * push.length();
+      const drag = 0.5 * 1000 * 1.15 * strength * wide * 2 * half * wet * push.length();
       // Never more than what brings it to the speed of the water.
       push.multiplyScalar(Math.min(drag * h, mass * share * 0.8));
       push.y += Math.min(0.32 * 1000 * s.size[0] * s.size[1] * s.size[2] * l.size ** 3 * wet, mass * share * 0.8) * 9.81 * h;
@@ -75,10 +75,16 @@ export async function sweep(water, seconds = SWEPT.seconds) {
   return { meta, bytes: deflateSync(bytes, { level: 9 }), t, list, tracks };
 }
 
+/** Where a wave throws a chair hangs on the last digit of a number, and processors differ there: the bake tries slightly stronger water until the office looks as if a flood has been there. */
 export async function writeSwept(folder, water) {
-  const { meta, bytes, list } = await sweep(water);
-  writeFileSync(`${folder}/burst.swept.json`, JSON.stringify(meta));
-  writeFileSync(`${folder}/burst.swept.pack`, bytes);
-  const fallen = list.filter(({ l }) => !l.gone && /chair|table|flip/i.test(l.kind) && new THREE.Vector3(0, 1, 0).applyQuaternion(l.turn).y < 0.6);
-  console.log(`swept away ${meta.things.length} things, fallen ${fallen.map(({ l }) => l.kind).join(', ') || 'none'}; broken ${list.filter(({ l }) => l.gone).map(({ l }) => l.kind).join(', ') || 'none'}; ${meta.pieces.length} pieces, ${meta.impacts.length} sounds, ${(bytes.length / 1000).toFixed(0)} + ${(JSON.stringify(meta).length / 1000).toFixed(0)} kB`);
+  for (let take = 0; take < 12; take++) {
+    const { meta, bytes, list } = await sweep(water, 1 + take * 0.06);
+    const fallen = list.filter(({ l }) => !l.gone && /chair|table|flip/i.test(l.kind) && new THREE.Vector3(0, 1, 0).applyQuaternion(l.turn).y < 0.6).map(({ l }) => l.kind), broken = list.filter(({ l }) => l.gone).map(({ l }) => l.kind);
+    console.log(`take ${take}: swept away ${meta.things.length} things, fallen ${fallen.join(', ') || 'none'}; broken ${broken.join(', ') || 'none'}; ${meta.pieces.length} pieces, ${meta.impacts.length} sounds, ${(bytes.length / 1024).toFixed(0)} KB`);
+    if (!broken.length || fallen.filter((k) => /chair/i.test(k)).length < 2) continue;
+    writeFileSync(`${folder}/burst.swept.json`, JSON.stringify(meta));
+    writeFileSync(`${folder}/burst.swept.pack`, bytes);
+    return;
+  }
+  throw new Error('The flood leaves the office too tidy.');
 }

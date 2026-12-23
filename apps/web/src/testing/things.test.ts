@@ -2,6 +2,7 @@ import { before, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three/webgpu';
 import { type Hard, LOOSE, type Movable, type Solid, type StageName, type Thing } from '@tumblewright/scene';
+import { type Belongings, Swept } from '../engine/loose';
 import type { World } from '../engine/world';
 import { Player } from '../game/player';
 import { Things } from '../game/things';
@@ -96,4 +97,23 @@ test('what stands in the way is walked around, and a new game puts everything ba
   assert.equal(o.player.tumble!.things.length, 0);
   o.run(0.1);
   assert.ok(o.first().at.distanceTo(new THREE.Vector3(0, 0, -2)) < 0.02);
+});
+
+test('the flood plays forwards and backwards, and hands over what it has left', () => {
+  // A chair slides one metre in three frames, and a vase breaks in the second one.
+  const frames = [[0, 0, 0], [500, 0, 0], [1000, 0, 0], [2000, 800, 0], [2000, 400, 0], [2000, 400, 0], [2100, 0, 0]].map((p) => [...p, 0, 0, 0, 32767]);
+  const words = new Uint16Array(frames.length * 7);
+  for (const [at, n] of [[0, 3], [3, 2], [5, 2]]) for (let k = 0; k < n * 7; k++) words[at * 7 + k] = frames[at + Math.floor(k / 7)][k % 7] - (k < 7 ? 0 : frames[at + Math.floor(k / 7) - 1][k % 7]);
+  const swept = new Swept({ things: [{ i: 4, from: 0, n: 3, at: 0 }, { i: 7, from: 0, n: 2, at: 3, gone: 1 }], rests: [], pieces: [{ kind: 'vase', index: 2, from: 1, n: 2, at: 5 }], impacts: [] } as unknown as ConstructorParameters<typeof Swept>[0], words);
+  const places = new Map<number, number>(), pieces = new Set<object>();
+  const room = { move: (i: number, at: THREE.Vector3) => places.set(i, at.x), hide: (i: number) => places.delete(i), shards: { place: (s: object) => pieces.add(s), remove: (s: object) => pieces.delete(s) } } as unknown as Belongings;
+  swept.update(-1, room);
+  assert.deepEqual([[...places], pieces.size], [[[4, 0], [7, 2]], 0]);
+  swept.update(0.025, room);
+  assert.ok(Math.abs(places.get(4)! - 0.25) < 1e-6, 'between two frames it is half way');
+  swept.update(99, room);
+  assert.deepEqual([[...places], pieces.size], [[[4, 1]], 1]);
+  assert.deepEqual(swept.end().map((e) => [e.index, e.gone, e.at.x]), [[4, false, 1], [7, true, 2]]);
+  swept.update(-1, room);
+  assert.deepEqual([places.get(7), pieces.size], [2, 0]);
 });
