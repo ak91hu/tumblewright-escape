@@ -10,7 +10,7 @@
 <a href="https://github.com/ak91hu/tumblewright-escape/actions/workflows/e2e.yml"><img alt="playthrough" src="https://img.shields.io/github/actions/workflow/status/ak91hu/tumblewright-escape/e2e.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=playthrough&labelColor=14181d"></a>
 <a href="https://github.com/ak91hu/tumblewright-escape/actions/workflows/deploy.yml"><img alt="deployment" src="https://img.shields.io/github/actions/workflow/status/ak91hu/tumblewright-escape/deploy.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=deployment&labelColor=14181d"></a>
 <br>
-<img alt="six rooms" src="https://img.shields.io/badge/rooms-6-5fd4e0?&style=flat-square&labelColor=14181d">
+<img alt="seven rooms" src="https://img.shields.io/badge/rooms-7-5fd4e0?&style=flat-square&labelColor=14181d">
 <img alt="60 to 90 minutes" src="https://img.shields.io/badge/playing%20time-60%E2%80%9390%20min-5fd4e0?&style=flat-square&labelColor=14181d">
 <img alt="English and Hungarian" src="https://img.shields.io/badge/languages-English%20%C2%B7%20Magyar-5fd4e0?&style=flat-square&labelColor=14181d">
 <img alt="Desktop and phone" src="https://img.shields.io/badge/plays%20on-desktop%20%C2%B7%20phone-5fd4e0?&style=flat-square&labelColor=14181d">
@@ -28,7 +28,7 @@
 
 <a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-51/camA-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-51/camA-high-webgl2.webp" alt="An open-plan office after a flood: low autumn sun through a wall of windows, wet carpet that mirrors the ceiling lights, and a single monitor still switched on" width="100%"></a>
 
-You come to in a stairwell that is filling with water. Between you and the street lie six rooms: two AI systems that trust too easily, a robot that takes every word literally, a sorting machine that has drawn the wrong lesson from its photographs, an office that has vanished beneath its own paper, a night's work that somebody has to share out, and a press that prints precisely what you say. Beyond them waits a city that did not fare any better.
+You come to in a stairwell that is filling with water. Between you and the street lie seven rooms: two AI systems that trust too easily, a robot that takes every word literally, a sorting machine that has drawn the wrong lesson from its photographs, an office that has vanished beneath its own paper, a night's work that somebody has to share out, a press that prints precisely what you say, and a canteen where the way out is a full stamp card. Beyond them waits a city that did not fare any better.
 
 **[Play it now](https://tumblewright-escape.pages.dev)**: no account, no installation, and an hour or so of your evening.
 
@@ -86,8 +86,8 @@ You come to in a stairwell that is filling with water. Between you and the stree
 
 | At a glance | |
 |---|---|
-| **Genre** | First-person escape room with six puzzles about working with AI, for one player |
-| **Playing time** | 60 to 90 minutes; progress is saved for seven days |
+| **Genre** | First-person escape room with seven puzzles about working with AI, for one player |
+| **Playing time** | 65 to 95 minutes; progress is saved for seven days |
 | **Runs in** | Chrome and Chromium, with WebGPU or WebGL2. Other browsers are [untested](#known-gaps) |
 | **Input** | Mouse and keyboard, or two thumbs on a touchscreen |
 | **Languages** | English (default) and Hungarian |
@@ -112,6 +112,7 @@ You come to in a stairwell that is filling with water. Between you and the stree
 | **Room 4** | The director's office | The board calls in ten minutes and expects a single page. You have a heap of mails, handwriting and spreadsheets, one report that contradicts them all, and an assistant that can read. |
 | **Room 5** | The night desk, one floor down | Twelve tasks, three pneumatic tubes and one short night. What may the machine do alone, what does somebody check, and what stays with a person? |
 | **Room 6** | The print studio, another floor down | Three empty frames and a press that prints whatever it is told, and invents whatever it is not. |
+| **Room 7** | The canteen on the ground floor | A word game at the till. You describe, the robot guesses, and the most useful words are the ones you may not say. |
 | **Epilogue** | The lobby and the street | Step outside, and see what has become of the city. |
 
 **Each room opens only from the one before it.** Every door demands what you earned in the previous room, and the server verifies the claim. No room can be skipped, not even by opening its page directly.
@@ -124,7 +125,8 @@ flowchart LR
   R3 -->|"a flawless run"| R4["Room 4<br/>one page"]
   A4["Room 4<br/>one page"] -->|"report and building key"| R5["Room 5<br/>night desk"]
   R5 -->|"a night without mishaps"| R6["Room 6<br/>print studio"]
-  R6 -->|"three posters"| X(["Epilogue<br/>street"])
+  R6 -->|"three posters"| R7["Room 7<br/>canteen"]
+  R7 -->|"a full stamp card"| X(["Epilogue<br/>street"])
 ```
 
 ## Room by room
@@ -175,9 +177,13 @@ Every task on the night desk goes into one of three tubes: the machine alone, th
 
 A poster hangs on the left, and your words are the only tool. The press follows the order to the letter and fills every gap with a guess, so you see at once what you forgot to say. You may correct it step by step, and it keeps what was right. The fewer prints, the more stars; your three posters then hang on the wall, and the press takes one more order that is entirely your own.
 
+### Room 7: say it without saying it
+
+The robot stands behind the counter of the canteen and is in the mood for a game. You draw a card with a word on it, and four more words that you must not use. Describe it in one sentence, and a split-flap board rattles through what the robot thinks of: three guesses, and how sure it is of each. If the first one is right, your stamp card gets its stamp. If not, the board shows exactly where your sentence led it, so you know what to say next. One sentence earns three stars, two sentences two. Four stamps open the lobby.
+
 ### Epilogue: outside
 
-The grille rises, the stairs lead down to the lobby, and the key fits. What lies behind the door is best seen for yourself. The last screen sums up what each room was about, shows your times and lets you copy your result.
+The door of the canteen leads into the lobby, and the key fits. What lies behind the door is best seen for yourself. The last screen sums up what each room was about, shows your times and lets you copy your result.
 
 ## Help, time and rank
 
@@ -185,7 +191,7 @@ The grille rises, the stairs lead down to the lobby, and the key fits. What lies
 |---|---|---|
 | Room 1 | Six free clue cards and five hints | At any time |
 | Room 2 | Three hints | In sequence, after 3, 6 and 9 minutes |
-| Rooms 3 to 6 | Three hints each | At any time |
+| Rooms 3 to 7 | Three hints each | At any time |
 
 Mistakes and hints cost time, never the game:
 
@@ -194,22 +200,22 @@ Mistakes and hints cost time, never the game:
 | Every hint | 2 minutes |
 | A failed run of the sorting line, a summary that does not hold, a failed night | 1 minute each |
 | A summary that is filed after the board has called | 5 minutes |
-| Every print of a poster from the fourth on | half a minute |
+| Every print of a poster and every sentence about a word from the fourth on, and every swapped card | half a minute |
 
 | Rank | Total time, penalties included |
 |---|---|
-| **S** | up to 60 minutes, without a single hint |
-| **A** | up to 70 minutes |
-| **B** | up to 90 minutes |
+| **S** | up to 70 minutes, without a single hint |
+| **A** | up to 80 minutes |
+| **B** | up to 100 minutes |
 | **C** | everybody else who made it out |
 
 The final screen shows your time for each chapter, the rank and up to two bonus stars: one for a robot that takes nearly the shortest routes, one for an assistant that delivers all five results from a single request. There is no leaderboard.
 
-**The Case file** (`Tab`) keeps track of everything: the current objectives, the evidence and items you have picked up, the hints, the time and the code for a second device.
+**The Case file** (`Tab`) keeps track of everything: the current objectives, the evidence and items you have picked up, the hints, the time and the code for a second device. When nothing has moved for four minutes, the game mentions that a hint is waiting; it never opens one by itself.
 
 ## Play across two devices
 
-The computers of all six rooms are also pages in their own right. The Case file offers a QR code and a pairing code, valid for ten minutes and for one use, which bring your session to a laptop or a phone. Whatever you solve there opens the door in the running game within seconds.
+The computers of all seven rooms are also pages in their own right. The Case file offers a QR code and a pairing code, valid for ten minutes and for one use, which bring your session to a laptop or a phone. Whatever you solve there opens the door in the running game within seconds.
 
 | Room | Page |
 |---|---|
@@ -219,6 +225,7 @@ The computers of all six rooms are also pages in their own right. The Case file 
 | 4 | [`/briefing/`](https://tumblewright-escape.pages.dev/briefing/) |
 | 5 | [`/dispatch/`](https://tumblewright-escape.pages.dev/dispatch/) |
 | 6 | [`/studio/`](https://tumblewright-escape.pages.dev/studio/) |
+| 7 | [`/canteen/`](https://tumblewright-escape.pages.dev/canteen/) |
 
 Without a running game the pages open in the same order, and whatever you solve there still counts when you return to the building. That makes them useful in a classroom: a group can work on one room without walking through the building first, as long as it starts with room 1.
 
@@ -236,6 +243,7 @@ The Hungarian version is written, not translated word by word: the voicemail, th
 - **Room 4, the AI as an assistant:** you need not explain every paper. State the result you want, and keep the decision for yourself.
 - **Room 5, when to use it:** AI is neither the answer to everything nor a danger to be avoided. Ask what a mistake would cost and who would notice it.
 - **Room 6, how to talk to it:** nobody needs special words or a talent for drawing. Say what you want, look at the result, and say what is still wrong.
+- **Room 7, what it cannot know:** the AI has only your words, not the picture in your head. Context gets you further than keywords, and a wrong answer tells you what was missing.
 
 <details>
 <summary><b>The research behind rooms 5 and 6</b></summary>
@@ -393,7 +401,7 @@ No. Mistakes cost time, and some bring new tasks. The prologue looks more danger
 <details>
 <summary><b>Can I stop and continue later?</b></summary>
 
-Yes, in the same browser and within seven days of your last step. Every solved step is a checkpoint. **Chapters** on the title screen takes you back to every room that is already open.
+Yes, in the same browser and within seven days of your last step. Every solved step is a checkpoint. **Chapters** on the title screen takes you back to every room that is already open. **New game** asks before it replaces a game that is running.
 </details>
 
 <details>
@@ -467,7 +475,7 @@ An escape room whose answers are one search away is no escape room. Everything t
 
 - the prompts of the AI systems, the secrets, the hints and the texts with clues,
 - the generators of the photographs in room 3 and of the papers in room 4, and the rules that judge the summary,
-- the tasks of room 5 with their consequences, and the orders of room 6,
+- the tasks of room 5 with their consequences, the orders of room 6, and the words of room 7,
 - the rule-based opponents, the reference solutions, and every test that plays the game.
 
 | | With `VAULT_KEY` | Without it |
@@ -561,7 +569,7 @@ Pages and API share one origin. The game shows the computers of its rooms as the
 
 | Path | Content |
 |---|---|
-| `apps/web` | Vite and React Three Fiber: the game and the pages of the six rooms |
+| `apps/web` | Vite and React Three Fiber: the game and the pages of the seven rooms |
 | `apps/web/src/engine` | Renderer, materials, light, water, storm, and the machines of the rooms |
 | `apps/web/src/game` | The player, the story, menus, subtitles, touch input and sound |
 | `apps/web/src/i18n` | All texts of the interface, in English and in Hungarian |
@@ -584,7 +592,7 @@ Design decisions are recorded in [`DECISIONS.md`](DECISIONS.md) and [`ADR-001-re
 
 ### The order of the rooms
 
-Every solved step is a reward in the session, signed with an HMAC, so a forged token opens nothing. The API of a room answers only when the reward of the room before is there: room 2 needs the open door of Meeting 2, room 3 a robot that has passed, room 4 a flawless sorting run, the key and room 5 a filed report, room 6 a night without mishaps, and the way out the key and three posters. This holds for the game, for the pages on their own and for direct requests.
+Every solved step is a reward in the session, signed with an HMAC, so a forged token opens nothing. The API of a room answers only when the reward of the room before is there: room 2 needs the open door of Meeting 2, room 3 a robot that has passed, room 4 a flawless sorting run, the key and room 5 a filed report, room 6 a night without mishaps, room 7 three posters, and the way out the key and a full stamp card. This holds for the game, for the pages on their own and for direct requests.
 
 The session is one row in the database, with a version number. When two devices write at the same moment, the slower request runs again on the newer state, so neither overwrites the other. Everything that varies from game to game follows from random numbers in that row, so the solution of somebody else is of little use to you.
 
@@ -612,6 +620,8 @@ sequenceDiagram
 The assistant of room 4 gets exactly the papers that you hand over and answers with structured data. The server compares it with the pile of this session and marks which contradictions have been found; it never tells which side is right. The final report is written after your decisions. If it still held an outdated figure, or the model did not answer, the server would send out a plain version of its own.
 
 In room 6 the model only reads the order: it turns your words into a list of features, and whatever you did not mention stays empty. The server fills the gaps with guesses that are never right by chance, and the browser draws the poster, so no picture model is involved. Room 5 needs no model at all; its tasks and their consequences are written by hand.
+
+In room 7 the model gets your sentence, the earlier ones about the same card with the guesses that were wrong, and nothing else: neither the word nor the forbidden ones. It answers with three guesses and how sure it is. The server refuses a sentence that contains a word of the card, in the browser as well as in a direct request, and it alone decides whether a guess is right.
 
 | Limit | Value |
 |---|---|
@@ -686,6 +696,7 @@ All addresses start with `/v1`. The session travels in a cookie, every answer to
 | `POST /key/pickup` | Room 4: takes the building key |
 | `POST /dispatch/start`, `/dispatch/try`, `/dispatch/run`, `GET /dispatch/cards` | Room 5: sits down; tries a task; sends off the night; lists the tasks |
 | `POST /studio/start`, `/studio/print` | Room 6: switches the press on; prints an order |
+| `POST /canteen/start`, `/canteen/say`, `/canteen/swap` | Room 7: deals the first card; lets the robot guess; draws another card |
 | `POST /continue` | Carries on in the building after rooms were solved on their pages |
 | `POST /hint` | Opens the next hint of a task |
 | `POST /finish` | Out of the door |
@@ -770,7 +781,7 @@ More than 200 unit and API tests run in about two minutes. Eleven browser runs t
 | Run | What it does |
 |---|---|
 | `pages` | Opens and reloads every address; tests locked rooms, shared progress, pairing, the sound of the pages and its settings, messages from foreign origins and accessibility |
-| `game`, `descent` | Play from the title screen through all six rooms to the last screen, in two halves |
+| `game`, `descent` | Play from the title screen through all seven rooms to the last screen, in two halves |
 | `elsewhere` | Solves rooms on a second device while the game is open. Every door has to follow, a broken download has to lead back to the title, and the epilogue has to stay outside |
 | `hungarian` | Solves the pages of all rooms with Hungarian messages, and reports a text that has stayed English, is cut off or runs out of its button |
 | `phone`, `phone-rooms`, `phone-descent` | Play the prologue, a part of room 1 and everything from room 2 to the last screen with emulated fingers |

@@ -227,6 +227,25 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Megemelt keretek:** zene 1,6 → 8 MB, a teljes Lite-letöltés 32 → 40 MB. A hosszú darabok 7,7 MB-ot tesznek ki; csak az töltődik le, amelyik sorra kerül, kikapcsolt zenénél egyik sem.
 - **A verziószám nem látszik a játékban.**
 
+## ADR-036 – A játékmenet átnézése és a 7. szoba
+**Cél:** a játékos mindig tudja, mi történik, mi a dolga, és ne veszíthesse el véletlenül, amit elért. A záró szoba legyen a legkönnyebb és a legjátékosabb.
+
+**Az átnézés találatai**
+- **Új játék kérdés nélkül törölte a futót.** Most rákérdez, és az alapértelmezett válasz a megtartás.
+- **A szobák vége nem kapott visszajelzést.** Megoldáskor kártya jelenik meg: hányadik szoba, mennyi idő alatt, hány csillaggal. A kártyák sorban várnak egymásra, nem törlik az előzőt.
+- **Aki elakadt, nem tudott a tippekről.** Négy perc haladás nélkül a játék megemlíti, hogy van nyitható tipp, legfeljebb öt percenként. Magától nem nyit meg semmit, mert a tipp időbe kerül.
+- **Hosszabb betöltéskor a kép fekete maradt.** Két másodperc után szöveg mondja, hogy a játék dolgozik.
+- **Hálózati hiba csendben maradt.** A hős kimondja, hogy nem ment át; a befejezés magától újrapróbálja.
+- **Az `E` billentyű a beágyazott képernyő bezárása után azonnal újra megnyitotta azt.** Megszűnt.
+
+**A 7. szoba (büfé, földszint)**
+- **Szókitaláló:** a játékos körülír egy szót a kártyán lévő tiltott szavak nélkül, a robot találgat. Az AI-használat lényege így egyetlen mondatban kipróbálható: a gép csak azt tudja, amit elmondunk neki, és a rossz tippje megmutatja, mi hiányzott.
+- **A tábla három tippet mutat, bizonyossággal.** Enélkül a tévedés csak „nem”; így viszont látszik, merre vitte a mondat.
+- **Nem lehet elakadni:** a negyedik próbától a második és harmadik tipp is számít, a kártya cserélhető, és van három tipp.
+- **A szó sosem jut el a modellhez.** Csak a mondatot és a korábbi rossz tippeket kapja meg; a találatot a szerver dönti el, a tiltott szavakat ragozva is felismeri.
+- **Nincs új rács és új kulcs:** az ajtót a megtelt pecsétkártya nyitja. A lépcsőházból emiatt eltűnt a közvetlen lejárat az előcsarnokba, a szoba nem kerülhető meg.
+- **A ranghatárok tíz perccel nőttek** (70, 80, 100 perc).
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|
@@ -234,4 +253,4 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 | 01 iroda | a szoba 36 × 15,4 m, több zónával | a Blender-jelenet csak a kamera előtti részt építi meg |
 | 06 Case file | „Continue on your laptop” a „phone” helyett | a párosítás a laptophoz készült; azóta telefonon is játszható (ADR-033) |
 | 08 beállítások | a presetek mellett fps-cél áll, nem letöltési méret | a letöltés minden preseten azonos, kb. 24 MB; a 28/52/86 MB valótlan volna |
-| 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | az 1. szobában öt segítség, a többiben három-három tipp van, összesen 20 |
+| 07 végképernyő | a „Hints used” a megnyitott tippek száma, „/ 3” nélkül | az 1. szobában öt segítség, a többiben három-három tipp van, összesen 26 |

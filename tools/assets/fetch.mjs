@@ -11,7 +11,7 @@ import { PATTERNED } from '../../packages/scene/src/index.ts';
 const root = new URL('../../', import.meta.url), at = (p) => fileURLToPath(new URL(p, root));
 const lock = JSON.parse(readFileSync(at('assets.lock.json'), 'utf8')), cache = at('assets-cache/'), out = at('apps/web/public/baked/');
 const sha = (b) => createHash('sha256').update(b).digest('hex'), names = {}, STAGES = ['office', 'stairs', 'sorting', 'suite', 'dispatch', 'studio', 'canteen', 'street'];
-/** Rooms of the same size lend their light to a new one until its own has been baked. */
+/** Rooms of the same size lend their light and their picture to a new one until its own has been baked. */
 const LENT = { dispatch: 'sorting', studio: 'sorting', canteen: 'studio', checker: 'tileDark', brickWhite: 'ceiling' };
 mkdirSync(cache, { recursive: true });
 mkdirSync(out, { recursive: true });
@@ -31,7 +31,7 @@ async function download(url, tries = 4) {
 }
 
 for (const [to, from] of Object.entries(LENT)) for (const f of lock.files) {
-  const name = f.name.replace(new RegExp(`^${from}\\.(?=(light|pano|probes|color|normal|orm)\\.)`), `${to}.`);
+  const name = f.name.replace(new RegExp(`^(chapter\\.)?${from}\\.(?=(light|pano|probes|color|normal|orm|avif)\\b)`), `$1${to}.`);
   if (name === f.name || lock.files.some((g) => g.name === name) || f.name.includes('.fine.')) continue;
   console.log(`${name} is not released yet; ${f.name} takes its place.`);
   lock.files.push({ ...f, name, from: f.name });
