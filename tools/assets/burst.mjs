@@ -13,11 +13,12 @@ const { columns, rows, points: [w, h], size: [width, depth], seconds, height, sl
 const D = 0.05, W = Math.round(width / D), H = Math.round(depth / D), G = 9.81, DRY = 1e-3, ROUGH = 0.028 ** 2;
 const x0 = BURST.x - width / 2, y0 = FIRE_DOOR.y - 0.2;
 
-// Everything that reaches down to the floor is a wall; tables and chairs only have thin legs.
+// Everything that reaches down to the floor is a wall; tables only have thin legs, and what can be moved gives way.
 const wall = new Uint8Array(W * H), b = new Builder();
+b.things = [];
 buildOffice(b);
 for (const s of b.solids) {
-  const low = s.center[1] - s.half[1], top = s.center[1] + s.half[1], table = Math.abs(top - 0.8) < 0.02 || (s.half[0] === 0.25 && s.half[2] === 0.25);
+  const low = s.center[1] - s.half[1], top = s.center[1] + s.half[1], table = Math.abs(top - 0.8) < 0.02;
   if (low > 0.1 || top < 0.15 || table) continue;
   const cos = Math.cos(s.yaw), sin = Math.sin(s.yaw);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {

@@ -125,7 +125,9 @@ jobs:
       - run: |
           chmod +x bin/basisu
           node tools/assets/textures.mjs pictures
-          node tools/assets/burst.mjs pictures && mkdir -p out && cp pictures/burst.tracks.json pictures/burst.swept.* out/
+          node tools/assets/burst.mjs pictures
+          mkdir -p out
+          cp pictures/burst.tracks.json pictures/burst.swept.json pictures/burst.swept.pack out/
           for kind in color normal orm vat; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/*."$kind".png; done
           for name in carpet ceiling tileDark oak fabric fabricBlue keys brushed; do
             for kind in color normal orm; do SHRINK=0.5 BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/"$name.$kind".png; done
