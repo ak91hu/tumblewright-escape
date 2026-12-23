@@ -77,6 +77,8 @@ export const PALETTE = {
   bookA: { c: [0.3, 0.07, 0.05], rough: 0.7 }, bookB: { c: [0.06, 0.15, 0.22], rough: 0.7 }, bookC: { c: [0.55, 0.5, 0.4], rough: 0.7 },
   exitGreen: { c: [0.01, 0.2, 0.06], rough: 0.5, emit: [0.03, 0.75, 0.22], emitPower: 1.1 },
   panel: { c: [1, 1, 1], rough: 0.5, emit: [1, 0.95, 0.88], emitPower: 2.2, bakePower: 5.5 },
+  /** A ceiling light without power: the diffuser has yellowed. */
+  panelOff: { c: [0.56, 0.55, 0.5], rough: 0.42 },
   downlight: { c: [1, 1, 1], rough: 0.5, emit: [1, 0.95, 0.88], emitPower: 6, bakePower: 0 },
   led: { c: [0, 0, 0], rough: 0.4, emit: [0.2, 0.55, 1], emitPower: 3 },
 

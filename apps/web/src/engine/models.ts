@@ -1,4 +1,4 @@
-import type { Label, MaterialName, Solid, StageName, V3 } from '@tumblewright/scene';
+import type { Hard, Label, MaterialName, Solid, StageName, Thing, V3 } from '@tumblewright/scene';
 import * as THREE from 'three/webgpu';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -8,7 +8,7 @@ import { prepare } from './parts';
 
 /** A piece of a stage with its levels of detail, finest first. `far` holds the distances at which the next one takes over. */
 interface Chunk { centre: THREE.Vector3; levels: THREE.Mesh[]; far: number[]; level: number }
-export interface Model { group: THREE.Group; solids: Solid[]; labels: Label[]; anchors: Record<string, V3>; detail: Detail; /** What stands outside the windows, which several stages look at. */ outside?: THREE.Group }
+export interface Model { group: THREE.Group; solids: Solid[]; labels: Label[]; anchors: Record<string, V3>; detail: Detail; /** What can be moved, and what it meets. */ things?: Thing[]; hard?: Hard[]; /** What stands outside the windows, which several stages look at. */ outside?: THREE.Group }
 
 /** Share of the switching distance by which a chunk must come closer again before it returns to the finer level. */
 const HYSTERESIS = 0.12;
@@ -74,5 +74,5 @@ export async function loadModel(stage: StageName, place: Place, skip: number, fi
       (beyond ? outside : group).add(prepare(mesh, name, m));
     }
   }
-  return { group, detail, ...(outside.children.length && { outside }), ...(scene.userData as Pick<Model, 'solids' | 'labels' | 'anchors'>) };
+  return { group, detail, ...(outside.children.length && { outside }), ...(scene.userData as Pick<Model, 'solids' | 'labels' | 'anchors' | 'things' | 'hard'>) };
 }

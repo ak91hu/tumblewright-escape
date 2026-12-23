@@ -2,7 +2,7 @@ import { before, beforeEach, test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three/webgpu';
 import { Builder, buildOffice, buildStairs, FIRE_DOOR, WELL, type Solid } from '@tumblewright/scene';
-import type { Door } from '../engine/world';
+import { Door } from '../engine/door';
 import { Player } from '../game/player';
 import { flights } from '../game/route';
 import { useSettings } from '../settings';
@@ -70,13 +70,36 @@ test('walls stop the body, and it slides along them', () => {
 });
 
 test('a door lets nobody through until it opens', () => {
-  const door = { solid: block(0, 3, 1.2, 0.1), target: 0 } as unknown as Door, p = body([block(-5.6, 3, 10, 0.1), block(5.6, 3, 10, 0.1)], [door]);
+  const door = new Door(new THREE.Group(), block(0, 3, 1.2, 0.1), () => {}), p = body([block(-5.6, 3, 10, 0.1), block(5.6, 3, 10, 0.1)], [door]);
   hold(p, 'KeyW');
   wait(p, 2.5);
   assert.ok(north(p) < 3);
-  door.target = 1;
+  door.set(true);
   wait(p, 2);
   assert.ok(north(p) > 4);
+});
+
+/** A leaf that hangs on the left of its opening and swings away from the player. */
+const leaf = () => { const group = new THREE.Group(); group.position.set(-0.5, 0, -3); return new Door(group, block(0, 3, 1, 0.05, 2), (o) => { group.rotation.y = o * 1.6; }, 2, 'wood'); };
+test('a leaf turns after the lever, slows down before its stop, and stands in the way where it ends', () => {
+  const door = leaf(), at: number[] = [];
+  door.set(true);
+  for (let t = 0; t < 2.1; t += FRAME) { door.update(FRAME); at.push(door.group.rotation.y / 1.6); }
+  assert.ok(at[10] === 0, 'the lever goes first');
+  assert.equal(door.open, 1);
+  assert.equal(at.at(-1), 1);
+  assert.ok(Math.max(...at.slice(1).map((v, i) => Math.abs(v - at[i]))) < 0.04, 'it never jumps');
+  const { center: [x, , z], yaw } = door.leaf;
+  assert.ok(Math.abs(x + 0.5) < 0.05 && Math.abs(z + 3.5) < 0.05 && Math.abs(yaw - 1.6) < 1e-6);
+  // Through the opening there is a way; into the leaf there is none.
+  const walls = [block(-5.5, 3, 10, 0.1), block(5.5, 3, 10, 0.1)], through = body(walls, [door]), against = body([], [door], [-3, 3.5]);
+  hold(through, 'KeyW');
+  wait(through, 4);
+  assert.ok(north(through) > 4, `${north(through)}`);
+  against.yaw = -Math.PI / 2;
+  hold(against, 'KeyW');
+  wait(against, 4);
+  assert.ok(against.position.x < -0.6, `${against.position.x}`);
 });
 
 test('low steps are climbed, a table is not', () => {

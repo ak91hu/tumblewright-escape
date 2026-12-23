@@ -6,6 +6,10 @@ import { FIRE_DOOR, WELL } from './stairs.ts';
 /** The three rooms below the office have the same walls. All are built with their floor at 0 and then lowered. */
 export const BELOW = { x0: -0.8, x1: 7.2, y0: FIRE_DOOR.y, y1: -5.8, h: 2.95 };
 export const DISPATCH = { ...BELOW, z: -WELL.storey }, STUDIO = { ...BELOW, z: -2 * WELL.storey }, CANTEEN = { ...BELOW, z: -3 * WELL.storey };
+/** The rooms below the office, from the top. */
+export type Lower = 'dispatch' | 'studio' | 'canteen';
+/** The room below the office at the height `z`, as long as that is not in the stairwell. */
+export const lowerAt = (z: number): Lower | undefined => (z < STUDIO.z ? 'canteen' : z < DISPATCH.z ? 'studio' : z < 0 ? 'dispatch' : undefined);
 /** Roller grilles that close the flight down from the landings of the upper two: middle of the opening and its floor. */
 export const GATES = { dispatch: { x: -0.825, y: WELL.y1 - 1.64, z: DISPATCH.z, w: 2.05, h: 2.5 }, studio: { x: -0.825, y: WELL.y1 - 1.64, z: STUDIO.z, w: 2.05, h: 2.5 } };
 /** Where the consoles stand: out of the look from the door to the stations and to the frames. */
@@ -52,8 +56,9 @@ export function lockBelow(b: Builder, id: string, m: MaterialName) {
 }
 
 /** Stool with a round seat on four legs that spread towards the floor. */
-export function stool(b: Builder, x: number, y: number, seat: MaterialName, frame: MaterialName, yaw = 0, h = 0.66) {
-  b.item('stool', () => b.in([x, y, 0], yaw, () => {
+export function stool(b: Builder, x: number, y: number, leather: MaterialName, stairSteel: MaterialName, yaw = 0) {
+  const h = 0.66, seat = 'leather', frame = 'stairSteel';
+  b.loose('stool', [x, y, 0], yaw, () => b.in([0, 0, 0], 0, () => {
     b.lathe(seat, [0, 0, h], [[0, -0.034], [0.15, -0.034], [0.163, -0.026], [0.168, -0.014], [0.163, -0.003], [0.14, 0], [0.08, -0.005], [0, -0.007]], 40);
     b.cyl(frame, [0, 0, h - 0.041], 0.135, 0.014, { segs: 32 });
     for (const s of [-1, 1]) for (const e of [-1, 1]) {
@@ -63,5 +68,5 @@ export function stool(b: Builder, x: number, y: number, seat: MaterialName, fram
     }
     for (const s of [-1, 1]) { b.cyl(frame, [s * 0.138, 0, 0.2], 0.007, 0.275, { segs: 10, rot: [Math.PI / 2, 0, 0] }); b.cyl(frame, [0, s * 0.135, 0.25], 0.007, 0.27, { segs: 10, rot: [0, Math.PI / 2, 0] }); }
     b.solid([0, 0, h / 2], [0.32, 0.32, h]);
-  }));
+  }), { paint: { leather, stairSteel } });
 }

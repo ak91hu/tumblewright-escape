@@ -1,10 +1,12 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { BELOW, glassLeaf, oakLeaf, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, CANTEEN, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, OFFICE_VIEW, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { BELOW, CLOSER, closerArm, glassLeaf, LEVER, oakLeaf, oakLever, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, CANTEEN, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, OFFICE_VIEW, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Hard, type Lower, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
 import { closeUp, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
-import { loadModel, SHADE, SMALL, type Detail } from './models';
+import { Door, lever } from './door';
+import { Belongings, loadLoose, Swept } from './loose';
+import { loadModel, SHADE, SMALL, UNMIRRORED, type Detail } from './models';
 import { Papers } from './papers';
 import { part, signs } from './parts';
 import { GRADES, PRESETS, type Grade, type Post } from './post';
@@ -20,30 +22,9 @@ import { useSettings, type Quality } from '../settings';
 /** Places whose baked light also comes in twice the detail, see tools/assets/lightmap.mjs. */
 const FINE: StageName[] = ['office', 'sorting', 'suite', 'dispatch', 'studio', 'canteen'];
 /** The three rooms below the office, behind the landings of the stairwell. */
-export type Lower = 'dispatch' | 'studio' | 'canteen';
 const LOWER = { dispatch: DISPATCH, studio: STUDIO, canteen: CANTEEN }, LOWERS = Object.keys(LOWER) as Lower[];
-/** The room below the office at the height `z`, as long as that is not in the stairwell. */
-export const lowerAt = (z: number): Lower | undefined => (z < STUDIO.z ? 'canteen' : z < DISPATCH.z ? 'studio' : z < 0 ? 'dispatch' : undefined);
 type Region = 'office' | 'floor' | 'sorting' | 'suite' | Lower | 'street';
-export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail }
-
-/** Hinged or sliding leaf with a collider that follows its state. */
-export class Door {
-  group: THREE.Group;
-  open = 0;
-  target = 0;
-  solid: Solid;
-  seconds: number;
-  #apply: (open: number) => void;
-  constructor(group: THREE.Group, solid: Solid, apply: (open: number) => void, seconds = 1.1) { this.group = group; this.solid = solid; this.seconds = seconds; this.#apply = apply; apply(0); }
-  set(open: boolean, now = false) { this.target = open ? 1 : 0; if (now) { this.open = this.target; this.#apply(this.open); } }
-  update(dt: number) {
-    if (this.open === this.target) return false;
-    this.open = THREE.MathUtils.clamp(this.open + (Math.sign(this.target - this.open) * dt) / this.seconds, 0, 1);
-    this.#apply(THREE.MathUtils.smootherstep(this.open, 0, 1));
-    return true;
-  }
-}
+export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail; hard?: Hard[]; /** What can be moved. */ loose?: Belongings }
 
 /** One object for the whole game: the compiled shaders of the street belong to it. */
 const STORM_FOG = new THREE.FogExp2(0x15181b, 0.0052);
@@ -68,6 +49,8 @@ export class World {
   outside?: THREE.Group;
   water?: StairWater;
   surge?: Surge;
+  /** What the flood does to the office. */
+  swept?: Swept;
   storm?: Storm;
   pushBar?: THREE.Group;
   time = 0;
@@ -127,7 +110,11 @@ export class World {
       const { at, lo, hi } = PROBES[name];
       room.setBox(at, lo, hi);
     })), root = model.group;
-    const pictures = signs(model.labels, root, place, this.#anisotropy, this.#password), loaded: LoadedStage = { name, root, pictures, anchors: model.anchors, solids: model.solids, doors: {}, detail: model.detail };
+    const pictures = signs(model.labels, root, place, this.#anisotropy, this.#password), loaded: LoadedStage = { name, root, pictures, anchors: model.anchors, solids: model.solids, doors: {}, detail: model.detail, hard: model.hard };
+    if (model.things?.length && this.page === 'game') {
+      loaded.loose = new Belongings(await loadLoose(), model.things, place, this.quality === 'lite' ? 1 : 0, name === 'office' ? (small) => (small ? SMALL : UNMIRRORED) : undefined);
+      root.add(loaded.loose.group);
+    }
     if (name === 'office') for (const o of root.children) if (o instanceof Picture) o.layers.set(SMALL);
     if (name === 'office') {
       this.targetChair = part(buildTargetChair, place);
@@ -137,6 +124,8 @@ export class World {
         this.surge = new Surge(...(await loadBurst()));
         this.surge.update(99);
         root.add(this.surge.mesh, this.surge.spray, this.surge.mist, this.surge.cargo);
+        this.swept = await Swept.load();
+        this.swept.update(99, loaded.loose!);
       }
       loaded.doors = { meeting: meetingDoor(place), sorting: innerDoor(SORTING_DOOR, place) };
     }
@@ -247,10 +236,11 @@ export class World {
 
   /** Compiles what a stage inside the building needs while it is still out of sight. */
   async prepare(name: StageName, post: Post) {
-    const { root, detail } = this.stages.get(name)!, before = root.visible, culled: THREE.Object3D[] = [];
+    const { root, detail, loose } = this.stages.get(name)!, before = root.visible, culled: THREE.Object3D[] = [];
     let compiled: Promise<void>;
     root.visible = true;
     detail.all();
+    loose?.all();
     root.traverse((o) => { if (o.frustumCulled) { o.frustumCulled = false; culled.push(o); } });
     try { compiled = post.compile(); } finally { for (const o of culled) o.frustumCulled = true; root.visible = before; detail.look(this.#eye, true); this.renderer.setRenderTarget(null); this.renderer.setMRT(null); }
     await compiled;
@@ -405,6 +395,7 @@ export class World {
     if (!useSettings.getState().reduceMotion) this.#drift.value += dt;
     const eye = this.#eye.copy(camera.position);
     if (camera.layers.isEnabled(SMALL) === shut) { if (shut) camera.layers.disable(SMALL); else camera.layers.enable(SMALL); this.updateShadows(); }
+    for (const s of this.stages.values()) if (s.root.visible && s.loose?.update(eye)) this.updateShadows();
     for (const s of this.stages.values()) if ((s.root.visible || (s.name === 'office' && this.outside?.visible)) && s.detail.look(eye)) this.updateShadows();
     if (this.#dirty && (dt < 1 / 40 || ++this.#skipped >= 4)) { this.sun.shadow.needsUpdate = true; this.#dirty = false; this.#skipped = 0; }
     for (const s of this.stages.values()) for (const d of Object.values(s.doors)) if (d.update(dt)) this.updateShadows();
@@ -420,44 +411,69 @@ const solidAt = (centre: V3, size: V3): Solid => ({ center: toWorld(centre), hal
 function meetingDoor(place: Place) {
   const { x, y, w } = MEETING_DOOR, group = part((b) => glassLeaf(b, w, 2.105), place);
   group.position.set(...toWorld([x - w / 2, y, 0]));
-  return new Door(group, solidAt([x, y, 1], [w, 0.1, 2.1]), (o) => { group.rotation.y = o * 1.75; });
+  return new Door(group, solidAt([x, y, 1], [w, 0.05, 2.1]), (o) => { group.rotation.y = o * 1.75; }, 1.9, 'glass');
+}
+/**
+ * The folding arm of a door closer: two links between the closer on the leaf and a shoe on the frame. Places are
+ * [x, y] in Blender axes, seen from the hinge of the closed leaf; `side` is the direction in which the leaf lies.
+ */
+function closer(group: THREE.Group, z: number, from: [number, number], shoe: [number, number], side: number, place: Place) {
+  const main = part((b) => closerArm(b, 'main'), place), fore = part((b) => closerArm(b, 'fore'), place), { main: m, fore: f } = CLOSER;
+  group.add(main, fore);
+  return () => {
+    const a = group.rotation.y, bx = shoe[0] * Math.cos(a) + shoe[1] * Math.sin(a), by = shoe[1] * Math.cos(a) - shoe[0] * Math.sin(a), dx = bx - from[0], dy = by - from[1], d = Math.min(Math.hypot(dx, dy), m + f - 1e-4);
+    // The elbow always points away from the wall.
+    const to = Math.atan2(dy, dx), bend = Math.acos(THREE.MathUtils.clamp((m * m + d * d - f * f) / (2 * m * d), -1, 1)) * side, ex = from[0] + m * Math.cos(to + bend), ey = from[1] + m * Math.sin(to + bend);
+    main.position.set(...toWorld([...from, z]));
+    main.rotation.y = to + bend;
+    fore.position.set(...toWorld([ex, ey, z]));
+    fore.rotation.y = Math.atan2(by - ey, bx - ex);
+  };
 }
 /** The oak doors of rooms 3 and 4. */
 function innerDoor({ x, y, w, h }: typeof SUITE_DOOR, place: Place) {
-  const group = part((b) => oakLeaf(b, w, h), place);
+  const group = part((b) => oakLeaf(b, w, h), place), handle = part(oakLever, place), arm = closer(group, h - 0.034, [-0.17, 0.047], [-0.43, 0.13], -1, place);
   group.position.set(...toWorld([x + w / 2, y, 0]));
+  handle.position.set(...toWorld([LEVER.x - w, 0, LEVER.z]));
+  group.add(handle);
   // It swings into the room behind it, towards the window, and leaves the view free.
-  return new Door(group, solidAt([x, y, 1], [w, 0.1, h]), (o) => { group.rotation.y = -o * 1.6; }, 1.5);
+  return new Door(group, solidAt([x, y, 1], [w, 0.05, h]), (o, t) => { group.rotation.y = -o * 1.6; handle.rotation.z = -0.62 * lever(t); arm(); }, 2, 'wood');
 }
 function safeDoor(place: Place) {
   const { x, y, z, w, h } = SAFE, group = part((b) => {
     b.box('anthracite', [w / 2, 0, 0], [w + 0.03, 0.034, h + 0.03], { bevel: 0.005 });
     b.box('steel', [w / 2, -0.02, 0], [w - 0.05, 0.008, h - 0.05], { bevel: 0.003 });
-    b.cyl('chrome', [w / 2, -0.036, 0.02], 0.055, 0.026, { segs: 36, rot: [Math.PI / 2, 0, 0] });
-    for (let k = 0; k < 3; k++) b.cyl('chrome', [w / 2, -0.052, 0.02], 0.007, 0.17, { segs: 12, rot: [0, k * 1.0472, 0] });
     b.box('plastic', [w - 0.1, -0.026, 0.13], [0.1, 0.006, 0.05], { bevel: 0.002 });
     b.box('led', [w - 0.125, -0.03, 0.13], [0.018, 0.003, 0.018], { bevel: 0 });
   }, place);
+  const wheel = part((b) => {
+    b.cyl('chrome', [0, 0, 0], 0.055, 0.026, { segs: 36, rot: [Math.PI / 2, 0, 0] });
+    for (let k = 0; k < 3; k++) { b.cyl('chrome', [0, -0.016, 0], 0.007, 0.17, { segs: 12, rot: [0, k * 1.0472, 0] }); for (const s of [-1, 1]) b.sphere('chrome', [s * 0.085 * Math.sin(k * 1.0472), -0.016, s * 0.085 * Math.cos(k * 1.0472)], 0.0115, [1, 1, 1], 14); }
+  }, place);
+  wheel.position.set(...toWorld([w / 2, -0.036, 0.02]));
+  group.add(wheel);
   group.position.set(...toWorld([x - w / 2, y - 0.02, z]));
-  return new Door(group, solidAt([x, y, z], [w, 0.04, h]), (o) => { group.rotation.y = -o * 1.9; }, 1.8);
+  // The wheel turns before the bolts let go.
+  return new Door(group, solidAt([x, y, z], [w, 0.04, h]), (o, t) => { group.rotation.y = -Math.max(0, (o - 0.25) / 0.75) * 1.9; wheel.rotation.z = -2.6 * THREE.MathUtils.smootherstep(t, 0, 0.5); }, 2.3);
 }
 function fireDoor(place: Place) {
-  const { x, y, w } = FIRE_DOOR, group = part(buildFireDoor, place), bar = part(buildPushBar, place);
+  const { x, y, w } = FIRE_DOOR, group = part(buildFireDoor, place), bar = part(buildPushBar, place), arm = closer(group, 2.074, [0.13, 0.05], [0.4, 0.15], 1, place);
   group.add(bar);
   group.position.set(...toWorld([x - w / 2 + 0.01, y - 0.04, 0]));
-  return { bar, door: new Door(group, solidAt([x, y - 0.06, 1], [w, 0.12, 2.1]), (o) => { group.rotation.y = o * 1.68; }, 0.75) };
+  return { bar, door: new Door(group, solidAt([x, y - 0.06, 1], [w, 0.12, 2.1]), (o) => { group.rotation.y = o * 1.68; arm(); }, 0.9, 'metal') };
 }
 /** The doors of the rooms below: like the fire door, without a pane. They swing into the room. */
 function lowerDoor(z: number, place: Place) {
-  const { x, y, w } = FIRE_DOOR, group = part((b) => { buildFireDoor(b, false); buildPushBar(b); }, place);
+  const { x, y, w } = FIRE_DOOR, group = part((b) => buildFireDoor(b, false), place), bar = part(buildPushBar, place), arm = closer(group, 2.074, [0.13, 0.05], [0.4, 0.15], 1, place);
+  group.add(bar);
   group.position.set(...toWorld([x - w / 2 + 0.01, y - 0.04, z]));
-  return new Door(group, solidAt([x, y - 0.06, z + 1], [w, 0.12, 2.1]), (o) => { group.rotation.y = o * 1.6; }, 1.2);
+  return new Door(group, solidAt([x, y - 0.06, z + 1], [w, 0.12, 2.1]), (o, t) => { group.rotation.y = o * 1.6; bar.position.z = -0.03 * lever(t); arm(); }, 2.2, 'metal');
 }
 /** The grille disappears in its box: the tubes come closer together on the way up. */
 function gate({ x, y, z, w, h }: typeof GATES.dispatch, place: Place) {
   const group = part((b) => buildGate(b, w, h), place);
   group.position.set(...toWorld([x, y, z + 2.55]));
-  return new Door(group, solidAt([x, y, z + h / 2], [w, 0.08, h]), (o) => { group.scale.y = Math.max(0.01, 1 - o); group.visible = o < 0.995; }, 1.8);
+  return new Door(group, solidAt([x, y, z + h / 2], [w, 0.08, h]), (o) => { group.scale.y = Math.max(0.01, 1 - o); group.visible = o < 0.995; }, 2.6);
 }
 function entranceDoor(place: Place) {
   const { x, y, w, h } = ENTRANCE, group = new THREE.Group(), leaves = [-1, 1].map((s) => {

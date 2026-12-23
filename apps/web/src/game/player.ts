@@ -1,8 +1,8 @@
 import type * as Rapier from '@dimforge/rapier3d-compat';
 import * as THREE from 'three/webgpu';
-import { cellCentre, COURSE, type Solid } from '@tumblewright/scene';
+import { cellCentre, COURSE, GROUPS, Tumble, type Movable, type Piece, type Solid } from '@tumblewright/scene';
 import type { Course } from '@tumblewright/robot-sim';
-import type { Door } from '../engine/world';
+import type { Door } from '../engine/door';
 import { useSettings } from '../settings';
 import { route } from './route';
 
@@ -35,7 +35,7 @@ export class Player {
   soaked = 0;
   /** A foot touches the ground; `force` is 1 at a walk. */
   onStep?: (force: number) => void;
-  #worlds = new Map<string, { world: Rapier.World; body: Rapier.RigidBody; collider: Rapier.Collider; controller: Rapier.KinematicCharacterController; doors: [Door, Rapier.Collider][]; solids: Solid[] }>();
+  #worlds = new Map<string, { world: Rapier.World; body: Rapier.RigidBody; collider: Rapier.Collider; controller: Rapier.KinematicCharacterController; doors: [Door, Rapier.Collider, number][]; solids: Solid[] }>();
   #now?: string;
   #velocity = new THREE.Vector3();
   #fall = 0;
@@ -59,7 +59,13 @@ export class Player {
   #look?: THREE.Vector3;
   #stuck = 0;
   #courseColliders: Rapier.Collider[] = [];
-  #robotCollider?: Rapier.Collider;
+  #robotBody?: Rapier.RigidBody;
+  /** What can be pushed and thrown in the building. */
+  tumble?: Tumble;
+  /** Called before each step of the physics. */
+  onForce?: () => void;
+  /** Large things that a planned way leads around. */
+  around?: () => Solid[];
 
   /** Loads the physics engine. The prologue swims without it, so it may arrive while the player is in the water. */
   static #engine?: Promise<void>;
@@ -68,28 +74,49 @@ export class Player {
 
   #collider(world: Rapier.World, s: Solid) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(s.pitch ?? 0, s.yaw, 0, 'YXZ'));
-    // Round and slim: the player slides past an office chair instead of getting caught at its corners.
-    const chair = s.half[0] === 0.25 && s.half[2] === 0.25, shape = chair ? RAPIER.ColliderDesc.cylinder(s.half[1], 0.19) : RAPIER.ColliderDesc.cuboid(...s.half);
-    return world.createCollider(shape.setTranslation(...s.center).setRotation(q));
+    return world.createCollider(RAPIER.ColliderDesc.cuboid(...s.half).setTranslation(...s.center).setRotation(q).setCollisionGroups(GROUPS.solid));
+  }
+  /** A leaf on hinges is a body that follows its picture; the others are only there or not. */
+  #door(world: Rapier.World, d: Door): [Door, Rapier.Collider, number] {
+    if (!d.hinged) return [d, this.#collider(world, d.solid), 0];
+    const { x, y, z } = d.group.position, { center: c, half } = d.solid, body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(x, y, z));
+    return [d, world.createCollider(RAPIER.ColliderDesc.cuboid(...half).setTranslation(c[0] - x, c[1] - y, c[2] - z).setCollisionGroups(GROUPS.leaf), body), 0];
+  }
+  #doors(w: { doors: [Door, Rapier.Collider, number][] }) {
+    for (const d of w.doors) {
+      const [door, collider, was] = d, now = door.group.rotation.y;
+      if (!door.hinged) { collider.setEnabled(door.target === 0); continue; }
+      if (now === was) continue;
+      d[2] = now;
+      const q = { x: 0, y: Math.sin(now / 2), z: 0, w: Math.cos(now / 2) };
+      // A door that is suddenly open has not swept anything aside.
+      if (Math.abs(now - was) > 0.3) collider.parent()!.setRotation(q, false); else collider.parent()!.setNextKinematicRotation(q);
+    }
   }
   /** Adds a room that arrives later to a place that the player may be in already. */
   extend(name: string, solids: Solid[], doors: Door[]) {
     const w = this.#worlds.get(name)!;
     for (const s of solids) this.#collider(w.world, s);
-    w.doors.push(...doors.map((d): [Door, Rapier.Collider] => [d, this.#collider(w.world, d.solid)]));
+    w.doors.push(...doors.map((d) => this.#door(w.world, d)));
     w.solids.push(...solids);
   }
   addStage(name: string, solids: Solid[], doors: Door[]) {
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 }), add = (s: Solid) => this.#collider(world, s);
     solids.forEach(add);
-    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()), collider = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, RADIUS), body);
+    const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()), collider = world.createCollider(RAPIER.ColliderDesc.capsule(HALF, RADIUS).setCollisionGroups(GROUPS.player), body);
     const controller = world.createCharacterController(0.02);
     controller.enableAutostep(0.25, 0.15, false);
     controller.enableSnapToGround(0.3);
     controller.setMaxSlopeClimbAngle(THREE.MathUtils.degToRad(48));
     controller.setSlideEnabled(true);
-    this.#worlds.set(name, { world, body, collider, controller, doors: doors.map((d) => [d, add(d.solid)]), solids });
-    if (name === 'building') this.#robotCollider = world.createCollider(RAPIER.ColliderDesc.cylinder(0.36, 0.23));
+    // Whatever rolls or stands loose gives way to the body.
+    controller.setApplyImpulsesToDynamicBodies(true);
+    controller.setCharacterMass(58);
+    this.#worlds.set(name, { world, body, collider, controller, doors: doors.map((d) => this.#door(world, d)), solids });
+    if (name === 'building') {
+      this.#robotBody = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(0, -60, 0));
+      world.createCollider(RAPIER.ColliderDesc.cylinder(0.36, 0.23).setCollisionGroups(GROUPS.leaf), this.#robotBody);
+    }
     world.step();
     if (name === 'building' && this.#course) this.setCourse(this.#course);
   }
@@ -101,12 +128,27 @@ export class Player {
     for (const collider of this.#courseColliders) w.world.removeCollider(collider, true);
     this.#courseColliders = course.obstacles.map(({ x, y }) => {
       const [cx, cy] = cellCentre(x, y), half = COURSE.cell / 2;
-      return w.world.createCollider(RAPIER.ColliderDesc.cuboid(half, 0.9, half).setTranslation(cx, 0.9, -cy));
+      return w.world.createCollider(RAPIER.ColliderDesc.cuboid(half, 0.9, half).setTranslation(cx, 0.9, -cy).setCollisionGroups(GROUPS.leaf));
     });
   }
 
   setRobot(position: THREE.Vector3) {
-    this.#robotCollider?.setTranslation({ x: position.x, y: position.y + 0.36, z: position.z });
+    const b = this.#robotBody, to = { x: position.x, y: position.y + 0.36, z: position.z };
+    // A jump to another floor must not sweep through everything in between.
+    if (b && Math.hypot(b.translation().x - to.x, b.translation().y - to.y, b.translation().z - to.z) > 0.6) b.setTranslation(to, false); else b?.setNextKinematicTranslation(to);
+  }
+  /** Lets things tumble in the building. */
+  arm(pieces: Record<string, Piece[]>) { this.tumble = new Tumble(RAPIER, this.#worlds.get('building')!.world, pieces); }
+  /** What has been set in motion goes on while the player sits or looks at a screen. */
+  settle(dt: number) { const w = this.#worlds.get('building')!, n = Math.min(4, Math.max(1, Math.round(dt * 60))); this.#doors(w); for (let k = 0; k < n; k++) this.tumble!.step(dt / n); }
+  /** What the eye rests on within `far` metres, if it can be taken. */
+  reach(camera: THREE.Camera, far: number): Movable | undefined {
+    const w = this.#worlds.get(this.#now!);
+    if (!w || !this.tumble || this.#now !== 'building') return undefined;
+    const o = camera.position, d = camera.getWorldDirection(new THREE.Vector3());
+    // A mug is small: a ball of 3 cm finds it more easily than a line.
+    const hit = w.world.castShape(o, { x: 0, y: 0, z: 0, w: 1 }, d, new RAPIER.Ball(0.03), 0, far, true, undefined, GROUPS.seen, w.collider);
+    return hit ? this.tumble.owner(hit.collider.handle) : undefined;
   }
 
   /** Puts the player on the floor at a three.js position. */
@@ -136,7 +178,7 @@ export class Player {
     const w = this.#worlds.get(this.#now!);
     if (!w) return false;
     const cell = COURSE.cell / 2, course: Solid[] = (this.#course?.obstacles ?? []).map(({ x, y }) => { const [cx, cy] = cellCentre(x, y); return { center: [cx, 0.9, -cy], half: [cell, 0.9, cell], yaw: 0 }; });
-    const way = route([...w.solids, ...w.doors.filter(([d]) => d.target === 0).map(([d]) => d.solid), ...course], [this.position.x, -this.position.z], [to.x, -to.z], this.position.y);
+    const way = route([...w.solids, ...(this.around?.() ?? []), ...w.doors.filter(([d]) => d.hinged || d.target === 0).map(([d]) => (d.hinged ? d.leaf : d.solid)), ...course], [this.position.x, -this.position.z], [to.x, -to.z], this.position.y);
     if (!way) return false;
     this.#way = way;
     this.#look = to.clone();
@@ -167,7 +209,7 @@ export class Player {
     const w = this.#worlds.get(this.#now!);
     if (!w) return;
     const has = (...codes: string[]) => canMove && codes.some((c) => this.keys.has(c));
-    for (const [door, collider] of w.doors) collider.setEnabled(door.target === 0);
+    this.#doors(w);
     const x = Number(has('KeyD', 'ArrowRight')) - Number(has('KeyA', 'ArrowLeft')) + this.stick.x, z = Number(has('KeyS', 'ArrowDown')) - Number(has('KeyW', 'ArrowUp')) + this.stick.z;
     const wish = new THREE.Vector3(x, 0, z), way = this.#way[0];
     if (wish.lengthSq()) this.stop();
@@ -197,7 +239,7 @@ export class Player {
     const falling = this.#fall;
     // On the floor nothing pulls: the controller keeps the feet on it, and a pull into it would hold the body for a frame now and then.
     this.#fall = this.#ground ? 0 : Math.max(-8, this.#fall - 9.81 * dt);
-    w.controller.computeColliderMovement(w.collider, { x: this.#velocity.x * dt, y: this.#fall * dt, z: this.#velocity.z * dt });
+    w.controller.computeColliderMovement(w.collider, { x: this.#velocity.x * dt, y: this.#fall * dt, z: this.#velocity.z * dt }, undefined, GROUPS.player);
     const move = w.controller.computedMovement(), p = w.body.translation();
     this.#ground = w.controller.computedGrounded();
     if (this.#ground) {
@@ -209,11 +251,17 @@ export class Player {
       const n = w.controller.computedCollision(i)?.normal1;
       if (!n || Math.abs(n.y) > 0.35) continue;
       const wall = new THREE.Vector3(n.x, 0, n.z).normalize();
-      this.#velocity.addScaledVector(wall, -this.#velocity.dot(wall));
+      // A chair only slows it down; it is lighter than the one who pushes it.
+      const loose = this.tumble?.owner(w.controller.computedCollision(i)!.collider?.handle ?? -1);
+      this.#velocity.addScaledVector(wall, -this.#velocity.dot(wall) * (loose ? 0.12 : 1));
     }
-    w.body.setNextKinematicTranslation({ x: p.x + move.x, y: p.y + move.y, z: p.z + move.z });
-    w.world.timestep = Math.max(dt, 1e-3);
-    w.world.step();
+    // Small steps keep what falls and rolls apart, however slow the machine is.
+    const n1 = this.#now === 'building' && this.tumble ? Math.min(4, Math.max(1, Math.round(dt * 60))) : 1;
+    for (let k = 1; k <= n1; k++) {
+      w.body.setNextKinematicTranslation({ x: p.x + (move.x * k) / n1, y: p.y + (move.y * k) / n1, z: p.z + (move.z * k) / n1 });
+      const h = Math.max(dt, 1e-3) / n1;
+      if (this.#now === 'building' && this.tumble) { this.onForce?.(); this.tumble.step(h); } else { w.world.timestep = h; w.world.step(); }
+    }
     this.moving = Math.hypot(move.x, move.z) / Math.max(dt, 1e-3);
     const n = w.body.translation(), y = n.y - FOOT;
     // The eye follows stairs softly.
@@ -254,11 +302,11 @@ export class Player {
     const w = this.#worlds.get(this.#now!);
     if (!w) return undefined;
     const d = camera.getWorldDirection(new THREE.Vector3()), o = camera.position;
-    const hit = w.world.castRayAndGetNormal(new RAPIER.Ray(o, d), 9, true, undefined, undefined, w.collider);
+    const hit = w.world.castRayAndGetNormal(new RAPIER.Ray(o, d), 9, true, undefined, GROUPS.floor, w.collider);
     if (!hit || hit.normal.y < 0.8) return undefined;
     const p = o.clone().addScaledVector(d, hit.timeOfImpact).addScaledVector(new THREE.Vector3(d.x, 0, d.z).normalize(), -0.1);
     const shape = new RAPIER.Capsule(HALF, RADIUS);
-    const blocked = w.world.intersectionWithShape({ x: p.x, y: p.y + FOOT + 0.05, z: p.z }, { x: 0, y: 0, z: 0, w: 1 }, shape, undefined, undefined, w.collider);
+    const blocked = w.world.intersectionWithShape({ x: p.x, y: p.y + FOOT + 0.05, z: p.z }, { x: 0, y: 0, z: 0, w: 1 }, shape, undefined, GROUPS.player, w.collider);
     return blocked ? undefined : p;
   }
 

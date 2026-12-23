@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { Builder, buildDirectorChair, buildTargetChair, PALETTE, PATTERNED, PROBES, SHARP, STAGES, surface, type MaterialName, type StageName } from './index.ts';
+import { Builder, buildDirectorChair, buildOutside, buildTargetChair, OFFICE, PALETTE, PATTERNED, PROBES, SHARP, STAGES, surface, type MaterialName, type StageName } from './index.ts';
 
 const stages = Object.keys(STAGES) as StageName[];
 const built = (name: StageName, detail: 0 | 1 | 2 = 0) => { const b = new Builder(); b.detail = detail; STAGES[name].build(b); return b; };
@@ -67,4 +67,18 @@ test('the colours of all surfaces are physically possible', () => {
     for (const c of [s.c, s.c2 ?? s.c]) assert.ok(c.every((v) => v >= 0 && v <= 1), name);
     assert.ok(s.rough >= 0 && s.rough <= 1 && (s.metal ?? 0) >= 0 && (s.metal ?? 0) <= 1, name);
   }
+});
+
+test('no leaf and no twig of the trees outside comes near the glass, not even the large ones that stand for several from afar', () => {
+  const b = new Builder();
+  buildOutside(b);
+  // Cards that remain in the simpler models are up to 2.35 times as large (BEHIND_GLASS in tools/assets/models.mjs).
+  let nearest = Infinity;
+  for (const g of b.parts.get('leaves')!) {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i += 4) { let middle = 0; for (let v = 0; v < 4; v++) middle += p.getX(i + v) / 4; for (let v = 0; v < 4; v++) nearest = Math.min(nearest, middle + (p.getX(i + v) - middle) * 2.35); }
+  }
+  for (const g of b.parts.get('bark')!) for (let i = 0; i < g.attributes.position.count; i++) nearest = Math.min(nearest, g.attributes.position.getX(i));
+  assert.ok(nearest > OFFICE.x1 + 0.7, `${(nearest - OFFICE.x1).toFixed(2)} m from the glass`);
+  assert.ok(nearest < OFFICE.x1 + 5, 'but the windows still look into the trees');
 });

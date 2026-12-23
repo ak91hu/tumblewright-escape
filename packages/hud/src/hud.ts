@@ -78,7 +78,7 @@ export class Hud {
     void el.offsetWidth;
     el.classList.add(kind);
   }
-  prompts(list: Prompt[]) { this.#set('prompts', list.length ? list.map((p) => `${this.touch ? `<button class="prompt" data-code="Key${p.key}">${icon(p.key === 'E' ? 'hand' : 'eye', '1.5em')}` : `<div class="prompt">${cap(p.key)}`}<div><b>${esc(p.label)}</b>${p.detail ? `<small>${esc(p.detail)}</small>` : ''}</div>${this.touch ? '</button>' : '</div>'}`).join('') : undefined); }
+  prompts(list: Prompt[]) { this.#set('prompts', list.length ? list.map((p) => `${this.touch ? `<button class="prompt" data-code="Key${p.key}">${icon(({ E: 'hand', G: 'hand', R: 'arrow' } as Record<string, IconName>)[p.key] ?? 'eye', '1.5em')}` : `<div class="prompt">${cap(p.key)}`}<div><b>${esc(p.label)}</b>${p.detail ? `<small>${esc(p.detail)}</small>` : ''}</div>${this.touch ? '</button>' : '</div>'}`).join('') : undefined); }
   hold(h?: Hold, progress = 0) {
     this.#el('hold').classList.toggle('done', Boolean(h?.done));
     this.#set('hold', h && `${this.touch ? `<button class="ring" data-code="Key${h.key}" aria-label="${esc(h.label)}">` : '<div class="ring">'}<svg viewBox="0 0 80 80" aria-hidden="true"><circle cx="40" cy="40" r="36"/><circle class="arc" cx="40" cy="40" r="36" pathLength="100"/></svg>${h.done ? icon('check', '1.6em') : this.touch ? icon('hand', '2em') : cap(h.key)}${this.touch ? '</button>' : '</div>'}<div><span class="label">${esc(h.kicker)}</span><b>${esc(h.label)}</b>${h.detail ? `<small>${esc(h.detail)}</small>` : ''}${h.versus ? `<div class="versus"><span>${esc(h.versus[0])}</span><span>${esc(h.versus[1])}</span><div class="cells">${'<i></i>'.repeat(10)}</div></div>` : ''}</div>`);

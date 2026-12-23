@@ -2,10 +2,12 @@
 // 104 x 140 points in one picture. Red: depth of the water, green and blue: its slope along x and y, alpha: foam.
 // The shallow water equations run on a 5 cm grid (finite volumes, HLL fluxes, Manning friction); the furniture of the
 // office stands in the way. What floats along is written as tracks.
-// Usage: node tools/assets/burst.mjs <folder>   -> burst.vat.png, burst.tracks.json
+// What stands in the way is swept along by swept.mjs. `only` leaves out the picture.
+// Usage: node tools/assets/burst.mjs <folder> [only]   -> burst.vat.png, burst.tracks.json, burst.swept.*
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { Builder, buildOffice, BURST, burstTime, CARGO, field, FIRE_DOOR, FLOATS, floodLevel, N, rng, WEIR, WELL } from '../../packages/scene/src/index.ts';
+import { Builder, buildOffice, BURST, burstTime, CARGO, field, FIRE_DOOR, FLOATS, floodLevel, N, rng, SWEPT, WEIR, WELL } from '../../packages/scene/src/index.ts';
 import { png } from './png.mjs';
+import { writeSwept } from './swept.mjs';
 
 const { columns, rows, points: [w, h], size: [width, depth], seconds, height, slope } = BURST, frames = columns * rows;
 const D = 0.05, W = Math.round(width / D), H = Math.round(depth / D), G = 9.81, DRY = 1e-3, ROUGH = 0.028 ** 2;
@@ -128,6 +130,14 @@ const blend = (f, x, y) => {
   const a = Math.min(W - 1.001, Math.max(0, x / D - 0.5)), e = Math.min(H - 1.001, Math.max(0, y / D - 0.5)), i = Math.floor(a), j = Math.floor(e), fx = a - i, fy = e - j;
   return (f(i, j) * (1 - fx) + f(i + 1, j) * fx) * (1 - fy) + (f(i, j + 1) * (1 - fx) + f(i + 1, j + 1) * fx) * fy;
 };
+/** Depth and speed on every third point, for what the water carries off: one picture for each frame of SWEPT. */
+const COARSE = 3, w3 = Math.floor(W / COARSE), h3 = Math.floor(H / COARSE), flow = [];
+const sample = () => { const a = new Float32Array(w3 * h3 * 3); for (let j = 0; j < h3; j++) for (let i = 0; i < w3; i++) { const o = ((j * COARSE + 1) * W + i * COARSE + 1) * 3, d = q[o]; a.set(d > DRY ? [d, q[o + 1] / d, q[o + 2] / d] : [0, 0, 0], (j * w3 + i) * 3); } return a; };
+const water = (time, x, y) => {
+  const i = Math.floor((x - x0) / D / COARSE), j = Math.floor((y - y0) / D / COARSE), f = Math.min(flow.length - 1, Math.floor(time / SWEPT.step));
+  return i < 0 || j < 0 || i >= w3 || j >= h3 ? [0, 0, 0] : flow[f].subarray((j * w3 + i) * 3, (j * w3 + i) * 3 + 3);
+};
+const only = process.argv[3] === 'only';
 let t = 0, most = 0;
 for (let f = 0; f < frames; f++) {
   const end = burstTime(f);
@@ -137,7 +147,9 @@ for (let f = 0; f < frames; f++) {
     const dt = Math.min((0.4 * D) / fast, end - t);
     step(dt, t); froth(dt); drift(dt, t);
     t += dt;
+    while (flow.length * SWEPT.step <= t) flow.push(sample());
   }
+  if (only) continue;
   // The water reaches a little into the walls, where nobody sees it: otherwise it would slope down before them.
   const deep = (i, j) => { if (!wall[j * W + i]) return at(i, j); let m = 0; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) m = Math.max(m, at(i + x, j + y) * 0.96); return m; }, white = (i, j) => foam[j * W + i];
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
@@ -150,8 +162,11 @@ for (let f = 0; f < frames; f++) {
 }
 const out = process.argv[2];
 mkdirSync(out, { recursive: true });
-writeFileSync(`${out}/burst.vat.png`, png(pixels, P, rows * h, 4, 4));
-writeFileSync(`${out}/burst.tracks.json`, JSON.stringify(tracks));
+if (!only) {
+  writeFileSync(`${out}/burst.vat.png`, png(pixels, P, rows * h, 4, 4));
+  writeFileSync(`${out}/burst.tracks.json`, JSON.stringify(tracks));
+}
+await writeSwept(out, water);
 let wet = 0;
 for (let c = 0; c < W * H; c++) if (q[c * 3] > 0.005) wet += D * D;
 console.log(`deepest ${most.toFixed(2)} m, ${wet.toFixed(0)} m² under water after ${seconds} s`);

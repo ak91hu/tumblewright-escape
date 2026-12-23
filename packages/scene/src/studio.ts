@@ -30,7 +30,7 @@ export const buildStudio = (b: Builder) => b.in([0, 0, STUDIO.z], 0, () => {
   rolls(b);
   pinRail(b);
   dryingLine(b);
-  plant(b, 6.72, -6.25, 0, { h: 1.3, s: 1.2, n: 18 });
+  plant(b, 6.72, -6.25, 0, { h: 1.3, s: 1.2 });
   b.anchor('robot', [5.35, -7, 0]);
 });
 

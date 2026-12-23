@@ -4,7 +4,7 @@ import {
   pmremTexture, positionWorld, pow, reflect, roughness, sin, smoothstep, step, texture, texture3D, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } from 'three/tsl';
 import { OFFICE_SUN, OFFICE_VIEW, SOAKED, skyRadiance, surface, surfaceRange, toWorld, type MaterialName, type StageName, type RGB, type SunSetup, type Surface, type V3, VOLUMES } from '@tumblewright/scene';
-import { bakedUrl } from './baked';
+import { unpack } from './baked';
 import { leafTextures, surfaceTextures } from './ktx';
 import { noiseTexture, slopeTexture } from './textures';
 
@@ -407,7 +407,7 @@ function foliage(sky: Room): THREE.NodeMaterial {
     // Seen against the sun, leaves glow: light comes through them, greener and warmer than what they reflect.
     const { dir, color, energy } = OFFICE_SUN, travel = vec3(...new THREE.Vector3(...toWorld(dir)).normalize().toArray()), through: N = dot(normalWorld, travel).mul(0.6).add(0.4).clamp(0, 1);
     const against: N = pow(dot(normalize(cameraPosition.sub(positionWorld)), travel).clamp(0, 1), 5).mul(1.4).add(0.7);
-    m.emissiveNode = albedo.mul(vec3(1.2, 1.28, 0.4)).mul(vec3(...color.map((c) => (c * energy * 0.36) / Math.PI) as RGB)).mul(through).mul(against);
+    m.emissiveNode = albedo.mul(vec3(1.2, 1.28, 0.4)).mul(vec3(...color.map((c) => (c * energy * 0.26) / Math.PI) as RGB)).mul(through).mul(against);
   }
   return lit(m, sky, undefined, 1, true);
 }
@@ -438,11 +438,7 @@ export function skyTexture(sun: SunSetup) {
 
 export interface ProbeSet { textures: THREE.Data3DTexture[]; mean: number }
 export async function loadProbes(stage: StageName): Promise<ProbeSet> {
-  const response = await fetch(bakedUrl(`${stage}.probes.pack`));
-  if (!response.ok) throw new Error(`Light data of ${stage} is missing`);
-  // tools/assets/pack.mjs: all high bytes, then all low bytes, deflated.
-  const bytes = new Uint8Array(await new Response(response.body!.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()), count = bytes.length / 2;
-  const all = Uint16Array.from({ length: count }, (_, i) => (bytes[i] << 8) | bytes[count + i]), [x, y, z] = VOLUMES[stage].res, n = x * y * z * 4;
+  const all = await unpack(`${stage}.probes.pack`), [x, y, z] = VOLUMES[stage].res, n = x * y * z * 4;
   if (all.length !== n * 3) throw new Error(`Light data of ${stage} does not match the scene`);
   let sum = 0;
   for (let i = 3; i < all.length; i += 4) sum += THREE.DataUtils.fromHalfFloat(all[i]);

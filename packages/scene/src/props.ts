@@ -40,8 +40,9 @@ export function carton(b: Builder, at: V3, [w, d, h]: V3, yaw = 0, card: Materia
 
 /** Five-legged office chair; `yaw` 0 faces +y. */
 export function chair(b: Builder, x: number, y: number, yaw: number, { fabric = 'fabric' as MaterialName, arms = true, scale = 1, solid = true } = {}) {
-  b.item('chair', () => {
-    b.in([x, y, 0], yaw, () => {
+  b.loose(arms ? 'chair' : 'chairBare', [x, y, 0], yaw, () => {
+    b.in([0, 0, 0], 0, () => {
+      const fabric = 'fabric';
       // The seat falls off at the front edge; the back holds the loins and closes in around the sides.
       const seat = (x: number, y: number) => 0.014 * x * x - 0.03 * Math.max(0, y - 0.45) ** 2 / 0.3, back = (x: number, y: number) => 0.05 * x * x + 0.022 * Math.exp(-(((y - 0.35) / 0.4) ** 2)) - 0.03 * Math.max(0, -y - 0.3) ** 2;
       cushion(b, fabric, [0, 0, 0.482], [0.49, 0.47, 0.075], seat, [0, 0, 0], { n: 12 });
@@ -72,14 +73,15 @@ export function chair(b: Builder, x: number, y: number, yaw: number, { fabric = 
         b.cyl('plastic', [0.28 * Math.cos(a), 0.28 * Math.sin(a), 0.029], 0.028, 0.045, { segs: 14, rot: [Math.PI / 2, 0, a] });
       }
       if (solid) b.solid([0, -0.05, 0.5], [0.5, 0.5, 1]);
-    }, scale);
-  });
+    });
+  }, { size: scale, ...(fabric !== 'fabric' && { paint: { fabric } }) });
 }
 
 /** 27-inch monitor on a desk; `facing` -1 looks towards -y. */
-export function monitor(b: Builder, x: number, y: number, facing: number, screen: 'off' | string = 'off') {
-  b.item('monitor', () => {
-    b.in([x, y, 0], facing < 0 ? 0 : Math.PI, () => {
+/** `screen` is the label that it shows; `off` can be knocked over unless it is `fixed`, and then it is `cracked`. */
+export function monitor(b: Builder, x: number, y: number, facing: number, screen: 'off' | 'cracked' | string = 'off', fixed = false) {
+  const yaw = facing < 0 ? 0 : Math.PI, work = (z: number) => () => {
+    b.in([0, 0, -z], 0, () => {
       b.box('plastic', [0, 0.001, 1.06], [0.62, 0.026, 0.37], { bevel: 0.005 });
       bezel(b, [0, -0.0146, 1.063], [0.598, 0.337], { rim: 0.0105, chin: 0.0165 });
       b.trim(() => b.box('led', [0.285, -0.0156, 0.886], [0.006, 0.001, 0.0018], { bevel: 0 }));
@@ -95,11 +97,17 @@ export function monitor(b: Builder, x: number, y: number, facing: number, screen
       });
       b.box('alu', [0, 0.06, 0.7535], [0.24, 0.19, 0.009], { round: 0.004 });
       if (screen === 'off') b.wall('screenOff', [0, -0.0145, 1.063], [0.598, 0.337]);
-      else b.label(screen, [0, -0.0146, 1.063], [0.598, 0.337]);
+      else if (screen === 'cracked') {
+        // The dark layer stays in its frame; the pane in front of it has a hole.
+        b.wall('hole', [0, -0.0142, 1.063], [0.598, 0.337]);
+        b.add('crackedGlass', new THREE.PlaneGeometry(0.598, 0.337), [0, -0.0148, 1.063], [Math.PI / 2, 0, 0]);
+      } else b.label(screen, [0, -0.0146, 1.063], [0.598, 0.337]);
       // Power and picture run down behind the arm.
       for (const [k, dx] of [-0.07, 0.045].entries()) cable(b, [[dx, 0.04, 0.928], [dx * 1.05, 0.062, 0.895], [dx * 0.5, 0.082, 0.84], [dx * 0.4 + 0.02, 0.105, 0.775], [0.06 + k * 0.014, 0.135, 0.7535]], 0.0032);
     });
-  });
+  };
+  // A screen that shows something is screwed to its desk.
+  if (screen === 'off' && !fixed) b.loose('monitor', [x, y, 0.749], yaw, work(0.749)); else b.item('monitor', () => b.in([x, y, 0], yaw, work(0)));
 }
 
 export function desk(b: Builder, x: number, y: number, facing: number) {
@@ -126,17 +134,19 @@ export function desk(b: Builder, x: number, y: number, facing: number) {
   });
 }
 
-export function mug(b: Builder, x: number, y: number, z: number, m: MaterialName, yaw: number, full = true) {
-  b.item('mug', () => {
+/** `paint` is the colour of the glaze. What is left of the coffee has dried at the bottom, `full` or not: the cup may fall over. */
+export function mug(b: Builder, x: number, y: number, z: number, paint: MaterialName, yaw: number, full = true) {
+  const m = 'ceramic';
+  b.loose('mug', [x, y, z], yaw, () => {
     const r = 0.042, h = 0.095;
-    b.lathe(m, [x, y, z], [[0, 0.001], [r * 0.9, 0], [r * 0.94, 0.003], [r, h - 0.002], [r - 0.001, h], [r - 0.004, h - 0.001], [r - 0.006, 0.01], [0, 0.009]], b.detail ? 24 : 40);
-    if (full) b.cyl('coffee', [x, y, z + h - 0.02], r - 0.0046, 0.001, { segs: 32 });
-    b.in([x, y, z + h * 0.52], yaw, () => b.add(m, new THREE.TorusGeometry(0.024, 0.005, b.segs(10, 4), b.segs(20, 6), Math.PI).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2), [r * 0.96, 0, 0]));
-  });
+    b.lathe(m, [0, 0, 0], [[0, 0.001], [r * 0.9, 0], [r * 0.94, 0.003], [r, h - 0.002], [r - 0.001, h], [r - 0.004, h - 0.001], [r - 0.006, 0.01], [0, 0.009]], b.detail ? 24 : 40);
+    b.cyl('coffee', [0, 0, full ? 0.014 : 0.0098], r - 0.0062, 0.001, { segs: 32 });
+    b.in([0, 0, h * 0.52], 0, () => b.add(m, new THREE.TorusGeometry(0.024, 0.005, b.segs(10, 4), b.segs(20, 6), Math.PI).rotateZ(-Math.PI / 2).rotateX(Math.PI / 2), [r * 0.96, 0, 0]));
+  }, paint === m ? {} : { paint: { [m]: paint } });
 }
 
 export function keyboard(b: Builder, x: number, y: number, yaw = 0) {
-  b.item('keyboard', () => b.in([x, y, 0.75], yaw, () => keys(b, [0.44, 0.135])));
+  b.loose('keyboard', [x, y, 0.75], yaw, () => keys(b, [0.44, 0.135]));
 }
 
 /** Mouse with a wheel and the split between its buttons; rests on `z`. */
@@ -159,7 +169,7 @@ export function mouse(b: Builder, x: number, y: number, z: number, yaw = 0) {
 }
 
 export function laptop(b: Builder, x: number, y: number, yaw: number) {
-  b.item('laptop', () => b.in([x, y, 0.749], yaw, () => {
+  b.loose('laptop', [x, y, 0.749], yaw, () => b.in([0, 0, 0], 0, () => {
     // Closed: a base on rubber feet, the gap, and the lid.
     b.box('alu', [0, 0, 0.0062], [0.32, 0.22, 0.0085], { round: 0.0035 });
     b.trim(() => b.box('hole', [0, 0, 0.0109], [0.314, 0.214, 0.0012], { bevel: 0 }));
@@ -173,8 +183,8 @@ export function laptop(b: Builder, x: number, y: number, yaw: number) {
 }
 
 export function headphones(b: Builder, x: number, y: number, yaw: number) {
-  b.item('headphones', () => {
-    b.in([x, y, 0.75], yaw, () => {
+  b.loose('headphones', [x, y, 0.75], yaw, () => {
+    b.in([0, 0, 0], 0, () => {
       // A sprung band with a padded inside, two steel sliders, and cups with a rolled cushion.
       const band = (m: MaterialName, radius: number, thick: number, width: number, reach: number) => {
         const pos: number[] = [], uv: number[] = [], idx: number[] = [], n = b.segs(28, 10), k = 8;
@@ -199,10 +209,14 @@ export function headphones(b: Builder, x: number, y: number, yaw: number) {
   });
 }
 
-export function plant(b: Builder, x: number, y: number, z = 0, { h = 0.9, s = 1, n = 15, solid = true } = {}) {
-  b.item('plant', () => {
-    b.lathe('pot', [x, y, z], [[0, 0], [0.145 * s, 0], [0.15 * s, 0.01 * s], [0.17 * s, 0.43 * s], [0.166 * s, 0.44 * s], [0.158 * s, 0.43 * s], [0.155 * s, 0.4 * s], [0, 0.4 * s]]);
-    b.cyl('soil', [x, y, z + 0.405 * s], 0.156 * s, 0.012);
+/** Sansevieria in a pot of size `s`; the tall kind has longer blades and more of them. */
+export function plant(b: Builder, x: number, y: number, z = 0, { h = 0.95, s = 1, solid = true, only }: { h?: number; s?: number; solid?: boolean; only?: 'blades' } = {}) {
+  const tall = h > s * 1.02;
+  b.loose(tall ? 'plantTall' : 'plant', [x, y, z], (x * 3.1 + y * 5.7) % 6.28, () => {
+    const s = 1, h = tall ? 1.18 : 0.95, n = tall ? 18 : 15;
+    // The rim is thick, and the wall goes down on the inside to the soil.
+    if (!only) b.lathe('pot', [0, 0, 0], [[0, 0], [0.145 * s, 0], [0.15 * s, 0.01 * s], [0.17 * s, 0.43 * s], [0.166 * s, 0.44 * s], [0.158 * s, 0.43 * s], [0.155 * s, 0.4 * s], [0, 0.4 * s]]);
+    if (!only) b.cyl('soil', [0, 0, 0.405 * s], 0.156 * s, 0.012);
     for (let k = 0; k < n; k++) {
       const a = (k / n) * 2 * Math.PI + b.uniform(-0.3, 0.3), r = b.uniform(0.02, 0.085) * s;
       const height = b.uniform(0.55, 1) * h, width = b.uniform(0.06, 0.085) * s, lean = b.uniform(0.02, 0.2), twist = b.uniform(-0.6, 0.6);
@@ -222,10 +236,10 @@ export function plant(b: Builder, x: number, y: number, z = 0, { h = 0.9, s = 1,
         });
         if (i) for (let j = 0; j < 4; j++) { const q = (i - 1) * 5 + j; idx.push(q, q + 1, q + 6, q, q + 6, q + 5); }
       }
-      b.mesh('blades', pos, uv, idx, [x + r * Math.cos(a), y + r * Math.sin(a), z + 0.4 * s], [0, 0, a - Math.PI / 2], null, color);
+      b.mesh('blades', pos, uv, idx, [r * Math.cos(a), r * Math.sin(a), 0.4 * s], [0, 0, a - Math.PI / 2], null, color);
     }
-    if (solid) b.solid([x, y, z + 0.4], [0.34 * s, 0.34 * s, 0.8]);
-  });
+    if (solid) b.solid([0, 0, 0.4], [0.34, 0.34, 0.8]);
+  }, { size: s });
 }
 
 /** Leaf cards around crown centres; normals point away from the crown, which gives the soft shading of real foliage. */
@@ -289,6 +303,52 @@ export function tree(b: Builder, x: number, y: number, h: number, crown: number,
       foliage(b, at, [cr * u(0.95, 1.25), cr * u(0.95, 1.25), cr * u(0.6, 0.85)], tuft, size, tone, seed * 40 + k * 3 + j, { centre, radius });
     }
   }
+}
+
+/** Steel bottle with a screw cap. */
+export function bottle(b: Builder) {
+  b.lathe('steel', [0, 0, 0], [[0, 0.002], [0.026, 0.002], [0.029, 0], [0.034, 0.003], [0.035, 0.008], [0.035, 0.172], [0.033, 0.184], [0.024, 0.202], [0.02, 0.208], [0.02, 0.214], [0, 0.214]], 30);
+  b.lathe('anthracite', [0, 0, 0.2145], [[0, 0], [0.0215, 0], [0.022, 0.002], [0.022, 0.024], [0.02, 0.028], [0, 0.028]], 30);
+  b.trim(() => b.lathe('anthracite', [0, 0, 0.243], [[0.013, 0], [0.013, 0.006], [0.009, 0.01], [0.005, 0.006], [0.005, 0]], 20));
+}
+export const plate = (b: Builder) => b.lathe('ceramic', [0, 0, 0], [[0, 0.002], [0.06, 0.002], [0.062, 0], [0.068, 0], [0.075, 0.004], [0.115, 0.016], [0.118, 0.019], [0.115, 0.0195], [0.074, 0.008], [0.066, 0.005], [0, 0.005]], 40);
+/** Jar with a cork, filled to two thirds. */
+export function jar(b: Builder) {
+  b.lathe('tubeGlass', [0, 0, 0], [[0, 0], [0.056, 0], [0.06, 0.006], [0.06, 0.13], [0.05, 0.145], [0.0475, 0.145], [0.0572, 0.129], [0.0572, 0.007], [0.054, 0.004], [0, 0.004]], 32);
+  b.cyl('coffee', [0, 0, 0.0515], 0.0565, 0.094, { segs: 32 });
+  b.cyl('cork', [0, 0, 0.158], 0.05, 0.028, { segs: 32 });
+}
+/** Heavy glass with a thick bottom. */
+export const vase = (b: Builder) => b.lathe('tubeGlass', [0, 0, 0], [[0, 0], [0.044, 0], [0.05, 0.005], [0.058, 0.06], [0.06, 0.11], [0.052, 0.17], [0.044, 0.21], [0.05, 0.26], [0.047, 0.26], [0.041, 0.21], [0.049, 0.17], [0.056, 0.11], [0.054, 0.06], [0.045, 0.024], [0, 0.02]], 36);
+/** Dry grasses and a few long leaves, held together by nothing but the vase. */
+export function bunch(b: Builder, z: number) {
+  for (let k = 0; k < 17; k++) {
+    const a = k * 2.4, lean = 0.06 + 0.17 * (((k * 7) % 17) / 17), long = 0.36 + 0.2 * (((k * 5) % 17) / 17), ear = k % 3 !== 0, steps = b.segs(9, 4), pos: number[] = [], uv: number[] = [], idx: number[] = [], color: number[] = [];
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps, out = 0.012 + lean * long * t ** 1.7, w = ear ? (t > 0.72 ? 0.0105 * Math.sin(((t - 0.72) / 0.28) * Math.PI) + 0.0014 : 0.0014) : 0.011 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88)) + 0.001, c: V3 = ear ? [0.34 + 0.1 * t, 0.25 + 0.07 * t, 0.12] : [0.1 + 0.08 * t, 0.15 + 0.06 * t, 0.07];
+      for (const u of [-1, 1]) { pos.push(u * w, out, long * t * (1 - 0.12 * lean * t)); uv.push(u, t); color.push(...c); }
+      if (i) { const q = (i - 1) * 2; idx.push(q, q + 1, q + 3, q, q + 3, q + 2); }
+    }
+    b.mesh('blades', pos, uv, idx, [0, 0, z], [0, 0, a], null, color);
+  }
+}
+/** Small round table on a foot. */
+export function sideTable(b: Builder) {
+  b.lathe('oak', [0, 0, 0], [[0, 0.542], [0.225, 0.542], [0.246, 0.548], [0.25, 0.555], [0.246, 0.562], [0.24, 0.564], [0, 0.564]], 56);
+  b.lathe('anthracite', [0, 0, 0], [[0, 0], [0.156, 0], [0.16, 0.004], [0.156, 0.01], [0.06, 0.018], [0.024, 0.034], [0.017, 0.07], [0.017, 0.49], [0.03, 0.52], [0.09, 0.534], [0.09, 0.542], [0, 0.542]], 40);
+}
+/** Waste-paper basket: thin steel with a rolled rim. */
+export const wasteBasket = (b: Builder) => b.lathe('binMetal', [0, 0, 0], [[0, 0.016], [0.114, 0.014], [0.118, 0], [0.121, 0.012], [0.145, 0.328], [0.149, 0.331], [0.147, 0.336], [0.142, 0.332], [0.118, 0.024], [0, 0.024]], 44);
+
+/** Paper that somebody has crumpled into a ball. */
+export function crumpled(b: Builder, at: V3, r: number, seed: number) {
+  const g = new THREE.IcosahedronGeometry(r, b.detail ? 1 : 2), p = g.attributes.position;
+  // The same lump at every level of detail: the shape follows from the direction.
+  const dent = (x: number, y: number, z: number) => 0.9 + 0.12 * Math.sin(x * 190 + seed) * Math.cos(y * 170 - seed * 2) + 0.07 * Math.sin(z * 310 + seed * 3);
+  for (let i = 0; i < p.count; i++) { const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)], k = dent(x, y, z); p.setXYZ(i, x * k, y * k, z * k); }
+  g.computeVertexNormals();
+  g.setIndex([...Array(p.count).keys()]);
+  b.add('paper', g, at);
 }
 
 /** Obstacles keep their footprint inside a 0.5 m cell, so the robot in the next cell never touches them. */

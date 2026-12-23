@@ -35,7 +35,7 @@ const transcoder = baked.filter((f) => f.startsWith('basis_transcoder')).reduce(
 const rows = [
   ['application core', sum(core) + transcoder, 1.2 * MB],
   ['prologue', stage('stairs') + weigh('burst') + weigh('water') + weigh('sounds') + weigh('ui'), 10 * MB],
-  ['room 1 (with the physics engine)', stage('office') + weigh('leaves') + weigh('rooms') + weigh('clue') + weigh('chapter') + rapier, 46 * MB],
+  ['room 1 (with the physics engine)', stage('office') + weigh('loose') + weigh('leaves') + weigh('rooms') + weigh('clue') + weigh('chapter') + rapier, 46 * MB],
   ['room 2', weigh('key'), 11 * MB],
   // Not in the specification, which knows two rooms.
   ['room 3', weigh('sorting'), 4 * MB],
