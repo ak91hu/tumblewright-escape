@@ -37,8 +37,8 @@
 @keyframes turning { to { opacity: .55; } }
 
 /* ---- the sentence */
-:is(.say, .guessed) { position: absolute; left: 440px; top: 552px; width: 560px; bottom: 24px; padding: 18px 22px; border-radius: 14px; background: #fffaf0; box-shadow: 0 10px 24px #0002; border-left: 8px solid #123c3d; } .say.bad { border-left-color: #b23a20; }
-.say { display: flex; flex-direction: column; } .say label { font: 400 27px/1.2 var(--serif); } .say textarea { flex: 1; width: 100%; margin: 10px 0 12px; background: #f6efe0; border-color: #17292a80; font-size: 20px; line-height: 1.35; resize: none; } .say textarea::placeholder { color: #665f4c; opacity: 1; } .say.bad textarea { border-color: #b23a20; background: #fbe6de; }
+:is(.say, .guessed) { position: absolute; left: 440px; top: 552px; width: 560px; bottom: 24px; padding: 18px 22px; border-radius: 14px; background: #fffaf0; box-shadow: 0 10px 24px #0002; border-left: 8px solid #123c3d; } .say.refused { border-left-color: #b23a20; }
+.say { display: flex; flex-direction: column; } .say label { font: 400 27px/1.2 var(--serif); } .say textarea { flex: 1; width: 100%; margin: 10px 0 12px; background: #f6efe0; border-color: #17292a80; font-size: 20px; line-height: 1.35; resize: none; } .say textarea::placeholder { color: #665f4c; opacity: 1; } .say.refused textarea { border-color: #b23a20; background: #fbe6de; }
 .say > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; } .say small { font-size: 15.5px; color: #5c5644; } .canteen .say b { color: #992d16; } .say .primary { flex: none; }
 .guessed { display: grid; align-content: center; justify-items: start; gap: 6px; border-left-color: #1f7a50; animation: up .35s both; } .guessed h2 { font: 400 40px/1.1 var(--serif); } .guessed .stars { font-size: 38px; } .guessed .primary { margin-top: 10px; } .guessed .stars .on { animation: stamp .3s both; } .guessed .stars i:nth-child(2) { animation-delay: .15s; } .guessed .stars i:nth-child(3) { animation-delay: .3s; }
 @keyframes up { from { opacity: 0; translate: 0 26px; } }

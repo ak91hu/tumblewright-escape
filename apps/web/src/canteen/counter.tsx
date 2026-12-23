@@ -37,7 +37,7 @@ function Word({ card, n, total, text, busy, swap }: { card: Card; n: number; tot
 const Stamps = ({ cards, total, at }: { cards: Card[]; total: number; at: number }) => (
   <section className="stamps">
     <h2>{t('ct.stamps')}</h2>
-    <ol>{Array.from({ length: total }, (_, i) => { const c = cards[i], done = Boolean(c?.done); return <li key={i} className={done ? 'done' : ''} aria-current={i === at ? 'step' : undefined} role="img" aria-label={done ? t('ct.stamp', { n: i + 1, s: c.stars }) : t('ct.open', { n: i + 1 })}><b aria-hidden>{done ? <Icon name="robot" size={30} /> : i + 1}</b><Stars n={c?.stars ?? 0} /></li>; })}</ol>
+    <ol>{Array.from({ length: total }, (_, i) => { const c = cards[i], done = Boolean(c?.done); return <li key={i} className={done ? 'done' : ''} aria-current={i === at ? 'step' : undefined} aria-label={done ? t('ct.stamp', { n: i + 1, s: c.stars }) : t('ct.open', { n: i + 1 })}><b aria-hidden>{done ? <Icon name="robot" size={30} /> : i + 1}</b><Stars n={c?.stars ?? 0} /></li>; })}</ol>
   </section>
 );
 
@@ -102,7 +102,7 @@ export function Counter() {
       {done && !busy ? (
         <section className="guessed"><Stars n={card.stars} /><h2>{t('ct.guessed')}</h2><p>{t(tries === 1 ? 'ct.once' : 'ct.times', { n: tries })}</p><button className="primary" autoFocus onClick={() => setAt(at + 1)}>{t(at + 1 < total ? 'ct.next' : 'ct.finish')}</button></section>
       ) : (
-        <form className={`say ${bad ? 'bad' : ''}`} onSubmit={(e) => void say(e)}>
+        <form className={`say ${bad ? 'refused' : ''}`} onSubmit={(e) => void say(e)}>
           <label htmlFor="clue">{t(tries ? 'ct.orderNext' : 'ct.order')}</label>
           <textarea id="clue" ref={field} rows={2} value={text} maxLength={limit} disabled={busy} placeholder={t(tries ? 'ct.placeholderNext' : 'ct.placeholder')} aria-invalid={Boolean(bad)} aria-describedby="clue-note" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void say(); } }} />
           <div><small id="clue-note" role="status">{bad ? <b>{t('ct.forbidden', { word: bad })}</b> : error ? <b>{error}</b> : t('ct.count', { n: text.length, total: limit })}</small><button className="primary" disabled={busy || Boolean(bad) || !text.trim()}>{t(busy ? 'ct.saying' : 'ct.say')}</button></div>
