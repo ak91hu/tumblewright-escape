@@ -359,8 +359,8 @@ The prologue starts before the rest has arrived; everything else streams in whil
 | Preset | Goal | Render resolution | Differences |
 |---|---|---|---|
 | Lite | 30 fps, integrated graphics | 60–78 % | Baked light at half detail, no contact shadows, no real mirror image on the water |
-| Standard | 60 fps, recent laptops | 78–100 % | Contact shadows at half resolution, mirror image, restrained bloom |
-| High | 60 fps, dedicated graphics | 90–125 % | Contact shadows at full resolution, reflections on wet floors and screens, shafts of sunlight, drifting dust, splashing rain, slight vignette |
+| Standard | 60 fps, recent laptops | 78–120 % | Contact shadows at half resolution, mirror image, shafts of sunlight, restrained bloom, slight vignette |
+| High | 60 fps, dedicated graphics | 90–125 % | Contact shadows at full resolution, reflections on wet floors and screens, finer shafts of sunlight, drifting dust, splashing rain, slight vignette |
 
 The first start picks a preset from the name of the graphics chip. After that the resolution follows the machine: it falls when frames take too long, and recovers when there is room.
 

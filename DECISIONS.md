@@ -258,7 +258,7 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Nem lehet elakadni.** A tervezett út megkerüli az elmozdított bútort; ami kikerül a szobájából, visszakerül a helyére, ha senki sem látja. A feladatokhoz tartozó tárgyak (kártya, kulcs, robot, pultok) nem dobálhatók.
 - **Két új billentyű:** `G` felvesz és letesz, `R` eldob vagy meglök; telefonon ugyanez gomb. Az `E` jelentése nem változott, ezért a feladatoknál nincs félreértés.
 - **Ajtók:** előbb a kilincs mozdul, a behúzó kar fékez, a szárny finoman ütközik. A nyitott szárny testként áll ott, ahol a képen látszik.
-- **Fény:** a mennyezeti lámpák negyede ég, a kép fő fénye az alacsony nap. A légben látszó fénysávok Standardon is megjelennek, kevesebb mintával.
+- **Fény:** a mennyezeti lámpák ötöde ég, a kép fő fénye az alacsony nap. A légben látszó fénysávok Standardon is megjelennek, kevesebb mintával.
 - **A fák a házon kívül maradnak.** Teszt ellenőrzi, hogy egyetlen lombkorona sem ér az ablaküvegig.
 
 ## Eltérések a képernyőtervektől

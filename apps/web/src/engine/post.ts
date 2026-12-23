@@ -15,7 +15,7 @@ type N = any;
 export interface Preset { /** Samples per pixel of the scene pass: 1 or 4. */ samples: number; scale: number; minScale: number; shadow: number; ao: number; smaa: boolean; bloom: number; mirror: boolean; effects: 0 | 1 | 2; /** Steps through the dusty air. */ shafts: number; vignette: number }
 export const PRESETS: Record<Quality, Preset> = {
   lite: { samples: 4, scale: 0.78, minScale: 0.6, shadow: 2048, ao: 0, smaa: false, bloom: 0, mirror: false, effects: 0, shafts: 0, vignette: 0 },
-  standard: { samples: 1, scale: 1, minScale: 0.78, shadow: 4096, ao: 0.5, smaa: true, bloom: 0.1, mirror: true, effects: 1, shafts: 9, vignette: 0.14 },
+  standard: { samples: 1, scale: 1.2, minScale: 0.78, shadow: 4096, ao: 0.5, smaa: true, bloom: 0.1, mirror: true, effects: 1, shafts: 9, vignette: 0.14 },
   high: { samples: 1, scale: 1.25, minScale: 0.9, shadow: 4096, ao: 1, smaa: true, bloom: 0.14, mirror: true, effects: 2, shafts: 20, vignette: 0.2 },
 };
 

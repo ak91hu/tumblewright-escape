@@ -1,6 +1,5 @@
 // Makes assets.lock.json point at the files of a release: node tools/assets/lock.mjs <tag>
 // Files that this release does not contain keep their older one.
-import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { PATTERNED } from '../../packages/scene/src/index.ts';
@@ -11,8 +10,7 @@ const { assets } = JSON.parse(execFileSync('gh', ['release', 'view', tag, '--rep
 for (const a of assets) {
   const chapter = chapterOf(a.name);
   if (!chapter) continue;
-  const b = Buffer.from(await (await fetch(a.url)).arrayBuffer());
-  files.push({ name: a.name, chapter, size: b.length, sha256: createHash('sha256').update(b).digest('hex'), tag });
+  files.push({ name: a.name, chapter, size: a.size, sha256: a.digest.replace('sha256:', ''), tag });
 }
 files.push(...old.filter((f) => !files.some((g) => g.name === f.name)));
 files.sort((a, b) => (a.name < b.name ? -1 : 1));

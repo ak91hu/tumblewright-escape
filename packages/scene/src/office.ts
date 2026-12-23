@@ -560,8 +560,8 @@ function meeting(b: Builder) {
 }
 
 function lamps(b: Builder) {
-  // The flood took most of the circuits: one light in four still burns, and the low sun has to do the rest.
-  for (const [i, x] of [-6.4, -4, -1.6, 0.8, 3.2, 5.6].entries()) for (let k = 0, y = -19.5; y < 8; k++, y += 3) if (x < WELL.x0 - 0.5 || x > WELL.x1 + 0.5 || y > FIRE_DOOR.y + 0.7 || y < WELL.y0 - 0.8) b.plane((i + k * 2) % 4 === 1 ? 'panel' : 'panelOff', [x, y, H - 0.004], [0.6, 1.2], true);
+  // The flood took most of the circuits: one light in five still burns, and the low sun has to do the rest.
+  for (const [i, x] of [-6.4, -4, -1.6, 0.8, 3.2, 5.6].entries()) for (let k = 0, y = -19.5; y < 8; k++, y += 3) if (x < WELL.x0 - 0.5 || x > WELL.x1 + 0.5 || y > FIRE_DOOR.y + 0.7 || y < WELL.y0 - 0.8) b.plane((i * 3 + k * 2) % 5 === 4 ? 'panel' : 'panelOff', [x, y, H - 0.004], [0.6, 1.2], true);
   for (const x of [1.2, 3.2, 5.2]) for (const y of [11, 13]) {
     b.cyl('downlight', [x, y, H - 0.003], 0.08, 0.004);
     b.lathe('alu', [x, y, H - 0.008], [[0.08, 0.008], [0.082, 0], [0.098, 0.002], [0.1, 0.008]], 32);

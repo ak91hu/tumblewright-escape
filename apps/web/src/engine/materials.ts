@@ -310,6 +310,15 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     color = mix(color, vec3(0.36, 0.345, 0.32).mul(noise(vec2(along, positionWorld.y).mul(3.3)).b.mul(0.5).add(0.72)), gone);
     rough = mix(rough, 0.34, oil.mul(gone.oneMinus())).add(run.mul(0.08));
   }
+  if (name === 'stairConcrete') {
+    // Water still runs down the shaft: the landings are dark with it, and it stands where the screed is low.
+    const p: N = vec2(positionWorld.x, positionWorld.z).add(positionWorld.y.mul(0.37)).toVar(), level: N = noise(p.mul(0.19)).r.mul(0.7).add(noise(p.mul(0.83)).g.mul(0.3)).toVar(), flat: N = smoothstep(0.9, 0.99, normalWorldGeometry.y);
+    const damp: N = smoothstep(0.4, 0.54, level).mul(flat).toVar(), pool: N = smoothstep(0.545, 0.575, level).mul(flat).toVar();
+    color = color.mul(mix(1, 0.58, damp)).mul(mix(1, 0.72, pool));
+    rough = mix(rough.mul(mix(1, 0.62, damp)), 0.05, pool);
+    m.normalNode = normalize(mix(m.normalNode, normalViewGeometry, pool));
+    mirror = pool;
+  }
   if (s.wet !== undefined) {
     // Everything that stood in the flood is dark and glossy up to an uneven tide mark.
     const tide: N = noise(positionWorld.xz.add(positionWorld.y.mul(0.3)).mul(0.6)).r.mul(0.14).add(own(s.wet - 0.05)), wet: N = smoothstep(-0.015, 0.16, tide.sub(positionWorld.y)).toVar();
