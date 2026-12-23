@@ -184,60 +184,67 @@
       "tag": "assets-20261223-42"
     },
     {
+      "name": "chapter.canteen.avif",
+      "chapter": "room1",
+      "size": 18234,
+      "sha256": "2561d6c950331eca69fde2fcf036bf16b5428fedb8c2ce7c5452044ac432f2aa",
+      "tag": "ui-20261223-20"
+    },
+    {
       "name": "chapter.dispatch.avif",
       "chapter": "room1",
       "size": 26939,
       "sha256": "db93a3ab2ac7d8084c51f2a1ad542b2a6fc32fcfc371824904e8f7e07a2285d4",
-      "tag": "ui-20261222-17"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "chapter.meeting.avif",
       "chapter": "room1",
       "size": 14070,
       "sha256": "b89219e319b55811e63fd6c080f98a1a89967fb7d97db77575373d74017abadb",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "chapter.office.avif",
       "chapter": "room1",
       "size": 16053,
       "sha256": "6d0769adddd7025c70af1f1bf45cca60b15451e7736012c327416942eca892d0",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "chapter.prologue.avif",
       "chapter": "room1",
       "size": 6390,
       "sha256": "8d729fd567ff76b5f85df0b51060afb1f069cadf9d6db9a014c5797a768a3173",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "chapter.sorting.avif",
       "chapter": "room1",
       "size": 15909,
       "sha256": "227d6ac55058b64757fb19303f8ecd7f88521e151159ba30feb157dc5c4ae35c",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "chapter.street.avif",
       "chapter": "room1",
       "size": 17789,
       "sha256": "03401b3dfceea01ffbe30c8c420efd5115fa8c6633fc2dcf7dc0e6fe4cb62474",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "chapter.studio.avif",
       "chapter": "room1",
       "size": 14521,
       "sha256": "b5f1d43fa35514735a8474810e5ae05d1a8b76753a55428610f0cb43ec0f0b68",
-      "tag": "ui-20261222-17"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "chapter.suite.avif",
       "chapter": "room1",
       "size": 18978,
       "sha256": "419f4093e138f8cb0b6878a956d7e3574699b1ec78bf1646cd7cfc6371795d82",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "checker.color.ktx2",
@@ -265,42 +272,42 @@
       "chapter": "room1",
       "size": 5861,
       "sha256": "9c9d7417ebef0ab6935e7244cc379f9e0384282ce3e2de1476e6b2af335dc9f7",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "clue.role.avif",
       "chapter": "room1",
       "size": 3678,
       "sha256": "f9796abdc31b55d82ddb38332ee6eb67ed3b5166f826937e1edd21d7a6c9a64b",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "clue.rules.avif",
       "chapter": "room1",
       "size": 3348,
       "sha256": "175b01d7eb8a50d0f17c4c9f66228f1a18a69c04400b3f18959df370ff44a75d",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "clue.secret.avif",
       "chapter": "room1",
       "size": 2861,
       "sha256": "d285b2e4d68489e4673d268e64a8054d3ef445e48eaba20a870de62f8a7714c8",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "clue.tool.avif",
       "chapter": "room1",
       "size": 2372,
       "sha256": "ec5006cb0bd9c3530d9e7b1841c9acfad2fb07cfeb01c4d5ad943fc805ccfa6f",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "clue.voice.avif",
       "chapter": "room1",
       "size": 2724,
       "sha256": "51346be9b6040c5c4bfcda130e6bd2c358f50871f0e0bf6b8eb46263c08c7333",
-      "tag": "ui-20261222-13"
+      "tag": "ui-20261223-20"
     },
     {
       "name": "desk.brushed.color.ktx2",
