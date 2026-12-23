@@ -114,6 +114,11 @@ test('the flood plays forwards and backwards, and hands over what it has left', 
   swept.update(99, room);
   assert.deepEqual([[...places], pieces.size], [[[4, 1]], 1]);
   assert.deepEqual(swept.end().map((e) => [e.index, e.gone, e.at.x]), [[4, false, 1], [7, true, 2]]);
+  swept.update(0.05, room);
+  assert.equal(places.get(4), 1, 'whoever has taken over is not disturbed');
   swept.update(-1, room);
   assert.deepEqual([places.get(7), pieces.size], [2, 0]);
+  swept.update(0.05, room);
+  const [chair] = swept.end();
+  assert.ok(Math.abs(chair.at.x - 0.5) < 1e-6 && Math.abs(chair.speed.x - 10) < 1e-6, 'what still drifts keeps its speed');
 });

@@ -230,6 +230,8 @@ export class Swept {
   #data: Int16Array;
   #rests: number[] = []; #shards: Shard[] = [];
   #at = -2;
+  /** The physics has taken over; the recording no longer moves anything until it starts anew. */
+  handed = false;
   constructor(meta: Pick<Swept, 'things' | 'rests' | 'pieces' | 'impacts'>, words: Uint16Array) {
     ({ things: this.things, rests: this.rests, pieces: this.pieces, impacts: this.impacts } = meta);
     // Every frame is the difference to the one before.
@@ -251,7 +253,8 @@ export class Swept {
   /** Shows the office `t` seconds after the door gave way. */
   update(t: number, b: Belongings) {
     const f = Math.min(t, SWEPT.seconds) / SWEPT.step;
-    if (f === this.#at) return;
+    if (t < 0) this.handed = false;
+    if (f === this.#at || this.handed) return;
     this.#at = f;
     if (!this.#shards.length) {
       this.#rests = this.rests.map((r) => b.add(r.kind, ...this.#pose(r, 0), r.size, r.paint));
@@ -261,10 +264,15 @@ export class Swept {
     this.rests.forEach((e, k) => { if (f < e.from || (e.gone !== undefined && f >= e.gone)) b.hide(this.#rests[k]); else b.move(this.#rests[k], ...this.#pose(e, f)); });
     this.pieces.forEach((e, k) => { const s = this.#shards[k]; if (f < e.from) b.shards.remove(s); else { const [p, q] = this.#pose(e, f); s.at.copy(p); s.turn.copy(q); b.shards.place(s); } });
   }
-  /** Everything as the water leaves it: number in the room, kind and place of what is whole, and the pieces. */
-  end(): { index: number; gone: boolean; at: THREE.Vector3; turn: THREE.Quaternion; fresh?: Fresh }[] {
-    const f = SWEPT.seconds / SWEPT.step, of = (e: Track) => { const [p, q] = this.#pose(e, f); return { gone: e.gone !== undefined, at: p.clone(), turn: q.clone() }; };
+  /** Hands everything over as it is now: number in the room, place and speed of what is whole. */
+  end(): { index: number; gone: boolean; at: THREE.Vector3; turn: THREE.Quaternion; speed: THREE.Vector3; fresh?: Fresh }[] {
+    const f = this.#at, of = (e: Track) => {
+      const next = this.#pose(e, f + 1)[0].clone(), [p, q] = this.#pose(e, f);
+      return { gone: e.gone !== undefined && f >= e.gone, at: p.clone(), turn: q.clone(), speed: next.sub(p).divideScalar(SWEPT.step) };
+    };
+    this.handed = true;
     return [...this.things.map((e) => ({ index: e.i, ...of(e) })), ...this.rests.map((e, k) => ({ index: this.#rests[k], fresh: e, ...of(e) }))];
   }
-  get shards() { return this.#shards; }
+  /** The pieces that lie or fly about now. */
+  get shards() { return this.#shards.filter((_, k) => this.#at >= this.pieces[k].from); }
 }

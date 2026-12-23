@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { extent, FIRE_DOOR, GROUPS, LOOSE, lowerAt, SORTING, SUITE, WELL, type Movable, type Solid, type Splinter, type StageName, type Tumble, type V3 } from '@tumblewright/scene';
+import { extent, FIRE_DOOR, GROUPS, LOOSE, lowerAt, SORTING, SUITE, WELL, type Movable, type Solid, type Splinter, type StageName, type Thing, type Tumble, type V3 } from '@tumblewright/scene';
 import type { Belongings } from '../engine/loose';
 import type { World } from '../engine/world';
 import { sound } from './audio';
@@ -35,14 +35,19 @@ export class Things {
     if (hard) this.#player.tumble!.hard(hard);
     if (loose) this.#rooms.set(name, { belongings: loose, index: new Map(), shards: new Set(), filled: false, waiting: [] });
   }
-  /** The office is as the flood has left it. */
+  /** The office is as the flood leaves it: what still drifts keeps its speed. */
   #fill(name: StageName) {
     const room = this.#rooms.get(name)!, { belongings: b, index, shards, waiting } = room, tumble = this.#player.tumble!, swept = name === 'office' ? this.#world.swept : undefined, end = swept?.end() ?? [];
-    const changed = new Map(end.map((e) => [e.index, e]));
+    const moved = new Set(end.map((e) => e.index));
     room.filled = true;
-    const put = (i: number, kind: string, at: THREE.Vector3, q: THREE.Quaternion, size?: number, paint?: Movable['paint']) => waiting.push(() => index.set(tumble.add(kind, at, q, { size, paint }), i));
-    b.things.forEach((t, i) => { const c = changed.get(i); if (!c) put(i, t.kind, new THREE.Vector3(...t.at), new THREE.Quaternion().setFromAxisAngle(Y, t.yaw), t.size, t.paint); else if (!c.gone) put(i, t.kind, c.at, c.turn, t.size, t.paint); });
-    for (const { index: i, fresh, gone, at, turn: q } of end) if (fresh && !gone) put(i, fresh.kind, at, q, fresh.size, fresh.paint);
+    const put = (i: number, { kind, size, paint }: Pick<Thing, 'kind' | 'size' | 'paint'>, at: THREE.Vector3, q: THREE.Quaternion, speed?: THREE.Vector3) => waiting.push(() => {
+      const drifts = speed && speed.length() > 0.02, l = tumble.add(kind, at, q, { size, paint, asleep: !drifts });
+      if (drifts) l.body.setLinvel(speed, true);
+      index.set(l, i);
+    });
+    b.things.forEach((t, i) => { if (!moved.has(i)) put(i, t, new THREE.Vector3(...t.at), new THREE.Quaternion().setFromAxisAngle(Y, t.yaw)); });
+    // The last ones get their bodies first.
+    for (const { index: i, fresh, gone, at, turn, speed } of end) if (!gone) put(i, fresh ?? b.things[i], at, turn, speed);
     for (const s of swept?.shards ?? []) { const mine = tumble.splinter(s); b.shards.remove(s); b.shards.place(mine); shards.add(mine); }
   }
   /** A new game: everything stands in its place again. */

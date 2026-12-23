@@ -221,7 +221,7 @@ export class Prologue {
     this.world.water!.level = floodLevel(b);
     this.world.surge!.update(b, this.world.water!.edge);
     const { swept, stages } = this.world, from = this.#heard;
-    if (!swept) return;
+    if (!swept || swept.handed) return;
     swept.update(b, stages.get('office')!.loose!);
     this.#heard = b;
     // The three loudest blows since the last picture.
