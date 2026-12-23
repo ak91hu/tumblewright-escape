@@ -2,7 +2,8 @@
 html, body, #root { margin: 0; height: 100%; }
 /* The title scene as a picture (tools/qa/title.mjs), until the engine draws it. */
 body { background: url('./title.avif') center / cover, radial-gradient(90vw 60vh at 70% 12%, #1b2226, transparent), linear-gradient(#0d1114, #06080a 62%, #0a0d0d); color: var(--bone); overflow: hidden; font: 400 15px/1.45 var(--sans); }
-.game { position: fixed; inset: 0; overflow: hidden; }
+/* Not "hidden": that can still be scrolled, and the browser does so when a screen that reaches out of the picture gets the focus. */
+.game { position: fixed; inset: 0; overflow: clip; }
 .stage { position: absolute; inset: 0; }
 .stage canvas { display: block; }
 .overlay { position: absolute; inset: 0; pointer-events: none; transition: opacity .35s .25s; z-index: 2; }

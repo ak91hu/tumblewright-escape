@@ -236,6 +236,7 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **Aki elakadt, nem tudott a tippekről.** Négy perc haladás nélkül a játék megemlíti, hogy van nyitható tipp, legfeljebb öt percenként. Magától nem nyit meg semmit, mert a tipp időbe kerül.
 - **Hosszabb betöltéskor a kép fekete maradt.** Két másodperc után szöveg mondja, hogy a játék dolgozik.
 - **Hálózati hiba csendben maradt.** A hős kimondja, hogy nem ment át; a befejezés magától újrapróbálja.
+- **A kép elcsúszott a kezelőpultok használata után.** A böngésző a fókuszt kapó képernyőhöz görgette a játékteret; a széle ezután a címképet mutatta. A játéktér most nem görgethető, a végigjátszás ellenőrzi.
 - **Az `E` billentyű a beágyazott képernyő bezárása után azonnal újra megnyitotta azt.** Megszűnt.
 
 **A 7. szoba (büfé, földszint)**
