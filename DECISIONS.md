@@ -262,6 +262,14 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **A fák a házon kívül maradnak.** Teszt ellenőrzi, hogy egyetlen lombkorona sem ér az ablaküvegig.
 - **Megemelt keretek:** a játék saját kódja 0,28 → 0,29 MB (0,285 lett), mert a mozdítható tárgyak és az ajtók új kódot hoztak; a `/prompt-injection/` oldal 3 → 3,1 MB (3,06 lett).
 
+## ADR-038 – A valódi modell csak akkor kap kérdést, ha van mit mérni
+A `calibrate` minden telepítés előtt 79 üzenetet küldött a valódi modellnek, akkor is, ha csak a kép vagy a hang változott. Ez tokenbe kerül, új tudást pedig nem ad: ugyanazokkal az utasításokkal 2 és 7 között ingadozik az eltérések száma.
+
+- **Mostantól** a telepítés előbb a `tools/calibrated.mjs` lépést futtatja: ujjlenyomatot készít a szerver kódjából, a széf utasításaiból és megoldásaiból, magából a próbából és a modell beállításából. Ha ez egyezik a `calibrated.txt` tartalmával, a modellt nem kérdezi meg.
+- **Kiinduló állapot:** a 2026. december 23-án 3 eltéréssel átment próba (51407418284-es futás). Azóta ezek a fájlok nem változtak.
+- **Ha változnak,** a próba lefut, a küszöb továbbra is 4 eltérés. Siker után `node tools/calibrated.mjs --keep` jegyzi fel az új állapotot.
+- **Sikertelen próbát nem indítunk újra változtatás nélkül.** Előbb az utasítást kell javítani.
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|

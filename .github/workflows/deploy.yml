@@ -27,7 +27,11 @@ jobs:
       - if: steps.ready.outputs.yes
         run: pnpm install --frozen-lockfile
         env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
+      # The real model costs tokens: it is asked only when the server, the prompts, the check or the model changed.
       - if: steps.ready.outputs.yes
+        id: before
+        run: if node tools/calibrated.mjs; then echo "passed=1" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.ready.outputs.yes && !steps.before.outputs.passed
         env: { LLM_API_KEY: "${{ secrets.LLM_API_KEY }}" }
         run: LLM_MODEL="$(node -p "require('./wrangler.json').vars.LLM_MODEL")" pnpm calibrate
   deploy:
