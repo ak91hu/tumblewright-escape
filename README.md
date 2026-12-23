@@ -106,7 +106,7 @@ You come to in a stairwell that is filling with water. Between you and the stree
 ## Contents
 
 - **Play:** [The game](#the-game) · [Room by room](#room-by-room) · [Help, time and rank](#help-time-and-rank) · [Two devices](#play-across-two-devices) · [Languages](#in-english-and-in-hungarian) · [What it teaches](#what-it-teaches) · [Controls](#controls) · [Settings](#settings) · [Accessibility](#accessibility) · [Requirements](#requirements-and-performance) · [Questions](#questions-and-answers)
-- **Build:** [Quick start](#quick-start) · [No spoilers](#no-spoilers-in-this-repository) · [Scripts](#scripts) · [Architecture](#architecture) · [How it works](#how-it-works) · [The API](#the-api) · [Assets](#assets) · [Making changes](#making-changes)
+- **Build:** [Quick start](#quick-start) · [No spoilers](#no-spoilers-in-this-repository) · [Scripts](#scripts) · [Architecture](#architecture) · [How it works](#how-it-works) · [Art direction](#art-direction) · [The API](#the-api) · [Assets](#assets) · [Making changes](#making-changes)
 - **Run:** [Security and privacy](#security-and-privacy) · [Tests and workflows](#tests-and-workflows) · [Deploy your own](#deploy-your-own-copy) · [Troubleshooting](#troubleshooting) · [Known gaps](#known-gaps) · [Licence](#licence)
 
 ## The game
@@ -693,6 +693,64 @@ Every sound is computed from physical models: vibrating modes for steel, glass a
 ### Loading
 
 The title screen is drawn at once, and the 3D engine follows while you read the menu. Stairwell and water come first, then the office, then the other rooms in their order. A room you are about to enter is compiled in advance, so its door does not open on a frozen picture. Files carry a checksum in their name; a service worker keeps them, so a second visit needs the network for little more than the page itself. If a download breaks off, the game returns to the title screen and continues from the last checkpoint.
+
+## Art direction
+
+How the picture and the interface came to look the way they do: what the references had in common, what the game made of it, and what it left out on purpose.
+
+### The references
+
+Three developers who show their browser games in public set the standard. Their posts, their technical notes and their pictures were studied; no code, model, texture or sound of theirs is in this repository.
+
+| Reference | What makes it convincing | What it led to here |
+|---|---|---|
+| [**A rally stage**](https://x.com/matthewabides/status/2135714692202991764), by Matthew | Detail that survives a close look, down to the single stitches of a glove. Light that is baked first and mixed live. An engine note computed by code, without a sound file. Lettering that sits quietly on a dark, cinematic picture | Stitched seams, paint rubbed off at the edges, notes on masking tape, and an interface without boxes |
+| [**Night Rounds**](https://x.com/TokenGremlin/status/2135579015964434896) and [**HARROW**](https://x.com/TokenGremlin/status/2135207447035854885), two horror games by Token Gremlin | Darkness with sharp pools of light in it. Strong contrast, so the eye knows where to go. A second pass over the finished game that replaces every object that looks machine-made | Ceiling lamps that mostly stay off, a dark stairwell with few lights, and several rounds of rebuilding furniture, doors, trees and wrecks |
+| [**A tow truck game**](https://x.com/VanhDesign/status/2135595196280688690), still in the making, by vanh | A low, golden sun and haze in the air. A wet road that mirrors the sky. Few colours, clearly separated | A late afternoon sun with long shadows, visible shafts of light, and landings that are damp and stand in puddles |
+
+Some of this confirmed what the game already did, such as baked light and computed sound. The rest changed it.
+
+### What every picture is measured against
+
+1. **One light leads.** Each place has a main source: the low sun in the office, a few lamps in the stairwell, fire and lightning on the street. Everything else only fills in.
+2. **Things touch the ground.** A chair, a box or a desk leg darkens the floor where it stands. Without that, objects seem to float.
+3. **No surface is one flat tone.** Fabric has a weave, plastic a grain, glass the marks of the last wipe, and paint is thinnest where hands and shoes have been.
+4. **The air is visible, but only just.** Sunlight draws shafts, dust drifts through them, and rain and smoke give the street its depth.
+5. **Water leaves traces.** What has been flooded is darker, smoother and mirrors its surroundings.
+6. **What looks loose is loose.** A chair that cannot be pushed gives the picture away as scenery, so it [rolls, falls over or breaks](#the-things).
+7. **Clues stay readable.** The game asks you to read notes and screens. That is why it has no depth of field, no motion blur and no heavy film grain, and why it never gets as dark as the horror games.
+
+The references also spend far more: one of them loads about 220 MB before it starts. This game has to begin early and run on a laptop without a graphics card, so its objects have fewer triangles, and the baked light carries more of the picture.
+
+**The way of working** was the same in every round. A workflow photographs the game from fixed points in every place, the pictures are laid beside the references and the previous round, and the weakest things are corrected at their cause. A change stays only if the picture is better for it.
+
+### How the interface was made
+
+**It began with drawings.** Fourteen boards, each 1440 pixels wide, fixed the colours, the typefaces, the components and the main screens before any of them was built. That width is still the unit of measure: the type grows and shrinks with the window as if the board were being scaled.
+
+**Every colour has a job.**
+
+| Colour | Name | Meaning |
+|---|---|---|
+| `#090b0e` | Ink | The ground of menus and shadows |
+| `#f3efe6` | Bone | Text: a warm white that does not glare in a dark room |
+| `#e2b04a` | Brass | Done, or the main action |
+| `#5fd4e0` | Signal | What comes next, and what has the focus |
+| `#ff6a55` | Alert | Danger, a miss, a contradiction |
+
+Signal and alert differ in lightness as well as in hue, and the [colour filters](#settings) replace the last three colours with sets for three kinds of colour vision.
+
+**Each typeface has one voice.** Instrument Serif speaks in titles, Barlow Condensed in labels and keys, Inter in everything that has to be read, JetBrains Mono in code, and Caveat in what people in the building wrote by hand.
+
+**Then the boxes went.** The first version put its texts on panels, which made the game look like a web page with a room behind it. Now they stand on a soft shadow that was tried over a bright scene and a dark one. Steps that are not due yet fade out after a few seconds; the case file keeps them. Only small phones still have a dark ground behind the goal, because there the letters need it.
+
+**Whatever can be an object is one.** Messages hang on the walls as notes, plans stand on a whiteboard, and the computers in the rooms show real pages that you operate inside the 3D picture. The still lifes on the clue cards are rendered in Blender Cycles, and the chapter menu shows the rooms themselves.
+
+**Little stands between the design and the screen.** Display and menus are plain DOM, CSS and inline SVG, without a component library. The icons were drawn for this game on a grid of 24 pixels, with one line width and round ends.
+
+**A phone gets its own layout, not a smaller one.** Shrunk to a phone, the boards would have had letters of 6 to 7 pixels. So every page was laid out again, the stick appears where the thumb lands, and a button is there only while it does something.
+
+What the tests check, and what is still judged by eye, is listed under [Accessibility](#accessibility) and [Known gaps](#known-gaps).
 
 ## The API
 
