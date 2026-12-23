@@ -9,6 +9,8 @@ import type { Player } from './player';
 const REACH = 1.9;
 /** Where the hands hold something: ahead, below the eye. */
 const AHEAD = 0.62, BELOW_EYE = 0.34;
+/** Bodies that are made in one frame: all at once would be felt as a stutter. */
+const MADE = 14;
 const Y = new THREE.Vector3(0, 1, 0);
 
 /** Everything in the building that can be pushed, carried, thrown and broken: joins the physics, the pictures and the sounds. */
@@ -17,7 +19,7 @@ export class Things {
   /** What the player looks at within reach. */
   target?: Movable;
   #world: World; #player: Player;
-  #rooms = new Map<StageName, { belongings: Belongings; index: Map<Movable, number>; shards: Set<Splinter>; filled: boolean }>();
+  #rooms = new Map<StageName, { belongings: Belongings; index: Map<Movable, number>; shards: Set<Splinter>; filled: boolean; waiting: (() => void)[] }>();
   #turn = 0;
   #rolling = 0;
   #scraping = 0;
@@ -31,15 +33,15 @@ export class Things {
   room(name: StageName) {
     const { hard, loose } = this.#world.stages.get(name)!;
     if (hard) this.#player.tumble!.hard(hard);
-    if (loose) this.#rooms.set(name, { belongings: loose, index: new Map(), shards: new Set(), filled: false });
+    if (loose) this.#rooms.set(name, { belongings: loose, index: new Map(), shards: new Set(), filled: false, waiting: [] });
   }
   /** The office is as the flood has left it. */
   #fill(name: StageName) {
-    const room = this.#rooms.get(name)!, { belongings: b, index, shards } = room, tumble = this.#player.tumble!, turn = new THREE.Quaternion(), swept = name === 'office' ? this.#world.swept : undefined, end = swept?.end() ?? [];
+    const room = this.#rooms.get(name)!, { belongings: b, index, shards, waiting } = room, tumble = this.#player.tumble!, swept = name === 'office' ? this.#world.swept : undefined, end = swept?.end() ?? [];
     const changed = new Map(end.map((e) => [e.index, e]));
     room.filled = true;
-    const put = (i: number, kind: string, at: THREE.Vector3, q: THREE.Quaternion, size?: number, paint?: Movable['paint']) => index.set(tumble.add(kind, at, q, { size, paint }), i);
-    b.things.forEach((t, i) => { const c = changed.get(i); if (!c) put(i, t.kind, new THREE.Vector3(...t.at), turn.setFromAxisAngle(Y, t.yaw), t.size, t.paint); else if (!c.gone) put(i, t.kind, c.at, c.turn, t.size, t.paint); });
+    const put = (i: number, kind: string, at: THREE.Vector3, q: THREE.Quaternion, size?: number, paint?: Movable['paint']) => waiting.push(() => index.set(tumble.add(kind, at, q, { size, paint }), i));
+    b.things.forEach((t, i) => { const c = changed.get(i); if (!c) put(i, t.kind, new THREE.Vector3(...t.at), new THREE.Quaternion().setFromAxisAngle(Y, t.yaw), t.size, t.paint); else if (!c.gone) put(i, t.kind, c.at, c.turn, t.size, t.paint); });
     for (const { index: i, fresh, gone, at, turn: q } of end) if (fresh && !gone) put(i, fresh.kind, at, q, fresh.size, fresh.paint);
     for (const s of swept?.shards ?? []) { const mine = tumble.splinter(s); b.shards.remove(s); b.shards.place(mine); shards.add(mine); }
   }
@@ -54,6 +56,7 @@ export class Things {
     for (const [name, r] of this.#rooms) {
       if (!r.filled) continue;
       r.filled = false;
+      r.waiting.length = 0;
       r.index.clear(); r.shards.clear(); r.belongings.reset();
       if (name === 'office') { this.#world.swept?.update(-1, r.belongings); this.#world.swept?.update(99, r.belongings); }
     }
@@ -151,6 +154,8 @@ export class Things {
     const tumble = this.#player.tumble;
     if (!tumble) return;
     for (const [name, r] of this.#rooms) if (!r.filled) this.#fill(name);
+    let made = 0;
+    for (const { waiting } of this.#rooms.values()) while (made < MADE && waiting.length) { waiting.pop()!(); made++; }
     // Something is in between, or the way leads into another room: the hands let go.
     if (this.held && (this.#stuck > 40 || this.held.gone || Things.at(this.held.at) !== this.#roomOf(this.held)?.name || Things.at(this.#player.position) !== this.#roomOf(this.held)?.name)) this.drop();
     let rolling = 0, scraping = 0;
