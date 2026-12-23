@@ -608,49 +608,49 @@
       "chapter": "music",
       "size": 1257639,
       "sha256": "4c52543a433951028fd811acbab7b9d2f34dd6c407adf98d4c90a9b21645e989",
-      "tag": "audio-20261222-12"
+      "tag": "audio-20261223-14"
     },
     {
       "name": "music.calm.webm",
       "chapter": "music",
       "size": 1279174,
       "sha256": "fa1fa8a8d750bf597aa089dae2eaed9f3ebffb025b12eaa49a15da7f82692bfc",
-      "tag": "audio-20261222-12"
+      "tag": "audio-20261223-14"
     },
     {
       "name": "music.calm2.webm",
       "chapter": "music",
       "size": 1056050,
       "sha256": "a292b7301a8a14c57a6b6dbbebc6b032f4d4d4e491380abedbc36440e314fd20",
-      "tag": "audio-20261222-12"
+      "tag": "audio-20261223-14"
     },
     {
       "name": "music.tense.webm",
       "chapter": "music",
       "size": 926367,
       "sha256": "361f57a10b01ed2e1e99eaa5041847f37339e94e2f15a52c51890c1e2352a309",
-      "tag": "audio-20261222-12"
+      "tag": "audio-20261223-14"
     },
     {
       "name": "music.title.webm",
       "chapter": "music",
       "size": 895897,
       "sha256": "8b02c0e72d41e880db96887926f1a11203fc25bb90c00a3a085f4d2d93d2ba7c",
-      "tag": "audio-20261222-12"
+      "tag": "audio-20261223-14"
     },
     {
       "name": "music.work.webm",
       "chapter": "music",
       "size": 1241028,
       "sha256": "9ce25929a3ce6523fa064c29940da0bed301f982deeda376feae789b262075b8",
-      "tag": "audio-20261222-12"
+      "tag": "audio-20261223-14"
     },
     {
       "name": "music.work2.webm",
       "chapter": "music",
       "size": 1009999,
       "sha256": "92a1ac8490c94c053e5250d1bd3f65c3d6531b2fea256f41eb27345ae2718b93",
-      "tag": "audio-20261222-12"
+      "tag": "audio-20261223-14"
     },
     {
       "name": "oak.color.ktx2",
@@ -830,9 +830,9 @@
     {
       "name": "rooms.webm",
       "chapter": "room1",
-      "size": 3353227,
-      "sha256": "c478768c948adad63eeb4ce37d6646d357e98ad276b7f170d1921fd8252d8264",
-      "tag": "audio-20261222-12"
+      "size": 3404055,
+      "sha256": "486c2347ebbeb6f361f83d2ecb69f33f02751aa48a785878c235588d95fb3439",
+      "tag": "audio-20261223-14"
     },
     {
       "name": "sandbag.color.ktx2",
@@ -921,9 +921,9 @@
     {
       "name": "sounds.json",
       "chapter": "prologue",
-      "size": 11000,
-      "sha256": "c7ab9c4c6748a4102e16d36727bc04885538ca5e99cf63189c0f9a9044c6b12d",
-      "tag": "audio-20261222-12"
+      "size": 11221,
+      "sha256": "90a66b53f53bbe070c6fb12452040a5a3dab0e2d463b0d80905634bd3673f465",
+      "tag": "audio-20261223-14"
     },
     {
       "name": "stairs.fine.glb",
@@ -1145,16 +1145,16 @@
     {
       "name": "ui.webm",
       "chapter": "core",
-      "size": 115183,
-      "sha256": "b4723653974c35e72eda25703314ea711cfcb28ff84831c9cba2a24d411e3adb",
-      "tag": "audio-20261222-12"
+      "size": 113924,
+      "sha256": "483f23ecfb520e1c3885ee26170b4d0022f99c03fe2d66659654e011f4652bb1",
+      "tag": "audio-20261223-14"
     },
     {
       "name": "water.webm",
       "chapter": "prologue",
-      "size": 1061594,
-      "sha256": "c28ee54b59e6ef90dd930fe8ac23628226f785de57e967c909dc1f8683ddcdac",
-      "tag": "audio-20261222-12"
+      "size": 1062519,
+      "sha256": "e1c239bd9a3bc89d87df691fd2d0f37b364e9b728c02b391a5454d3bc7e22671",
+      "tag": "audio-20261223-14"
     }
   ]
 }
