@@ -407,7 +407,7 @@ export class Director {
     if (name === 'dispatch') { const at = back(a.stations); add({ at, reach: 3.6, key: 'Q', cone: 24, label: () => 'act.inspect', detail: 'act.stations', when: inside, act: () => this.#zoom({ at: [at[0], at[1] - 2.3, at[2] + 0.35], look: [at[0], at[1], at[2] + 0.1], fov: 58 }) }); }
     else if (name === 'canteen') {
       const at = back(a.menu), exit: V3 = [LOBBY_EXIT.x, LOBBY_EXIT.y, CANTEEN.z + 1.1];
-      add({ at, reach: 3.4, key: 'Q', cone: 26, label: () => 'act.inspect', detail: 'act.menu', when: inside, act: () => this.#zoom({ at: [at[0] + 2.1, at[1], at[2]], look: at, fov: 40 }) });
+      add({ at, reach: 3.4, key: 'Q', cone: 26, label: () => 'act.inspect', detail: 'act.menu', when: inside, act: () => this.#zoom({ at: [at[0] + 0.72, at[1], at[2]], look: at, fov: 72 }) });
       add({ at: exit, reach: 1.9, cone: 34, label: () => (solved().canteen ? 'act.lobby' : 'act.entranceLocked'), when: inside, act: () => { if (solved().canteen) void this.#lobby(); else { sound.locked(exit); say('say.lobbyLocked'); } } });
     } else { const at = back(a.posters); add({ at, reach: 3.8, key: 'Q', cone: 26, label: () => (useSession.getState().state!.studio?.commissions[0].done ? 'act.wall' : 'act.frames'), when: inside, act: () => this.#zoom({ at: [at[0], at[1] - 2.35, at[2]], look: at, fov: 54 }) }); }
   }
