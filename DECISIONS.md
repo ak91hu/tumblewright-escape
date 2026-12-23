@@ -245,6 +245,7 @@ A felhasználó kérése. A brief alapértelmezett fejmozgást tiltott; ezt a k�
 - **A szó sosem jut el a modellhez.** Csak a mondatot és a korábbi rossz tippeket kapja meg; a találatot a szerver dönti el, a tiltott szavakat ragozva is felismeri.
 - **Nincs új rács és új kulcs:** az ajtót a megtelt pecsétkártya nyitja. A lépcsőházból emiatt eltűnt a közvetlen lejárat az előcsarnokba, a szoba nem kerülhető meg.
 - **A ranghatárok tíz perccel nőttek** (70, 80, 100 perc).
+- **Megemelt keret:** a teljes Lite-letöltés 40 → 42 MB, mert az új szoba 1,45 MB-ot tesz hozzá (40,06 MB lett). A Standard a 70 MB-os keretben maradt.
 
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |

@@ -47,6 +47,10 @@ You come to in a stairwell that is filling with water. Between you and the stree
 </tr>
 <tr>
 <td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-42/studio-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-42/studio-high-webgl2.webp" alt="A print studio with a white brick wall, three empty poster frames, an orange press and fresh prints drying on a line" width="100%"></a><br><sub>Room 6: the print studio</sub></td>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-57/canteen-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-57/canteen-high-webgl2.webp" alt="A canteen in low sun: a split-flap board that says Say it without saying it, a counter with a cake, a red fridge full of bottles and a screen at the till" width="100%"></a><br><sub>Room 7: the canteen</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-57/canteenBoard-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-57/canteenBoard-high-webgl2.webp" alt="A split-flap board over the counter: the robot guesses candle, 64 percent, lamp and lantern" width="100%"></a><br><sub>Room 7: what the robot thinks of</sub></td>
 <td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camD-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-31/camD-high-webgl2.webp" alt="A ruined boulevard in a thunderstorm: rain, lightning, a burning car and a small robot on wet asphalt" width="100%"></a><br><sub>The way out</sub></td>
 </tr>
 </table>
@@ -77,6 +81,10 @@ You come to in a stairwell that is filling with water. Between you and the stree
 <tr>
 <td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/studioBack-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-43/studioBack-high-webgl2.webp" alt="The print studio seen from its far end, with shelves, table and door" width="100%"></a><br><sub>Room 6: the studio, looking back at the door</sub></td>
 <td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-51/robot-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-51/robot-high-webgl2.webp" alt="The page of the robot: a course seen from above, a code editor and the task" width="100%"></a><br><sub>The page of room 2, as it opens on a second device</sub></td>
+</tr>
+<tr>
+<td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-57/canteenBench-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-57/canteenBench-high-webgl2.webp" alt="A green wall with a chalk menu, a bench with coral cushions, round tables and yellow stools" width="100%"></a><br><sub>Room 7: the menu of the day</sub></td>
+<td width="50%"></td>
 </tr>
 </table>
 
@@ -359,16 +367,17 @@ The first start picks a preset from the name of the graphics chip. After that th
 | Part | Size | Budget |
 |---|---|---|
 | Application core | 1.1 MB | 1.2 MB |
-| Prologue | 3.2 MB | 10 MB |
-| Room 1, with the physics engine | 25.0 MB | 46 MB |
+| Prologue | 3.7 MB | 10 MB |
+| Room 1, with the physics engine | 26.0 MB | 46 MB |
 | Room 3 | 2.5 MB | 4 MB |
 | Room 4 | 3.3 MB | 4 MB |
 | Room 5 | 3.4 MB | 3.5 MB |
 | Room 6 | 3.3 MB | 3.5 MB |
+| Room 7 | 3.2 MB | 3.5 MB |
 | Epilogue | 11.9 MB | 12 MB |
 | Music, one piece after the other | 7.7 MB | 8 MB |
-| **Everything, Standard and High** | **61.3 MB** | 70 MB |
-| **Everything, Lite** | **37.9 MB** | 40 MB |
+| **Everything, Standard and High** | **66.1 MB** | 70 MB |
+| **Everything, Lite** | **40.1 MB** | 42 MB |
 
 Room 2 stands in the office and needs next to nothing of its own.
 

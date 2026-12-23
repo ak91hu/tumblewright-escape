@@ -25,7 +25,7 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 16 | Felhasználói élmény és 7. szoba | az átnézés találatai javítva, a büfé a földszinten mindkét nyelven, telefonon is végigjátszható, és nem hagyható ki |
 | 10 | Zárás | elfogadási kritériumok ellenőrizve, QA-kör lefutott |
 
-## Állapot (2026-12-22)
+## Állapot (2026-12-23)
 | # | Állapot |
 |---|---|
 | 0–9 | kész; a CI, a végigjátszás, a lapteszt és a terheléses teszt a futtatókon zöld |
@@ -33,6 +33,7 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 12 | kész: a csomagválogató a 2. és az igazgatói iroda között van; a kép hat átnézési körön ment át (`qa/REVIEW.md`) |
 | 13 | kész: mindkét szoba végigjátszható, a kép saját sütött fénnyel átment a 8. átnézési körön |
 | 14 | kész: a böngészős próba minden szobát végigjátszik magyarul, és minden szöveg elfér |
+| 16 | kész: a teljes végigjátszás, a laptesztek és a telefonos próba a futtatókon ment végig |
 | 15 | részben: emulált telefonon kész, valódi telefonon senki sem próbálta (ADR-033) |
 | 10 | részben: lásd `qa/ACCEPTANCE.md` |
 
