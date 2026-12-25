@@ -58,6 +58,9 @@ await Promise.all([
   run('ffmpeg', ['-y', '-loglevel', 'error', '-i', master, '-vf', 'scale=1920:-2:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-maxrate', '14M', '-bufsize', '28M', ...colours, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${out}tumblewright-trailer-1080p.mp4`]),
   run('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(total / 2), '-i', master, '-frames:v', '1', `${out}middle.png`]),
 ]);
+// A silent taste of it for pages that play no video, such as the README.
+const taste = Object.entries({ door: 4.4, office: 1, papers: 0.2, tubes: 1.2, press: 1, flaps: 0.9, street: 5, title: 1.2 }).filter(([n]) => names.includes(n)).map(([n, at]) => [begins[n] + at, begins[n] + at + 1.5]);
+ffmpeg('-i', `${out}tumblewright-trailer-1080p.mp4`, '-an', '-vf', `select='${taste.map(([a, b]) => `gte(t,${a})*lt(t,${b})`).join('+')}',setpts=N/${FPS}/TB,fps=12,scale=960:-2:flags=lanczos`, '-c:v', 'libwebp_anim', '-quality', 62, '-compression_level', 5, '-loop', 0, `${out}tumblewright-trailer.webp`);
 writeFileSync(`${out}cut.json`, JSON.stringify({ total, begins, width, height }, null, 2));
 console.log(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height,r_frame_rate,color_space,nb_frames:format=duration,size', '-of', 'compact', master], { encoding: 'utf8' }));
 const pictures = probe(master, 'nb_read_packets'), dark = (await run('ffmpeg', ['-hide_banner', '-nostats', '-i', `${out}tumblewright-trailer-1080p.mp4`, '-an', '-vf', 'blackdetect=d=0.5:pix_th=0.05', '-f', 'null', '-'])).stderr.match(/black_start.*/g) ?? [];
