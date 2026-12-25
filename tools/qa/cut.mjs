@@ -39,20 +39,27 @@ await Promise.all(names.map((name) => { const seconds = length[name] / FPS; retu
 
 const total = names.reduce((n, name) => n + length[name], 0) / FPS, baked = `${root}apps/web/public/baked/`, music = baked + readdirSync(baked).find((f) => f.startsWith(`${MUSIC.name}.`));
 if (!existsSync(music)) throw new Error('Please run "pnpm assets" first.');
-writeFileSync(`${work}pictures.txt`, names.flatMap((n) => parts[n].map((f) => `file '${raw}${f}'`)).join('\n'));
 writeFileSync(`${work}sounds.txt`, names.map((n) => `file '${work}${n}.wav'`).join('\n'));
-const titled = names.filter((n) => SCENES[n].title), begins = Object.fromEntries(names.map((n, i) => [n, names.slice(0, i).reduce((s, x) => s + length[x], 0) / FPS]));
-/** When a title comes and how long it stays, in seconds. */
-const shown = (n) => { const { from = 0.35, until = length[n] / FPS - 0.25 } = SCENES[n]; return { at: begins[n] + from, long: until - from }; };
-const layers = titled.map((n, i) => { const { at, long } = shown(n); return `[${i + 1}:v]format=rgba,fade=t=in:d=0.3:alpha=1,fade=t=out:st=${long - 0.3}:d=0.3:alpha=1,setpts=PTS+${at}/TB[t${i}];[v${i}][t${i}]overlay=eof_action=pass[v${i + 1}]`; });
+const begins = Object.fromEntries(names.map((n, i) => [n, names.slice(0, i).reduce((s, x) => s + length[x], 0) / FPS]));
 const mixed = `${work}mix.wav`;
 ffmpeg('-f', 'concat', '-safe', 0, '-i', `${work}sounds.txt`, '-ss', MUSIC.from, '-i', music, '-filter_complex', `[1:a]aresample=48000,volume=${MUSIC.loud},atrim=0:${total},asetpts=PTS-STARTPTS,afade=t=in:d=1.5[m];[0:a][m]amix=inputs=2:normalize=0,afade=t=out:st=${total - 1.6}:d=1.6,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`, '-map', '[a]', mixed);
-/** One pass over all pictures makes the best copy; the smaller ones come from it. */
 const master = `${out}tumblewright-trailer-4k.mp4`, colours = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
-ffmpeg('-f', 'concat', '-safe', 0, '-r', FPS, '-i', `${work}pictures.txt`, ...titled.flatMap((n) => ['-loop', 1, '-framerate', FPS, '-t', shown(n).long, '-i', `${work}${n}.png`]), '-i', mixed, '-filter_complex', [`[0:v]setpts=N/${FPS}/TB[v0]`, ...layers, `[v${titled.length}]fade=t=in:d=0.4,fade=t=out:st=${total - 0.9}:d=0.9,format=yuv420p[v]`].join(';'), '-map', '[v]', '-map', `${titled.length + 1}:a`, '-r', FPS, '-t', total, '-c:v', 'libx264', '-preset', 'slow', '-crf', 17, '-maxrate', '60M', '-bufsize', '120M', ...colours, '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', master);
+/** Every scene is drawn by itself: one chain with all titles kept the first 17 seconds black on the runners. */
+for (const name of names) {
+  const { title, from = 0.35, until = length[name] / FPS - 0.25 } = SCENES[name], seconds = length[name] / FPS, long = until - from;
+  writeFileSync(`${work}${name}.txt`, parts[name].map((f) => `file '${raw}${f}'`).join('\n'));
+  const ends = [name === names[0] && 'fade=t=in:d=0.4', name === names.at(-1) && `fade=t=out:st=${seconds - 0.9}:d=0.9`, 'format=yuv420p'].filter(Boolean).join(',');
+  const chain = title ? `[0:v]setpts=N/${FPS}/TB[p];[1:v]format=rgba,fade=t=in:d=0.3:alpha=1,fade=t=out:st=${long - 0.3}:d=0.3:alpha=1,setpts=PTS+${from}/TB[t];[p][t]overlay=eof_action=pass,${ends}[v]` : `[0:v]setpts=N/${FPS}/TB,${ends}[v]`;
+  ffmpeg('-f', 'concat', '-safe', 0, '-r', FPS, '-i', `${work}${name}.txt`, ...(title ? ['-loop', 1, '-framerate', FPS, '-t', long, '-i', `${work}${name}.png`] : []), '-filter_complex', chain, '-map', '[v]', '-r', FPS, '-frames:v', length[name], '-c:v', 'libx264', '-preset', 'slow', '-crf', 17, '-maxrate', '60M', '-bufsize', '120M', ...colours, `${work}${name}.mp4`);
+}
+writeFileSync(`${work}pictures.txt`, names.map((n) => `file '${work}${n}.mp4'`).join('\n'));
+ffmpeg('-f', 'concat', '-safe', 0, '-i', `${work}pictures.txt`, '-i', mixed, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', master);
 await Promise.all([
   run('ffmpeg', ['-y', '-loglevel', 'error', '-i', master, '-vf', 'scale=1920:-2:flags=lanczos', '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-maxrate', '14M', '-bufsize', '28M', ...colours, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${out}tumblewright-trailer-1080p.mp4`]),
   run('ffmpeg', ['-y', '-loglevel', 'error', '-ss', String(total / 2), '-i', master, '-frames:v', '1', `${out}middle.png`]),
 ]);
 writeFileSync(`${out}cut.json`, JSON.stringify({ total, begins, width, height }, null, 2));
 console.log(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height,r_frame_rate,color_space,nb_frames:format=duration,size', '-of', 'compact', master], { encoding: 'utf8' }));
+const pictures = probe(master, 'nb_read_packets'), dark = (await run('ffmpeg', ['-hide_banner', '-nostats', '-i', `${out}tumblewright-trailer-1080p.mp4`, '-an', '-vf', 'blackdetect=d=0.5:pix_th=0.05', '-f', 'null', '-'])).stderr.match(/black_start.*/g) ?? [];
+if (pictures !== Math.round(total * FPS)) throw new Error(`${pictures} pictures in the film, ${total * FPS} were filmed`);
+if (dark.some((d) => Number(d.match(/black_start:([\d.]+)/)[1]) < total - 1.5)) throw new Error(`The film is black: ${dark.join('; ')}`);
