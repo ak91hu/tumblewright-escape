@@ -32,6 +32,10 @@ You come to in a stairwell that is filling with water. Between you and the stree
 
 **[Play it now](https://tumblewright-escape.pages.dev)**: no account, no installation, and an hour or so of your evening.
 
+<a href="https://github.com/ak91hu/tumblewright-escape/releases/download/film-79/tumblewright-trailer-1080p.mp4"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/film-79/tumblewright-trailer.webp" alt="Scenes from the trailer: a door bursts open under water, papers whirl through an office, a press prints a poster of cats, a split-flap board guesses words, and a ruined street in autumn" width="100%"></a>
+
+<sub>**The trailer**, one minute with sound and without a single answer: [1080p](https://github.com/ak91hu/tumblewright-escape/releases/download/film-79/tumblewright-trailer-1080p.mp4) · [4K](https://github.com/ak91hu/tumblewright-escape/releases/download/film-79/tumblewright-trailer-4k.mp4). Every picture in it is drawn by the game itself.</sub>
+
 <table>
 <tr>
 <td width="50%"><a href="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-63/camP1-high-webgl2.webp"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/shots-63/camP1-high-webgl2.webp" alt="A flooded stairwell at eye level: emergency light and a green exit sign over dark water with drifting debris" width="100%"></a><br><sub>The prologue: the stairwell is filling up</sub></td>
@@ -525,6 +529,7 @@ The remaining rules of the game are ordinary code. Whoever reads the server and 
 | `pnpm load` ¹ | Sends 20 players through the server side at once |
 | `pnpm calibrate` ¹ | Plays the test messages against the configured model and compares the outcomes with the intended difficulty. This costs tokens, so the deployment does it only when the server, the prompts or the model have changed; `node tools/calibrated.mjs --keep` notes a state that has passed |
 | `pnpm shots` | Takes pictures of fixed views into `qa/shots`; `--lang=hu` shows them in Hungarian, `--perf` measures the speed |
+| `node tools/qa/film.mjs` ¹ | Films a scene of the trailer picture by picture into `qa/film`; `node tools/qa/cut.mjs` cuts the scenes together. Meant for the workflow `film`, since one picture in 4K takes about half a minute without a graphics card |
 | `pnpm bake` | Bakes the light probes on this machine (slow) |
 
 ¹ Needs the key of the vault. `test:pages`, `e2e`, `load` and `shots` also need `pnpm build:e2e` first, and all of them but `load` an installed Chrome. With `E2E_HEADLESS=1` they run without a window in Chromium, which `pnpm exec playwright-core install chromium` provides.
@@ -879,6 +884,7 @@ More than 200 unit and API tests run in about two minutes. Eleven browser runs t
 | `assets` | Pushes to `main` that change the generators or bake tools, manually | Bakes, encodes and publishes a release |
 | `audio` | Pushes to `main` that change `tools/audio`, manually | Computes and encodes the sounds and publishes a release |
 | `ui` | Pushes that change its inputs, manually | Renders the pictures of the interface and publishes a release |
+| `film` | Manually | Films the trailer on many machines at once, cuts it and publishes a release |
 | `renders`, `shots` | Manually | Reference renders with Cycles; pictures of fixed views of the game, drawn in software |
 
 The runners have no graphics card, so their pictures and playthroughs say nothing about speed. Pull requests from forks have no key for the vault; they run the tests that need no answers.
