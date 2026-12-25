@@ -21,7 +21,7 @@ const out = fileURLToPath(new URL('../../qa/film/', import.meta.url)), name = so
 const log = (text) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(5)} s  ${text}`);
 mkdirSync(out, { recursive: true });
 
-const server = await startServer(8795, { HINT_MINUTES: '0,6,9' }), { base } = server;
+const server = await startServer(8795, { HINT_MINUTES: '0,6,9', NODE_OPTIONS: `--require="${fileURLToPath(new URL('dice.cjs', import.meta.url)).replaceAll('\\', '/')}"` }), { base } = server;
 const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // The page is always 1920 wide, so that the display has its usual size; the pixels are finer. Until the scene stands, the picture is tiny.
 const context = await browser.newContext({ viewport: { width: 320, height: 180 }, deviceScaleFactor: height / 1080, serviceWorkers: 'block' });
@@ -116,7 +116,7 @@ try {
   log('all rooms');
   await page.evaluate(() => { window.film.hold(); window.game.set({ pointer: true }); });
   // The clock on the wall of the server runs while the pictures are drawn, so the film does without it.
-  await page.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets.push(sheet); }, `.s-elapsed, .s-bars { display: none !important } ${scene.title ? '.s-subtitle, .s-pill { display: none !important }' : ''} ${scene.style ?? ''}`);
+  await page.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets.push(sheet); }, `.s-elapsed, .s-bars, .s-objective ul { display: none !important } ${scene.title ? '.s-subtitle, .s-pill { display: none !important }' : ''} ${scene.style ?? ''}`);
   if (!sound) await page.setViewportSize({ width: 1920, height: 1080 });
   await step(3);
   if (scene.button) { await page.getByRole('button', { name: scene.button }).first().evaluate((b) => b.click()); await until('the game goes on', () => window.game.get().started && !window.game.get().fade); }
