@@ -37,7 +37,7 @@ for (const name of names) {
 // Sound of every scene, exactly as long as its pictures and without a click at the cuts.
 await Promise.all(names.map((name) => { const seconds = length[name] / FPS; return run('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${raw}${name}.wav`, '-af', `volume=${SCENES[name].loud ?? 1},apad,atrim=0:${seconds},afade=t=in:d=0.03,afade=t=out:st=${seconds - 0.12}:d=0.12`, `${work}${name}.wav`]); }));
 
-const total = names.reduce((n, name) => n + length[name], 0) / FPS, music = `${root}assets-cache/${MUSIC.file}`;
+const total = names.reduce((n, name) => n + length[name], 0) / FPS, baked = `${root}apps/web/public/baked/`, music = baked + readdirSync(baked).find((f) => f.startsWith(`${MUSIC.name}.`));
 if (!existsSync(music)) throw new Error('Please run "pnpm assets" first.');
 writeFileSync(`${work}pictures.txt`, names.flatMap((n) => parts[n].map((f) => `file '${raw}${f}'`)).join('\n'));
 writeFileSync(`${work}sounds.txt`, names.map((n) => `file '${work}${n}.wav'`).join('\n'));

@@ -150,13 +150,13 @@ try {
   } else {
     for (let f = 0; f < lead + from; f++) await act(f);
     await page.evaluate(() => { delete window.director.post.render; });
-    const cdp = await context.newCDPSession(page);
     const coder = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'png', '-i', '-', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-c:v', 'libx264', '-preset', 'fast', '-crf', '10', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', `${out}${name}.mp4`], { stdio: ['pipe', 'inherit', 'inherit'] }), ended = new Promise((r) => coder.on('close', r));
     for (let f = from; f < to; f++) {
       await act(lead + f);
       await page.evaluate(() => new Promise((r) => window.film.real.raf(() => window.film.real.raf(r))));
-      const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', optimizeForSpeed: true });
-      if (!coder.stdin.write(Buffer.from(data, 'base64'))) await new Promise((r) => coder.stdin.once('drain', r));
+      const picture = await page.screenshot({ animations: 'allow', caret: 'initial', timeout: limit });
+      if (picture.readUInt32BE(20) !== height) throw new Error(`The picture is ${picture.readUInt32BE(20)} high`);
+      if (!coder.stdin.write(picture)) await new Promise((r) => coder.stdin.once('drain', r));
       if (f - from < 3 || f % 10 === 0) log(`picture ${f}`);
     }
     coder.stdin.end();

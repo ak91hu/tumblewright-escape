@@ -3,7 +3,7 @@
 
 export const FPS = 30;
 /** One of the pieces that were composed for the game, and the second at which it begins. */
-export const MUSIC = { file: 'music.tense.webm', from: 0, loud: 0.8 };
+export const MUSIC = { name: 'music.tense', from: 0, loud: 0.8 };
 const office = async ({ post }) => { await post('/prologue'); await post('/voicemail'); };
 const at = (seconds) => Math.round(seconds * FPS);
 
