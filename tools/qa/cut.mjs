@@ -44,13 +44,13 @@ const begins = Object.fromEntries(names.map((n, i) => [n, names.slice(0, i).redu
 const mixed = `${work}mix.wav`;
 ffmpeg('-f', 'concat', '-safe', 0, '-i', `${work}sounds.txt`, '-ss', MUSIC.from, '-i', music, '-filter_complex', `[1:a]aresample=48000,volume=${MUSIC.loud},atrim=0:${total},asetpts=PTS-STARTPTS,afade=t=in:d=1.5[m];[0:a][m]amix=inputs=2:normalize=0,afade=t=out:st=${total - 1.6}:d=1.6,loudnorm=I=-14:TP=-1.5:LRA=11,aresample=48000[a]`, '-map', '[a]', mixed);
 const master = `${out}tumblewright-trailer-4k.mp4`, colours = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
-/** Every scene is drawn by itself: one chain with all titles kept the first 17 seconds black on the runners. */
+/** Every scene is drawn by itself. No -r before the pictures: ffmpeg 6.1 then holds the first one for as long as a title lies over them. */
 for (const name of names) {
   const { title, from = 0.35, until = length[name] / FPS - 0.25 } = SCENES[name], seconds = length[name] / FPS, long = until - from;
   writeFileSync(`${work}${name}.txt`, parts[name].map((f) => `file '${raw}${f}'`).join('\n'));
   const ends = [name === names[0] && 'fade=t=in:d=0.4', name === names.at(-1) && `fade=t=out:st=${seconds - 0.9}:d=0.9`, 'format=yuv420p'].filter(Boolean).join(',');
   const chain = title ? `[0:v]setpts=N/${FPS}/TB[p];[1:v]format=rgba,fade=t=in:d=0.3:alpha=1,fade=t=out:st=${long - 0.3}:d=0.3:alpha=1,setpts=PTS+${from}/TB[t];[p][t]overlay=eof_action=pass,${ends}[v]` : `[0:v]setpts=N/${FPS}/TB,${ends}[v]`;
-  ffmpeg('-f', 'concat', '-safe', 0, '-r', FPS, '-i', `${work}${name}.txt`, ...(title ? ['-loop', 1, '-framerate', FPS, '-t', long, '-i', `${work}${name}.png`] : []), '-filter_complex', chain, '-map', '[v]', '-r', FPS, '-frames:v', length[name], '-c:v', 'libx264', '-preset', 'slow', '-crf', 17, '-maxrate', '60M', '-bufsize', '120M', ...colours, `${work}${name}.mp4`);
+  ffmpeg('-f', 'concat', '-safe', 0, '-i', `${work}${name}.txt`, ...(title ? ['-loop', 1, '-framerate', FPS, '-t', long, '-i', `${work}${name}.png`] : []), '-filter_complex', chain, '-map', '[v]', '-r', FPS, '-frames:v', length[name], '-c:v', 'libx264', '-preset', 'slow', '-crf', 17, '-maxrate', '60M', '-bufsize', '120M', ...colours, `${work}${name}.mp4`);
 }
 writeFileSync(`${work}pictures.txt`, names.map((n) => `file '${work}${n}.mp4'`).join('\n'));
 ffmpeg('-f', 'concat', '-safe', 0, '-i', `${work}pictures.txt`, '-i', mixed, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', master);
