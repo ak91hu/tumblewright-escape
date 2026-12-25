@@ -104,7 +104,7 @@ try {
   await page.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets.push(sheet); }, `.s-elapsed, .s-bars { display: none !important } ${scene.style ?? ''}`);
   if (!sound) await page.setViewportSize({ width: 1920, height: 1080 });
   await step(3);
-  if (scene.button) { await page.getByRole('button', { name: scene.button }).first().click({ timeout: 60000 }); await until('the game goes on', () => window.game.get().started && !window.game.get().fade); }
+  if (scene.button) { await page.getByRole('button', { name: scene.button }).first().evaluate((b) => b.click()); await until('the game goes on', () => window.game.get().started && !window.game.get().fade); }
   await scene.setup?.(tools);
   await page.evaluate(() => {
     const d = window.director, V = d.player.position.constructor, press = (type) => (code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));

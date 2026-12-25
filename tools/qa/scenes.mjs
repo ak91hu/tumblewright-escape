@@ -32,6 +32,8 @@ export const SCENES = {
   throw: {
     button: 'Continue', before: office, frames: at(3.8),
     setup: async ({ page, step, until }) => {
+      // The things of the office get their bodies one after the other.
+      await step(90);
       const list = await page.evaluate(() => window.director.player.tumble.things.filter((l) => l.kind === 'mug' && !l.gone && l.turn.y ** 2 + l.turn.w ** 2 > 0.98).map((l) => [l.at.x, -l.at.z, l.at.y]));
       for (const [x, y, z] of list) for (const [dx, dy] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) {
         await page.evaluate(([px, py, tx, ty, tz]) => { const p = window.director.player, V = p.position.constructor; p.enter('building', new V(px, 0, -py), 0); const q = p.position, a = tx - q.x, b = -ty - q.z; p.yaw = Math.atan2(-a, -b); p.pitch = Math.atan2(tz - q.y - p.eye, Math.hypot(a, b)); }, [x + dx * 0.95, y + dy * 0.95, x, y, z + 0.05]);
