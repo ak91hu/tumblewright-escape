@@ -34,12 +34,8 @@ for (const name of names) {
   length[name] = parts[name].reduce((n, f) => n + probe(raw + f, 'nb_read_packets'), 0);
   if (length[name] !== SCENES[name].frames) throw new Error(`${name}: ${length[name]} of ${SCENES[name].frames} pictures`);
 }
-// Sound of every scene: all sound cards together, exactly as long as its pictures, without a click at the cuts.
-await Promise.all(names.map(async (name) => {
-  const seconds = length[name] / FPS, tracks = files.filter((f) => new RegExp(`^${name}-\\d+\\.webm$`).test(f)).map((f) => raw + f);
-  const inputs = tracks.length ? tracks.flatMap((f) => ['-i', f]) : ['-f', 'lavfi', '-i', 'anullsrc=r=48000:cl=stereo'];
-  await run('ffmpeg', ['-y', '-loglevel', 'error', ...inputs, '-filter_complex', `${(tracks.length ? tracks : ['']).map((_, i) => `[${i}:a]aresample=48000:async=1,aformat=channel_layouts=stereo[a${i}]`).join(';')};${(tracks.length ? tracks : ['']).map((_, i) => `[a${i}]`).join('')}amix=inputs=${tracks.length || 1}:normalize=0,volume=${SCENES[name].loud ?? 1},apad,atrim=0:${seconds},afade=t=in:d=0.03,afade=t=out:st=${seconds - 0.12}:d=0.12[a]`, '-map', '[a]', `${work}${name}.wav`]);
-}));
+// Sound of every scene, exactly as long as its pictures and without a click at the cuts.
+await Promise.all(names.map((name) => { const seconds = length[name] / FPS; return run('ffmpeg', ['-y', '-loglevel', 'error', '-i', `${raw}${name}.wav`, '-af', `volume=${SCENES[name].loud ?? 1},apad,atrim=0:${seconds},afade=t=in:d=0.03,afade=t=out:st=${seconds - 0.12}:d=0.12`, `${work}${name}.wav`]); }));
 
 const total = names.reduce((n, name) => n + length[name], 0) / FPS, music = `${root}assets-cache/${MUSIC.file}`;
 if (!existsSync(music)) throw new Error('Please run "pnpm assets" first.');

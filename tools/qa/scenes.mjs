@@ -15,7 +15,7 @@ export const SCENES = {
   },
   door: {
     button: 'New game', frames: at(10.4),
-    setup: async ({ page, step }) => { await step(110); await page.evaluate(() => { const { prologue: p } = window.director; p.breath = 70; p.position.y += 1.15; window.game.set({ mode: 'swim', subtitle: undefined }); }); },
+    setup: async ({ page, step }) => { await step(72); await page.evaluate(() => { const { prologue: p } = window.director; p.breath = 70; p.position.y += 1.15; window.game.set({ mode: 'swim', subtitle: undefined }); }); },
     act: (f, d, game, { down, up, face }, film) => {
       const { mode } = game.get(), p = d.prologue;
       if (f === 0) { down('KeyW'); down('ShiftLeft'); }
@@ -26,8 +26,8 @@ export const SCENES = {
   },
   office: {
     title: 'Seven rooms between you and the street.',
-    button: 'Continue', before: office, frames: at(4.6),
-    act: (f, d, game, { down, up, face }) => { if (f === 4) down('KeyW'); if (f > 10) face([4.6, -1.8, 1.1], 0.035); if (f === 120) up('KeyW'); },
+    button: 'Continue', before: office, frames: at(4.4), lead: 10, place: [[-0.35, -9.4], [0.9, 4, 1.5]],
+    act: (f, d, game, { down, face }) => { if (f === 0) down('KeyW'); face(f < 75 ? [-0.1, 8, 1.5] : [1.6, 8, 1.3], 0.03); },
   },
   throw: {
     button: 'Continue', before: office, frames: at(3.8),
@@ -52,11 +52,11 @@ export const SCENES = {
   },
   robot: {
     title: 'A robot that does exactly what your code says.',
-    button: 'Continue', before: ({ progress }) => progress('robot'), frames: at(6), lead: 14,
+    button: 'Continue', before: ({ progress }) => progress('robot'), frames: at(4.2), lead: 38,
     setup: async ({ page }) => {
       const { PREVIEW, run } = await import('../../packages/robot-sim/src/index.ts');
       // A program that nobody would hand in: it walks into the furniture of the course that everybody can see.
-      const result = await run('forward(); forward(); turnRight(); forward(); turnLeft(); forward(); forward(); forward();', PREVIEW);
+      const result = await run('forward(); forward(); turnRight(); forward(); turnLeft(); forward(); forward(); turnLeft(); turnLeft(); turnLeft(); turnLeft(); forward();', PREVIEW);
       await page.evaluate((runs) => { window.game.set({ subtitle: undefined }); window.film.runs = runs; }, JSON.stringify([{ course: PREVIEW, result, label: 'Test run' }]));
     },
     act: (f, d, game, help, film) => { if (f === 0) { d.setMode('tv'); void d.playRuns(film.runs, 'test'); } },
@@ -69,7 +69,7 @@ export const SCENES = {
   },
   papers: {
     title: 'An office buried in its own paper.',
-    button: 'Continue', rooms: true, before: ({ progress }) => progress('suite'), frames: at(4.5), lead: 22,
+    button: 'Continue', rooms: true, before: ({ progress }) => progress('suite'), frames: 104, lead: 64,
     setup: async ({ page, progress }) => { await progress('exit', 'suite'); await page.evaluate(() => { window.game.set({ subtitle: undefined }); void window.director.reveal(); }); },
   },
   tubes: {
@@ -85,7 +85,7 @@ export const SCENES = {
   },
   flaps: {
     title: 'A robot that guesses what you mean.',
-    button: 'Continue', rooms: true, before: ({ progress }) => progress('ground'), frames: at(3.8), lead: 20,
+    button: 'Continue', rooms: true, before: ({ progress }) => progress('ground'), frames: 80, lead: 10,
     act: (f, d, game) => { if (f === 0) { game.set({ mode: 'canteen', subtitle: undefined }); void d.playFlaps(JSON.stringify({ guesses: [{ word: 'CANDLE', sure: 64 }, { word: 'LAMP', sure: 22 }, { word: 'LANTERN', sure: 9 }], hit: -1 })); } },
   },
   street: {

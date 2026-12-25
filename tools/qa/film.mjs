@@ -2,7 +2,7 @@
 // So a machine without a graphics card gets the same film, only later. No scene shows how a room is solved.
 // Usage: node tools/qa/film.mjs --scene=door [--from=0 --to=60] [--size=3840x2160] [--sound] | --plan [--only=door,wake] [--chunk=20]
 import { spawn, execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { FPS, SCENES } from './scenes.mjs';
 
@@ -22,7 +22,7 @@ const log = (text) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).pa
 mkdirSync(out, { recursive: true });
 
 const server = await startServer(8795, { HINT_MINUTES: '0,6,9' }), { base } = server;
-const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // The page is always 1920 wide, so that the display has its usual size; the pixels are finer. Until the scene stands, the picture is tiny.
 const context = await browser.newContext({ viewport: { width: 320, height: 180 }, deviceScaleFactor: height / 1080, serviceWorkers: 'block' });
 context.setDefaultTimeout(limit);
@@ -50,10 +50,15 @@ await context.addInitScript(({ quality, volume }) => {
   const rest = (ms = 0) => new Promise((r) => real.set(r, ms));
   let seed = 1;
   Math.random = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  const tapes = [], connect = AudioNode.prototype.connect;
-  AudioNode.prototype.connect = function (node, ...a) {
-    if (node instanceof AudioDestinationNode && this.context instanceof AudioContext) { const to = this.context.createMediaStreamDestination(); connect.call(this, to); tapes.push(to.stream); }
-    return connect.call(this, node, ...a);
+  // The sound is computed in step with the pictures: a sound card that waits at the end of every one of them.
+  const cards = [];
+  window.AudioContext = class extends OfflineAudioContext {
+    constructor() { super(2, 48000 * 180, 48000); this.at = 0; this.begun = super.suspend(0); this.done = this.startRendering(); cards.push(this); }
+    get state() { return 'running'; }
+    async resume() {}
+    async suspend() {}
+    async pass(seconds) { await this.begun; this.at += seconds; const there = super.suspend(this.at); await super.resume(); await there; }
+    async end() { await super.resume(); return this.done; }
   };
   window.film = {
     real, rest,
@@ -69,9 +74,19 @@ await context.addInitScript(({ quality, volume }) => {
       await rest();
       for (let i = 0; open && i < 2000; i++) await rest(5);
       await rest();
+      if (volume) for (const c of cards) await c.pass(ms / 1000);
     },
-    /** Records the world of the game. The sounds of the menus come from another sound card and stay out. */
-    record() { return tapes.slice(-1).map((stream) => { const r = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 256000 }), parts = []; r.ondataavailable = (e) => parts.push(e.data); r.start(); return () => new Promise((done) => { r.onstop = async () => { const b = new Uint8Array(await new Blob(parts).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); done(btoa(s)); }; r.stop(); }); }); },
+    /** Now, on the sound card of the world. The sounds of the menus come from another one and stay out. */
+    heard: () => cards.at(-1)?.at ?? 0,
+    /** 16-bit stereo from one moment to another. */
+    async sound(from, to) {
+      const n = Math.round((to - from) * 48000), data = new Int16Array(n * 2), track = await cards.at(-1)?.end();
+      if (track) for (const c of [0, 1]) { const x = track.getChannelData(c), first = Math.round(from * 48000); for (let i = 0; i < n; i++) data[i * 2 + c] = Math.max(-1, Math.min(1, x[first + i])) * 32767; }
+      const b = new Uint8Array(data.buffer);
+      let text = '';
+      for (let i = 0; i < b.length; i += 32768) text += String.fromCharCode(...b.subarray(i, i + 32768));
+      return btoa(text);
+    },
   };
 }, { quality: sound ? 'lite' : arg('quality', 'high'), volume: sound ? 0.5 : 0 });
 
@@ -97,11 +112,11 @@ try {
     post.render = () => {};
     world.refine = () => (window.film.fine = refine().then(() => { window.film.done = true; }));
   });
-  if (!sound || scene.rooms) await wait(() => window.film.done);
+  await wait(() => window.film.done);
   log('all rooms');
   await page.evaluate(() => { window.film.hold(); window.game.set({ pointer: true }); });
   // The clock on the wall of the server runs while the pictures are drawn, so the film does without it.
-  await page.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets.push(sheet); }, `.s-elapsed, .s-bars { display: none !important } ${scene.style ?? ''}`);
+  await page.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets.push(sheet); }, `.s-elapsed, .s-bars { display: none !important } ${scene.title ? '.s-subtitle, .s-pill { display: none !important }' : ''} ${scene.style ?? ''}`);
   if (!sound) await page.setViewportSize({ width: 1920, height: 1080 });
   await step(3);
   if (scene.button) { await page.getByRole('button', { name: scene.button }).first().evaluate((b) => b.click()); await until('the game goes on', () => window.game.get().started && !window.game.get().fade); }
@@ -124,22 +139,14 @@ try {
   const lead = scene.lead ?? 0;
 
   if (sound) {
-    const { late, files } = await page.evaluate(async ([first, last, ms]) => {
-      const { film, director, game } = window, { real } = film;
-      let tapes, zero = real.now(), late = 0;
-      for (let f = 0; f < last; f++) {
-        if (f === first) { tapes = film.record(); zero = real.now() - f * ms; }
-        await film.act(f, director, game, film.help, film);
-        await film.tick(ms);
-        const ahead = zero + (f + 1) * ms - real.now();
-        if (ahead > 0) await film.rest(ahead);
-        late = Math.max(late, -ahead);
-      }
-      return { late, files: await Promise.all(tapes.map((stop) => stop())) };
-    }, [lead, lead + scene.frames, 1000 / FPS]);
-    files.forEach((b, i) => writeFileSync(`${out}${id}-${i}.webm`, Buffer.from(b, 'base64')));
-    log(`${files.length} tracks, up to ${Math.round(late)} ms late`);
-    if (late > 250) throw new Error('The sound does not fit the pictures');
+    for (let f = 0; f < lead; f++) await act(f);
+    const start = await page.evaluate(() => window.film.heard());
+    for (let f = 0; f < scene.frames; f++) await act(lead + f);
+    const data = Buffer.from(await page.evaluate(([a, n]) => window.film.sound(a, a + n), [start, scene.frames / FPS]), 'base64');
+    writeFileSync(`${out}${id}.raw`, data);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 's16le', '-ar', '48000', '-ac', '2', '-i', `${out}${id}.raw`, `${out}${id}.wav`]);
+    rmSync(`${out}${id}.raw`);
+    log(`${(data.length / 192000).toFixed(2)} s of sound, loudest ${(Math.max(...Array.from({ length: Math.floor(data.length / 200) }, (_, i) => Math.abs(data.readInt16LE(i * 200)))) / 32768).toFixed(2)}`);
   } else {
     for (let f = 0; f < lead + from; f++) await act(f);
     await page.evaluate(() => { delete window.director.post.render; });
