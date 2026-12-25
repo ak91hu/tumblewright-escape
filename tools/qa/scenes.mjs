@@ -1,6 +1,5 @@
 // The scenes of the trailer in their order. `before` plays the server up to the room, `setup` prepares the room, `lead` passes
 // unseen, and `act` runs in the page before every picture: picture, director, game, help (keys and head), film.
-import { PREVIEW, run } from '../../packages/robot-sim/src/index.ts';
 
 export const FPS = 30;
 const office = async ({ post }) => { await post('/prologue'); await post('/voicemail'); };
@@ -49,6 +48,7 @@ export const SCENES = {
   robot: {
     button: 'Continue', before: ({ progress }) => progress('robot'), frames: at(6), lead: 14,
     setup: async ({ page }) => {
+      const { PREVIEW, run } = await import('../../packages/robot-sim/src/index.ts');
       // A program that nobody would hand in: it walks into the furniture of the course that everybody can see.
       const result = await run('forward(); forward(); turnRight(); forward(); turnLeft(); forward(); forward(); forward();', PREVIEW);
       await page.evaluate((runs) => { window.game.set({ subtitle: undefined }); window.film.runs = runs; }, JSON.stringify([{ course: PREVIEW, result, label: 'Test run' }]));

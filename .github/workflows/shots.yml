@@ -23,7 +23,8 @@ jobs:
         env: { ONLY: "${{ inputs.only }}", CHUNK: "${{ inputs.chunk }}" }
         run: |
           [[ "$ONLY" =~ ^[a-z,]*$ && "$CHUNK" =~ ^[0-9]+$ ]]
-          echo "parts=$(node tools/qa/film.mjs --plan --only="$ONLY" --chunk="$CHUNK")" >> "$GITHUB_OUTPUT"
+          parts=$(node tools/qa/film.mjs --plan --only="$ONLY" --chunk="$CHUNK")
+          echo "parts=$parts" >> "$GITHUB_OUTPUT"
   shoot:
     needs: plan
     runs-on: ubuntu-24.04
