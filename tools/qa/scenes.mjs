@@ -2,18 +2,20 @@
 // unseen, and `act` runs in the page before every picture: picture, director, game, help (keys and head), film.
 
 export const FPS = 30;
+/** One of the pieces that were composed for the game, and the second at which it begins. */
+export const MUSIC = { file: 'music.tense.webm', from: 0, loud: 0.8 };
 const office = async ({ post }) => { await post('/prologue'); await post('/voicemail'); };
 const at = (seconds) => Math.round(seconds * FPS);
 
 export const SCENES = {
   wake: {
-    button: 'New game', frames: at(6.4),
+    button: 'New game', frames: at(5.4), lead: 30,
     // Space on the beat, as a player would press it.
     act: (f, d, game, { down }) => { const p = d.prologue; if (game.get().mode === 'float' && !p.diving && p.beat > 0.77 && p.beat < 0.85) down('Space'); },
   },
   door: {
-    button: 'New game', frames: at(10.6),
-    setup: ({ page }) => page.evaluate(() => { const { prologue: p } = window.director; p.breath = 70; p.position.y += 1.15; window.game.set({ mode: 'swim', subtitle: undefined }); }),
+    button: 'New game', frames: at(10.4),
+    setup: async ({ page, step }) => { await step(110); await page.evaluate(() => { const { prologue: p } = window.director; p.breath = 70; p.position.y += 1.15; window.game.set({ mode: 'swim', subtitle: undefined }); }); },
     act: (f, d, game, { down, up, face }, film) => {
       const { mode } = game.get(), p = d.prologue;
       if (f === 0) { down('KeyW'); down('ShiftLeft'); }
@@ -23,6 +25,7 @@ export const SCENES = {
     },
   },
   office: {
+    title: 'Seven rooms between you and the street.',
     button: 'Continue', before: office, frames: at(4.6),
     act: (f, d, game, { down, up, face }) => { if (f === 4) down('KeyW'); if (f > 10) face([4.6, -1.8, 1.1], 0.035); if (f === 120) up('KeyW'); },
   },
@@ -46,6 +49,7 @@ export const SCENES = {
     },
   },
   robot: {
+    title: 'A robot that does exactly what your code says.',
     button: 'Continue', before: ({ progress }) => progress('robot'), frames: at(6), lead: 14,
     setup: async ({ page }) => {
       const { PREVIEW, run } = await import('../../packages/robot-sim/src/index.ts');
@@ -56,28 +60,34 @@ export const SCENES = {
     act: (f, d, game, help, film) => { if (f === 0) { d.setMode('tv'); void d.playRuns(film.runs, 'test'); } },
   },
   sorting: {
+    title: 'A machine that learned the wrong lesson.',
     button: 'Continue', rooms: true, frames: at(4.6), lead: 105,
     before: async ({ progress, post, get }) => { await progress('sorting'); await post('/sorting/start'); const { state } = await get('/state'); await post('/sorting/exam', { photos: state.sorting.photos.map((x) => x.id) }); },
     act: (f, d, game) => { if (f === 0) { game.set({ mode: 'sorter', subtitle: undefined }); void d.playLine(); } },
   },
   papers: {
+    title: 'An office buried in its own paper.',
     button: 'Continue', rooms: true, before: ({ progress }) => progress('suite'), frames: at(4.5), lead: 22,
     setup: async ({ page, progress }) => { await progress('exit', 'suite'); await page.evaluate(() => { window.game.set({ subtitle: undefined }); void window.director.reveal(); }); },
   },
   tubes: {
+    title: 'One night of work to share out.',
     button: 'Continue', rooms: true, frames: at(4.2), lead: 60,
     before: async ({ progress, post, get }) => { await progress('exit'); await post('/key/pickup'); await post('/dispatch/start'); const { cards } = await get('/dispatch/cards'); await post('/dispatch/run', { lanes: Object.fromEntries(cards.map((c, i) => [c.id, i % 3])) }); },
     act: (f, d, game) => { if (f === 0) { game.set({ mode: 'dispatch', subtitle: undefined }); void d.playTubes(); } },
   },
   press: {
+    title: 'A press that prints exactly what you say.',
     button: 'Continue', rooms: true, before: ({ progress }) => progress('studio'), frames: at(3.8), lead: 24,
     act: (f, d, game) => { if (f === 0) { game.set({ mode: 'studio', subtitle: undefined }); void d.playPress(JSON.stringify({ subject: 'cat', colour: 'pink', sky: 'moon', count: 'three', look: 'dots', place: 'middle', edge: 'waves', word: 'MEOW' })); } },
   },
   flaps: {
+    title: 'A robot that guesses what you mean.',
     button: 'Continue', rooms: true, before: ({ progress }) => progress('ground'), frames: at(3.8), lead: 20,
     act: (f, d, game) => { if (f === 0) { game.set({ mode: 'canteen', subtitle: undefined }); void d.playFlaps(JSON.stringify({ guesses: [{ word: 'CANDLE', sure: 64 }, { word: 'LAMP', sure: 22 }, { word: 'LANTERN', sure: 9 }], hit: -1 })); } },
   },
   street: {
+    title: 'And a city that did not fare any better.', from: 4.6,
     button: 'Continue', rooms: true, before: ({ progress }) => progress('lobby'), frames: at(8), lead: 60, stage: 'street', place: [[-2.6, -3.8], [-1.2, -4, 1.2]],
     setup: async ({ page, until }) => { await page.evaluate(() => { void window.director.spawn('street'); }); await until('the lobby', () => window.game.get().place === 'lobby' && !window.game.get().fade); },
     act: (f, d, game, { down, up, face }) => {
@@ -87,5 +97,5 @@ export const SCENES = {
       if (f > 130) face([7, 6, 4.2], 0.022);
     },
   },
-  title: { frames: at(4) },
+  title: { title: 'tumblewright-escape.pages.dev', small: 'Play free in your browser', end: true, frames: at(4.6), style: '.title nav, .title footer, .title aside { visibility: hidden !important }' },
 };

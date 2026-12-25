@@ -70,10 +70,10 @@ await context.addInitScript(({ quality, volume }) => {
       for (let i = 0; open && i < 2000; i++) await rest(5);
       await rest();
     },
-    /** Records everything that is heard; every sound card of the page gives a file of its own. */
-    record() { return tapes.map((stream) => { const r = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 256000 }), parts = []; r.ondataavailable = (e) => parts.push(e.data); r.start(); return () => new Promise((done) => { r.onstop = async () => { const b = new Uint8Array(await new Blob(parts).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); done(btoa(s)); }; r.stop(); }); }); },
+    /** Records the world of the game. The sounds of the menus come from another sound card and stay out. */
+    record() { return tapes.slice(-1).map((stream) => { const r = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 256000 }), parts = []; r.ondataavailable = (e) => parts.push(e.data); r.start(); return () => new Promise((done) => { r.onstop = async () => { const b = new Uint8Array(await new Blob(parts).arrayBuffer()); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); done(btoa(s)); }; r.stop(); }); }); },
   };
-}, { quality: sound ? 'lite' : arg('quality', 'high'), volume: sound ? 1 : 0 });
+}, { quality: sound ? 'lite' : arg('quality', 'high'), volume: sound ? 0.5 : 0 });
 
 const page = await context.newPage(), problems = [];
 page.on('console', (m) => { if (m.type() === 'error' && !/status of 40[13]/.test(m.text())) problems.push(m.text().slice(0, 400)); });
@@ -100,9 +100,11 @@ try {
   if (!sound || scene.rooms) await wait(() => window.film.done);
   log('all rooms');
   await page.evaluate(() => { window.film.hold(); window.game.set({ pointer: true }); });
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  // The clock on the wall of the server runs while the pictures are drawn, so the film does without it.
+  await page.evaluate((css) => { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); document.adoptedStyleSheets.push(sheet); }, `.s-elapsed, .s-bars { display: none !important } ${scene.style ?? ''}`);
+  if (!sound) await page.setViewportSize({ width: 1920, height: 1080 });
   await step(3);
-  if (scene.button) { await page.getByRole('button', { name: scene.button, exact: true }).click(); await until('the game goes on', () => window.game.get().started && !window.game.get().fade); }
+  if (scene.button) { await page.getByRole('button', { name: scene.button }).first().click({ timeout: 60000 }); await until('the game goes on', () => window.game.get().started && !window.game.get().fade); }
   await scene.setup?.(tools);
   await page.evaluate((act) => {
     const d = window.director, V = d.player.position.constructor, press = (type) => (code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
@@ -122,21 +124,22 @@ try {
   const lead = scene.lead ?? 0;
 
   if (sound) {
-    const files = await page.evaluate(async ([first, last, ms]) => {
+    const { late, files } = await page.evaluate(async ([first, last, ms]) => {
       const { film, director, game } = window, { real } = film;
-      let tapes, zero = real.now();
+      let tapes, zero = real.now(), late = 0;
       for (let f = 0; f < last; f++) {
         if (f === first) { tapes = film.record(); zero = real.now() - f * ms; }
         await film.act(f, director, game, film.help, film);
         await film.tick(ms);
         const ahead = zero + (f + 1) * ms - real.now();
         if (ahead > 0) await film.rest(ahead);
-        if (ahead < -400) console.log(`late ${Math.round(-ahead)} ms at ${f}`);
+        late = Math.max(late, -ahead);
       }
-      return Promise.all(tapes.map((stop) => stop()));
+      return { late, files: await Promise.all(tapes.map((stop) => stop())) };
     }, [lead, lead + scene.frames, 1000 / FPS]);
     files.forEach((b, i) => writeFileSync(`${out}${id}-${i}.webm`, Buffer.from(b, 'base64')));
-    log(`${files.length} tracks`);
+    log(`${files.length} tracks, up to ${Math.round(late)} ms late`);
+    if (late > 250) throw new Error('The sound does not fit the pictures');
   } else {
     for (let f = 0; f < lead + from; f++) await act(f);
     await page.evaluate(() => { delete window.director.post.render; });
