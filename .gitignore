@@ -8,6 +8,7 @@ dist
 docs/
 e2e-shots
 qa/shots
+qa/film
 assets-cache
 apps/web/public/assets-baked
 tools/blender/renders

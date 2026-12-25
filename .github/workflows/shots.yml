@@ -1,72 +1,49 @@
-name: shots
-# Pictures of the photo points, drawn in software because the runner has no graphics card. Says nothing about speed.
+name: film
+# Films the trailer in software, on many machines at once, and cuts it. Manual start only.
 on:
   workflow_dispatch:
     inputs:
-      only: { description: "Photo points, comma separated; empty for all", default: "" }
-      quality: { description: "Presets, comma separated", default: "standard" }
-      size: { description: "Size of the pictures", default: "1280x720" }
-      lang: { description: "Language of the texts: en or hu", default: "en" }
-      release: { description: "Publish the pictures as a release", type: boolean, default: false }
-      assets_run: { description: "Take the files of these trial runs (assets, audio) instead of the released ones", default: "" }
-  pull_request:
-    types: [labeled] # the label "shots" takes the pictures of a pull request
-permissions: { contents: read, actions: read }
-concurrency: { group: "shots-${{ github.ref }}", cancel-in-progress: true }
+      only: { description: "Scenes, comma separated; empty for all", default: "" }
+      size: { description: "Size of the film", default: "3840x2160" }
+      quality: { description: "Preset", default: "high" }
+      chunk: { description: "Pictures for each machine", default: "20" }
+      release: { description: "Publish the film as a release", type: boolean, default: false }
+permissions: { contents: read }
+concurrency: { group: "film-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   plan:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.label.name == 'shots' }}
     runs-on: ubuntu-24.04
-    outputs: { points: "${{ steps.list.outputs.points }}" }
+    outputs: { parts: "${{ steps.list.outputs.parts }}" }
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24 }
       - id: list
-        env: { ONLY: "${{ inputs.only || 'title,camP1,camP2,camP3,camA,camD,workstation,robot' }}" }
+        env: { ONLY: "${{ inputs.only }}", CHUNK: "${{ inputs.chunk }}" }
         run: |
-          [[ "$ONLY" =~ ^[A-Za-z0-9]+(,[A-Za-z0-9]+)*$ ]]
-          echo "points=$(jq -cR 'split(",")' <<<"$ONLY")" >> "$GITHUB_OUTPUT"
+          [[ "$ONLY" =~ ^[a-z,]*$ && "$CHUNK" =~ ^[0-9]+$ ]]
+          echo "parts=$(node tools/qa/film.mjs --plan --only="$ONLY" --chunk="$CHUNK")" >> "$GITHUB_OUTPUT"
   shoot:
     needs: plan
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 350
     strategy:
       fail-fast: false
-      matrix: { point: "${{ fromJSON(needs.plan.outputs.points) }}" }
+      matrix: { part: "${{ fromJSON(needs.plan.outputs.parts) }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: pnpm }
-      # The rooms behind the first door need the solutions of the vault. The pictures themselves show none.
       - run: pnpm install --frozen-lockfile
         env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
-      - if: ${{ inputs.assets_run }}
-        env: { GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.assets_run }}" }
-        run: |
-          [[ "$RUN" =~ ^[0-9]+( [0-9]+)*$ ]]
-          for r in $RUN; do gh run download "$r" --repo "$GITHUB_REPOSITORY" -D "trial/$r"; done
-          # What the trial made replaces the released files of the same name; the models follow the source of this branch.
-          mkdir -p assets-cache && find trial -type f \( -path '*/baked-*' -o -path '*/sounds/*' \) -exec cp {} assets-cache/ \;
-          jq --argjson made "$(ls assets-cache | jq -R . | jq -s .)" '.files |= map(select(.name as $n | ($made | index($n) | not) and ($n | endswith(".glb") | not)))' assets.lock.json > lock.tmp && mv lock.tmp assets.lock.json
       - run: pnpm assets && pnpm build:e2e
-      - run: pnpm exec playwright-core install --with-deps chromium
-      - env: { E2E_HEADLESS: "1", POINT: "${{ matrix.point }}", QUALITY: "${{ inputs.quality || 'standard' }}", SIZE: "${{ inputs.size || '1280x720' }}", WORDS: "${{ inputs.lang || 'en' }}" }
+      - run: pnpm exec playwright-core install --with-deps chromium && sudo apt-get install -y --no-install-recommends ffmpeg
+      - env: { SCENE: "${{ matrix.part.scene }}", FROM: "${{ matrix.part.from }}", TO: "${{ matrix.part.to }}", SOUND: "${{ matrix.part.sound && '--sound' || '' }}", SIZE: "${{ inputs.size }}", QUALITY: "${{ inputs.quality }}" }
         run: |
-          [[ "$QUALITY" =~ ^[a-z,]+$ && "$SIZE" =~ ^[0-9]+x[0-9]+$ && "$WORDS" =~ ^(en|hu)$ ]]
-          node tools/qa/shots.mjs --webgl --only="$POINT" --quality="$QUALITY" --size="$SIZE" --lang="$WORDS"
+          [[ "$QUALITY" =~ ^[a-z]+$ && "$SIZE" =~ ^[0-9]+x[0-9]+$ ]]
+          node tools/qa/film.mjs --scene="$SCENE" --from="$FROM" --to="$TO" --size="$SIZE" --quality="$QUALITY" $SOUND
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with: { name: "shot-${{ matrix.point }}", path: "qa/shots/**/*.png", retention-days: 7 }
-  publish:
-    needs: shoot
-    if: ${{ github.event_name == 'workflow_dispatch' && inputs.release }}
-    runs-on: ubuntu-24.04
-    permissions: { contents: write }
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with: { pattern: shot-*, merge-multiple: true, path: raw }
-      - env: { GH_TOKEN: "${{ github.token }}", TAG: "shots-${{ github.run_number }}" }
-        run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-          mkdir out && find raw -name '*.png' | while read -r f; do ffmpeg -nostdin -loglevel error -i "$f" -c:v libwebp -quality 92 -compression_level 6 "out/$(basename "${f%.png}").webp"; done
-          ls -l out
-          gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$TAG" --notes "Pictures of the game, drawn by its own renderer, run $GITHUB_RUN_ID"
+        with: { name: "film-${{ matrix.part.scene }}-${{ matrix.part.sound && 'sound' || matrix.part.from }}", path: "qa/film/*", retention-days: 7, compression-level: 0 }
