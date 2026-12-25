@@ -90,7 +90,7 @@ export const SCENES = {
     title: 'And a city that did not fare any better.', from: 4.6,
     button: 'Continue', rooms: true, before: ({ progress }) => progress('lobby'), frames: at(8), lead: 60, stage: 'street', place: [[-2.6, -3.8], [-1.2, -4, 1.2]],
     setup: async ({ page, until }) => { await page.evaluate(() => { void window.director.spawn('street'); }); await until('the lobby', () => window.game.get().place === 'lobby' && !window.game.get().fade); },
-    act: (f, d, game, { down, up, face }) => {
+    act: (f, d, game, { down, face }) => {
       if (f === 6) { game.set({ subtitle: undefined }); d.use('E'); }
       if (f < 66) face([-0.2, -4, 1.4], 0.06);
       if (f === 78) down('KeyW');

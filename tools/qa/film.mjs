@@ -16,7 +16,7 @@ if (arg('plan')) {
 }
 
 const { chromium } = await import('playwright-core'), { startServer } = await import('./server.mjs'), { progress } = await import('../../packages/vault/src/checks/progress.mjs');
-const id = arg('scene'), scene = SCENES[id], from = Number(arg('from', 0)), to = Number(arg('to', scene.frames)), sound = Boolean(arg('sound')), [width, height] = arg('size', '3840x2160').split('x').map(Number);
+const id = arg('scene'), scene = SCENES[id], from = Number(arg('from', 0)), to = Number(arg('to', scene.frames)), sound = Boolean(arg('sound')), height = Number(arg('size', '3840x2160').split('x')[1]);
 const out = fileURLToPath(new URL('../../qa/film/', import.meta.url)), name = sound ? id : `${id}-${String(from).padStart(4, '0')}`, limit = 3000000, begun = Date.now();
 const log = (text) => console.log(`${((Date.now() - begun) / 1000).toFixed(0).padStart(5)} s  ${text}`);
 mkdirSync(out, { recursive: true });
@@ -106,7 +106,7 @@ try {
   await step(3);
   if (scene.button) { await page.getByRole('button', { name: scene.button }).first().click({ timeout: 60000 }); await until('the game goes on', () => window.game.get().started && !window.game.get().fade); }
   await scene.setup?.(tools);
-  await page.evaluate((act) => {
+  await page.evaluate(() => {
     const d = window.director, V = d.player.position.constructor, press = (type) => (code) => window.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
     window.film.help = {
       down: press('keydown'), up: press('keyup'),
@@ -114,8 +114,8 @@ try {
       face(at, k = 0.08) { const p = d.player, c = d.camera.position, dx = at[0] - c.x, dz = -at[1] - c.z, yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(at[2] - c.y, Math.hypot(dx, dz)); p.yaw += Math.atan2(Math.sin(yaw - p.yaw), Math.cos(yaw - p.yaw)) * k; p.pitch += (pitch - p.pitch) * k; },
       stand(stage, at, look) { const p = d.player; p.enter(stage, new V(at[0], at[2] ?? 0, -at[1]), 0); const q = p.position, dx = look[0] - q.x, dz = -look[1] - q.z; p.yaw = Math.atan2(-dx, -dz); p.pitch = Math.atan2(look[2] - q.y - p.eye, Math.hypot(dx, dz)); },
     };
-    window.film.act = (0, eval)(`(${act})`);
-  }, String(scene.act ?? (() => {})));
+  });
+  await page.evaluate(`window.film.act = ${scene.act ?? '() => {}'}; 0`);
   if (scene.place) await page.evaluate(([a, l, s]) => window.film.help.stand(s, a, l), [...scene.place, scene.stage ?? 'building']);
   // Every machine that films a part of this scene begins at the same moment.
   await page.evaluate(() => { const { world } = window.director; world.time = 100; const frame = world.renderer._nodes?.nodeFrame; if (frame) frame.time = 100; window.film.seed(7); window.game.set({ pointer: true }); });
