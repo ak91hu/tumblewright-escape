@@ -5,14 +5,14 @@ import { report, run } from '@tumblewright/robot-sim';
 import { buildApp } from './app.ts';
 import { makeConfig } from './config.ts';
 import { createLlm, type Llm } from './llm.ts';
-import { memoryStore, noArchive, type Database, type KeyValue } from './store.ts';
+import { memoryStore, noArchive, type Archive, type Database, type KeyValue } from './store.ts';
 import type { Lang } from './texts.ts';
 
 export const config = makeConfig({ HMAC_SECRET: 'test' }), llm = await createLlm(config);
 
-export async function setup(mode = 'game', opponent: Llm = llm, kv: KeyValue = memoryStore(), lang: Lang = 'en') {
+export async function setup(mode = 'game', opponent: Llm = llm, kv: KeyValue = memoryStore(), lang: Lang = 'en', archive: Archive = noArchive) {
   let now = 1_800_000_000_000;
-  const app = buildApp({ config, kv, archive: noArchive, llm: opponent, clock: () => now });
+  const app = buildApp({ config, kv, archive, llm: opponent, clock: () => now });
   const cookies: Record<string, string> = {};
   const call = async (method: 'GET' | 'POST', url: string, payload: object = {}, language?: Lang) => {
     const r = await app.request(`/v1${url}`, { method, headers: { 'content-type': 'application/json', cookie: `sid=${cookies.sid ?? ''}`, 'x-language': language ?? lang }, ...(method === 'POST' && { body: JSON.stringify(payload) }) });

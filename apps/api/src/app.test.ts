@@ -84,6 +84,31 @@ test('the database store behaves like the one in memory', async () => {
   assert.equal((await db.prepare('select kind from events').bind().first<{ kind: string }>())!.kind, 'start');
 });
 
+test('the time that was really played is added up for every game', async () => {
+  const db = sqlite();
+  await createTables(db);
+  const { call, cookies, kv, advance } = await setup('game', llm, databaseStore(db), 'en', databaseArchive(db)), time = async (seconds: unknown) => (await call('POST', '/time', { seconds })).status;
+  const row = () => db.prepare('select seconds, room from playtime').bind().first<object>();
+  advance(60_000);
+  assert.equal(await time(60), 200);
+  assert.deepEqual({ ...await row() }, { seconds: 60, room: 0 });
+  await call('POST', '/prologue');
+  advance(30_000);
+  await time(80_000);
+  assert.deepEqual({ ...await row() }, { seconds: 95, room: 1 }, 'nobody plays longer than time passes');
+  for (const wrong of [0, -5, 1.5, '60', 1e9, undefined]) assert.equal(await time(wrong), 400);
+  const { sid } = cookies;
+  cookies.sid = 'unknown';
+  assert.equal(await time(60), 401);
+  const s = JSON.parse((await kv.get(`s:${sid}`))!.value), archive = databaseArchive(db);
+  await archive.play('b', s.createdAt, s.createdAt + 9e6, 6000, 8);
+  await archive.play('c', s.createdAt, s.createdAt + 9e6, 1200, 3);
+  // The log takes the clock of the computer, the games that of the test.
+  await db.prepare('update events set at = ?1').bind(s.createdAt).run();
+  assert.deepEqual({ ...await db.prepare('select visits, played, average, median, longest, finished from playtime_days').bind().first<object>() }, { visits: 1, played: 3, average: 40.5, median: 20, longest: 100, finished: 1 });
+  assert.deepEqual({ ...await db.prepare("select * from playtime_rooms where reached = 'Finished'").bind().first<object>() }, { reached: 'Finished', games: 1, average: 100 });
+});
+
 test('changes from two tabs at the same moment are both kept', async () => {
   const db = sqlite();
   await createTables(db);

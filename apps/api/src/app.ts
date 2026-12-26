@@ -135,6 +135,16 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     return c.json({ state: view(entry.s, c) });
   });
 
+  /** The seconds that the player has really played since the last report. */
+  app.post('/v1/time', async (c) => {
+    const { seconds } = await read(c), entry = await load(getCookie(c, 'sid'));
+    if (!Number.isInteger(seconds) || (seconds as number) < 1 || (seconds as number) > 86400) throw new ApiError(400, 'invalid', 'The request is not valid.');
+    if (!entry) throw new ApiError(401, 'no-session', 'No session.');
+    const { s } = entry, passed = (['door', 'robot', 'sorting', 'report', 'dispatch', 'studio'] as const).filter((r) => rewards.has(s, r)).length;
+    await archive.play(anonymous(s.id, secret), s.createdAt, clock(), seconds as number, s.finishedAt ? 8 : s.prologueAt ? 1 + passed : 0);
+    return c.json({ ok: true });
+  });
+
   // ------------------------------------------------------------------ pairing
   app.post('/v1/pair', async (c) => {
     await limit(c, 'pair', 80, 600);

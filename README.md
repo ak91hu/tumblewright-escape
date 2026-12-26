@@ -15,7 +15,7 @@
 <img alt="English and Hungarian" src="https://img.shields.io/badge/languages-English%20%C2%B7%20Magyar-5fd4e0?&style=flat-square&labelColor=14181d">
 <img alt="Desktop and phone" src="https://img.shields.io/badge/plays%20on-desktop%20%C2%B7%20phone-5fd4e0?&style=flat-square&labelColor=14181d">
 <img alt="no account" src="https://img.shields.io/badge/account-none-4cc38a?&style=flat-square&labelColor=14181d">
-<img alt="no tracking" src="https://img.shields.io/badge/tracking-none-4cc38a?&style=flat-square&labelColor=14181d">
+<img alt="no third-party tracking" src="https://img.shields.io/badge/third--party%20tracking-none-4cc38a?&style=flat-square&labelColor=14181d">
 <img alt="spoilers sealed" src="https://img.shields.io/badge/spoilers-sealed-e2b04a?&style=flat-square&labelColor=14181d">
 <br>
 <img alt="WebGPU with WebGL2 fallback" src="https://img.shields.io/badge/WebGPU-%2B%20WebGL2-8fa3b8?logo=webgpu&logoColor=white&style=flat-square&labelColor=14181d">
@@ -104,7 +104,7 @@ You come to in a stairwell that is filling with water. Between you and the stree
 | **Input** | Mouse and keyboard, or two thumbs on a touchscreen |
 | **Languages** | English (default) and Hungarian |
 | **Download** | About 41 MB on Lite, 63 MB on Standard and High, music included. The prologue starts before all of it has arrived |
-| **Price** | Free, without advertising, tracking or an account |
+| **Price** | Free, without advertising, third-party tracking or an account |
 | **Built with** | TypeScript, three.js, React Three Fiber, Rapier, Hono, QuickJS, Blender Cycles |
 
 ## Contents
@@ -434,7 +434,7 @@ It is a real language model, and models do not answer the same way every time. T
 <details>
 <summary><b>Is my text sent anywhere?</b></summary>
 
-Messages to the AI systems go through the server to a language model, and their text is logged without your name. Everything else stays between your browser and the game's own server. See [Security and privacy](#security-and-privacy).
+Messages to the AI systems go through the server to a language model, and their text is logged without your name, as is the time you play. Everything else stays between your browser and the game's own server. See [Security and privacy](#security-and-privacy).
 </details>
 
 <details>
@@ -768,6 +768,7 @@ All addresses start with `/v1`. The session travels in a cookie, every answer to
 | Address | Does |
 |---|---|
 | `POST /session` | Starts a session, or returns the one of this browser |
+| `POST /time` | Adds the seconds that were really played since the last report |
 | `GET /state` | The state of the game, without anything that has not been earned yet |
 | `POST /pair`, `/pair/claim` | Makes a pairing code; joins another device to the session |
 | `POST /prologue`, `/voicemail` | The stairwell is behind you; the voicemail was heard |
@@ -846,18 +847,30 @@ New proper names belong into [`content/glossary.md`](content/glossary.md): the g
 
 ## Security and privacy
 
-- **No third parties in the browser.** A strict content security policy restricts scripts, connections, fonts and workers to the game's own origin. There is no analytics and no advertising. The policy is in [`apps/web/public/_headers`](apps/web/public/_headers).
+- **No third parties in the browser.** A strict content security policy restricts scripts, connections, fonts and workers to the game's own origin. There is no advertising and no analytics service; the game itself only counts [how long it is played](#how-long-people-play). The policy is in [`apps/web/public/_headers`](apps/web/public/_headers).
 - **Keys stay on the server.** The browser never sees the key of the model gateway.
 - **Answers stay on the server.** The browser receives the PIN, for example, only after you have earned it, and a test searches the production build for what must not be in it.
 - **Model gateway.** Chat messages, mails to the email assistant, requests to the desk assistant and orders for the press go from the server to the gateway, with the request not to store them.
 - **Session.** One `HttpOnly` cookie identifies it. The session holds the progress, the chat, the mails, the answers and the robot results. It expires seven days after the last change and is deleted at the next clean-up, which runs when somebody starts a new session.
 - **Log.** A database table records game events: start and finish, time and hints, wrong attempts, robot outcomes, and the text of messages to the four AI systems. Entries carry a one-way hash instead of the session id. They have no expiry date and are not deleted automatically. Submitted robot code is not stored.
+- **Playing time.** A second table holds one row for every game: the same one-way hash, when it began, when it was last played, the seconds of play and the room that was reached. It needs no cookie of its own, and it has no expiry date either.
 - **Addresses.** IP addresses serve as keys of rate-limit counters. These expire after at most one hour, are deleted at the next clean-up and are not part of the log.
 - **In your browser.** Settings, notes and the last robot program stay in local storage.
 - **Voices.** Spoken lines use the speech function of the browser, which the game does not control. They can be switched off under Settings › Audio.
 - **Supply chain.** Every action in the workflows is pinned to a commit, the workflows may only read unless they publish a release, and each run on `main` scans the history for secrets.
 
 Please do not enter personal data in messages to the AI systems. This list covers the code in this repository; a hosting provider may keep logs of its own.
+
+### How long people play
+
+A second counts only while the game runs in a visible tab, no menu but the Case file is open, and the last key, click or touch is less than three minutes old. The page reports every minute, and the server never accepts more time than has passed. The figures are in the database `tumblewright-escape`; on Cloudflare, open it under Storage & databases › D1 › Console and ask:
+
+```sql
+select * from playtime_days;   -- per day: games opened, played and finished; average, median and longest time in minutes
+select * from playtime_rooms;  -- how far the games got, and how long they took on average
+```
+
+A game continued on another day counts for the day it began. Pages opened in a tab of their own or on a second device are not counted.
 
 ## Tests and workflows
 

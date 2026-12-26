@@ -44,6 +44,18 @@ interface Statement { bind(...values: unknown[]): Statement; first<T>(): Promise
 export const createTables = (db: Database) => db.batch([
   db.prepare('create table if not exists kv (key text primary key, value text not null, version integer not null, expires integer not null) without rowid'),
   db.prepare('create table if not exists events (id integer primary key, at integer not null, player text not null, kind text not null, data text not null)'),
+  db.prepare('create table if not exists playtime (player text primary key, began integer not null, updated integer not null, seconds integer not null, room integer not null) without rowid'),
+  // For the console of the host: select * from playtime_days; select * from playtime_rooms. Days are in UTC, times in minutes.
+  db.prepare(`create view if not exists playtime_days as
+    with games as (select date(began / 1000, 'unixepoch') as day, seconds, room from playtime),
+    ranked as (select *, row_number() over (partition by day order by seconds) as n, count(*) over (partition by day) as total from games),
+    played as (select day, total, avg(seconds) as average, avg(case when n in ((total + 1) / 2, (total + 2) / 2) then seconds end) as median, max(seconds) as longest, sum(room = 8) as finished from ranked group by day),
+    visits as (select date(at / 1000, 'unixepoch') as day, count(*) as visits from events where kind = 'start' and json_extract(data, '$.mode') = 'game' group by 1)
+    select v.day, v.visits, coalesce(p.total, 0) as played, round(p.average / 60, 1) as average, round(p.median / 60, 1) as median, round(p.longest / 60.0, 1) as longest, coalesce(p.finished, 0) as finished
+    from visits v left join played p on p.day = v.day order by v.day desc`),
+  db.prepare(`create view if not exists playtime_rooms as
+    select case room when 0 then 'Stairwell' when 8 then 'Finished' else 'Room ' || room end as reached, count(*) as games, round(avg(seconds) / 60, 1) as average
+    from playtime group by room order by room`),
 ]);
 
 export function databaseStore(db: Database): KeyValue {
@@ -73,10 +85,19 @@ export function databaseStore(db: Database): KeyValue {
 /** Results and the anonymised log; `player` is a one-way hash of the session id. */
 export interface Archive {
   log(player: string, kind: string, data: unknown): Promise<void>;
+  /** Adds seconds of play to a game that began at `began`. `room` is 0 for the stairwell and 8 for a finished game. */
+  play(player: string, began: number, now: number, seconds: number, room: number): Promise<void>;
 }
 export const databaseArchive = (db: Database): Archive => ({
   async log(player, kind, data) {
     try { await db.prepare('insert into events (at, player, kind, data) values (?1, ?2, ?3, ?4)').bind(Date.now(), player, kind, JSON.stringify(data)).run(); } catch (e) { console.error('log', e); }
   },
+  async play(player, began, now, seconds, room) {
+    // Nobody can have played longer than the time that has passed since the last report.
+    try {
+      await db.prepare(`insert into playtime values (?1, ?2, ?3, cast(min(?4, (?3 - ?2) / 1000 + 5) as integer), ?5) on conflict (player) do update set
+        seconds = seconds + cast(min(?4, max(0, ?3 - updated) / 1000 + 5) as integer), updated = ?3, room = max(room, ?5)`).bind(player, began, now, seconds, room).run();
+    } catch (e) { console.error('play', e); }
+  },
 });
-export const noArchive: Archive = { async log() {} };
+export const noArchive: Archive = { async log() {}, async play() {} };
