@@ -32,9 +32,9 @@ You come to in a stairwell that is filling with water. Between you and the stree
 
 **[Play it now](https://tumblewright-escape.pages.dev)**: no account, no installation, and an hour or so of your evening.
 
-<a href="https://github.com/ak91hu/tumblewright-escape/releases/download/film-79/tumblewright-trailer-1080p.mp4"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/film-79/tumblewright-trailer.webp" alt="Scenes from the trailer: a door bursts open under water, papers whirl through an office, a press prints a poster of cats, a split-flap board guesses words, and a ruined street in autumn" width="100%"></a>
+<a href="https://github.com/ak91hu/tumblewright-escape/releases/download/film-1/tumblewright-trailer-1080p.mp4"><img src="https://github.com/ak91hu/tumblewright-escape/releases/download/film-1/tumblewright-trailer.webp" alt="Scenes from the trailer: a door bursts open under water, papers whirl through an office, a press prints a poster of cats, a split-flap board guesses words, and a ruined street in autumn" width="100%"></a>
 
-<sub>**The trailer**, one minute with sound and without a single answer: [1080p](https://github.com/ak91hu/tumblewright-escape/releases/download/film-79/tumblewright-trailer-1080p.mp4) · [4K](https://github.com/ak91hu/tumblewright-escape/releases/download/film-79/tumblewright-trailer-4k.mp4). Every picture in it is drawn by the game itself.</sub>
+<sub>**The trailer**, one minute with sound and without a single answer: [1080p](https://github.com/ak91hu/tumblewright-escape/releases/download/film-1/tumblewright-trailer-1080p.mp4) · [4K](https://github.com/ak91hu/tumblewright-escape/releases/download/film-1/tumblewright-trailer-4k.mp4). Every picture in it is drawn by the game itself.</sub>
 
 <table>
 <tr>
