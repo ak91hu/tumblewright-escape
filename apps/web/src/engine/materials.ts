@@ -251,9 +251,26 @@ function haze(m: N) {
 /** Paint that has come off along the edges: what shows below it, and how much of it. */
 const WORN: Partial<Record<MaterialName, [RGB, number]>> = {
   anthracite: [[0.3, 0.3, 0.29], 0.75], cabinetGrey: [[0.2, 0.19, 0.175], 0.6], stairSteel: [[0.42, 0.4, 0.37], 0.9], fireDoor: [[0.3, 0.27, 0.24], 0.85], plastic: [[0.16, 0.16, 0.16], 0.4], laminate: [[0.3, 0.26, 0.2], 0.4], oak: [[0.5, 0.37, 0.22], 0.35],
+  guardYellow: [[0.2, 0.19, 0.17], 0.8], panelGreen: [[0.3, 0.25, 0.17], 0.55], benchWood: [[0.5, 0.38, 0.25], 0.5], door: [[0.6, 0.58, 0.54], 0.45], leather: [[0.36, 0.2, 0.11], 0.5], plasticWhite: [[0.5, 0.48, 0.43], 0.4], enamelGreen: [[0.09, 0.08, 0.07], 0.7],
 };
 /** 1 on a rounded edge, 0 on a face: there the normal turns within a few millimetres. Edges thinner than a pixel stay as they are. */
 const edge = (): N => { const step: N = length(fwidth(positionWorld)).toVar(); return smoothstep(110, 260, length(fwidth(normalWorldGeometry)).div(step.max(1e-6))).mul(smoothstep(0.0032, 0.0012, step)); };
+
+/** Table tops on which cups have stood, and walls along which chairs and carts have scraped. */
+const RINGED = new Set<MaterialName>(['laminate', 'oak', 'benchWood']), SCUFFED = new Set<MaterialName>(['wall', 'accent', 'plasterWarm', 'panelGreen', 'door']);
+/** Dried coffee, 0 to 1: at most one ring in every square of 60 cm, with a gap where the cup was dry. */
+function rings(): N {
+  const p: N = positionWorld.xz.div(0.6), cell: N = p.floor().toVar(), roll = (n: number): N => fract(sin(cell.x.mul(127.1).add(cell.y.mul(311.7)).add(n)).mul(43758.5453));
+  const off: N = fract(p).sub(vec2(roll(1), roll(2)).mul(0.7).add(0.15)).mul(0.6).toVar(), turn: N = atan(off.y, off.x).add(roll(3).mul(6.28));
+  const line: N = smoothstep(0.0032, 0.0008, length(off).sub(0.038).abs()), broken: N = smoothstep(-0.75, 0.1, sin(turn).add(sin(turn.mul(3)).mul(0.3)));
+  return line.mul(broken).mul(step(0.66, roll(4))).mul(smoothstep(0.95, 0.99, normalWorldGeometry.y));
+}
+/** Dark strokes at the height of castors and chair backs. */
+function scuffs(): N {
+  const along: N = positionWorld.x.add(positionWorld.z), storey: N = fract(positionWorld.y.div(3.3)).mul(3.3), band = (at: number, wide: number): N => exp(storey.sub(at).div(wide).pow(2).negate());
+  const stroke: N = smoothstep(0.62, 0.8, noise(vec2(along.mul(0.55), storey.mul(9))).a), where: N = smoothstep(0.5, 0.68, noise(vec2(along.mul(0.21), 0.4)).r);
+  return stroke.mul(where).mul(band(0.14, 0.09).add(band(0.86, 0.05).mul(0.7))).mul(smoothstep(0.5, 0.2, abs(normalWorldGeometry.y)));
+}
 
 /** Dry things that mirror the room. */
 const GLOSS: Partial<Record<MaterialName, number>> = { screenOff: 1, epoxy: 0.45, parquet: 0.35, tileDark: 0.3, checker: 0.4, paleFloor: 0.35 };
@@ -299,6 +316,8 @@ function create(name: MaterialName, s: Surface, { id, room, sky }: Place, mapped
     color = mix(color, own(worn[0]), bare);
     rough = mix(rough, 0.38, bare);
   }
+  if (near && RINGED.has(name)) { const ring: N = rings().toVar(); color = color.mul(mix(vec3(1), vec3(0.62, 0.5, 0.38), ring.mul(0.75))); rough = rough.add(ring.mul(0.12)); }
+  if (near && SCUFFED.has(name)) { const mark: N = scuffs().toVar(); color = color.mul(mark.mul(-0.6).add(1)); rough = mix(rough, 0.55, mark.mul(0.5)); }
   // Wiped with a sleeve, never cleaned.
   if (name === 'screenOff') color = color.add(smoothstep(0.42, 0.85, noise(uv().mul(vec2(1.1, 2.3)).add(positionWorld.xz.mul(0.4).floor().mul(0.31))).r).mul(0.012).add(0.003));
   if (name === 'stairPaint') {

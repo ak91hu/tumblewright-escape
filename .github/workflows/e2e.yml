@@ -26,6 +26,7 @@ jobs:
         env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
       # On the runtime and the database of the static host, with the rule-based opponent.
       - run: pnpm assets && pnpm build:pages --test
+        env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
       - if: matrix.part == 'load'
         run: pnpm load --players=20
       - if: matrix.part != 'load'

@@ -25,6 +25,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
       - run: pnpm assets
+        env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm namelint

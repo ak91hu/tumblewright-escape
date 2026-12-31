@@ -154,6 +154,8 @@
 :root[data-small] .chapter header .label { width: 100%; }
 :root[data-small] .chapter h2 { font-size: 1.55em; }
 :root[data-small] .screen.casefile :is(article small, .chapter.now em), :root[data-small] .pairing :is(p, small), :root[data-small] .hintset small { font-size: 13px; }
+:root[data-small] .paper button { min-height: 46px; font-size: 15px; }
+:root[data-small] .paper :is(p, table, small) { font-size: 14px; }
 :root[data-small] .screen.casefile .art { font-size: 1.35em; }
 
 :root[data-small] .screen.end .shade { position: fixed; background: rgb(4 5 7 / 82%); }

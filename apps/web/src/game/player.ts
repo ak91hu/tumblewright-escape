@@ -137,6 +137,14 @@ export class Player {
     // A jump to another floor must not sweep through everything in between.
     if (b && Math.hypot(b.translation().x - to.x, b.translation().y - to.y, b.translation().z - to.z) > 0.6) b.setTranslation(to, false); else b?.setNextKinematicTranslation(to);
   }
+  #bodies: Rapier.RigidBody[] = [];
+  /** People on their feet; nobody walks through them. */
+  setPeople(at: (THREE.Vector3 | undefined)[]) {
+    const { world } = this.#worlds.get('building') ?? {};
+    if (!world) return;
+    while (this.#bodies.length < at.length) { const body = world.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); world.createCollider(RAPIER.ColliderDesc.cylinder(0.85, 0.2).setCollisionGroups(GROUPS.leaf), body); this.#bodies.push(body); }
+    this.#bodies.forEach((body, i) => body.setTranslation(at[i] ? { x: at[i].x, y: at[i].y + 0.87, z: at[i].z } : { x: i, y: -60, z: 0 }, false));
+  }
   /** Lets things tumble in the building. */
   arm(pieces: Record<string, Piece[]>) { this.tumble = new Tumble(RAPIER, this.#worlds.get('building')!.world, pieces); }
   /** What has been set in motion goes on while the player sits or looks at a screen. */
@@ -175,15 +183,19 @@ export class Player {
 
   /** Walks to a place by itself and turns to it; any movement key takes over. Places are three.js positions. */
   walkTo(to: THREE.Vector3): boolean {
-    const w = this.#worlds.get(this.#now!);
-    if (!w) return false;
-    const cell = COURSE.cell / 2, course: Solid[] = (this.#course?.obstacles ?? []).map(({ x, y }) => { const [cx, cy] = cellCentre(x, y); return { center: [cx, 0.9, -cy], half: [cell, 0.9, cell], yaw: 0 }; });
-    const way = route([...w.solids, ...(this.around?.() ?? []), ...w.doors.filter(([d]) => d.hinged || d.target === 0).map(([d]) => (d.hinged ? d.leaf : d.solid)), ...course], [this.position.x, -this.position.z], [to.x, -to.z], this.position.y);
+    const way = this.way([this.position.x, -this.position.z], [to.x, -to.z], this.position.y);
     if (!way) return false;
     this.#way = way;
     this.#look = to.clone();
     this.#stuck = 0;
     return true;
+  }
+  /** The way from one place to another around everything that stands there now; Blender axes. */
+  way(from: [number, number], to: [number, number], floor: number): [number, number][] | undefined {
+    const w = this.#worlds.get(this.#now!);
+    if (!w) return undefined;
+    const cell = COURSE.cell / 2, course: Solid[] = (this.#course?.obstacles ?? []).map(({ x, y }) => { const [cx, cy] = cellCentre(x, y); return { center: [cx, 0.9, -cy], half: [cell, 0.9, cell], yaw: 0 }; });
+    return route([...w.solids, ...(this.around?.() ?? []), ...w.doors.filter(([d]) => d.hinged || d.target === 0).map(([d]) => (d.hinged ? d.leaf : d.solid)), ...course], from, to, floor);
   }
   /** Walks along points that somebody else has chosen. */
   follow(way: [number, number][], look: THREE.Vector3) { this.#way = way; this.#look = look.clone(); this.#stuck = 0; }

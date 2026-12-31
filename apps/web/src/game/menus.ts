@@ -1,15 +1,17 @@
 import { icon, Screens, type SettingsPage } from '@tumblewright/hud';
 import { create } from 'zustand';
-import { post, type Task } from '../api';
+import type { BriefingDoc } from '../../../api/src/briefing.ts';
+import { get, post, type Task } from '../api';
 import { bakedUrl } from '../engine/baked';
 import { elapsed } from '../elapsed';
-import { LANG, LANGUAGES, LINK, setLanguage, SIGNS, t, time, type Key, type Lang } from '../i18n';
+import { has, INBOX, LANG, LANGUAGES, LINK, setLanguage, SIGNS, t, time, type Key, type Lang } from '../i18n';
 import { near } from '../near';
 import { helpsOf, open, ROOM, TASKS, serverNow, setState, useSession } from '../session';
 import { useSettings, type Values } from '../settings';
 import { useDevice } from '../ui/device';
 import { qrSvg } from '../ui/qr';
 import type { Chapter } from './director';
+import { found } from './found';
 import { game, set, useGame, type Menu } from './store';
 
 /** Progress of the download, shown on the title screen. */
@@ -70,9 +72,10 @@ export class Menus {
 
   render() {
     const { menu } = game();
-    if (!menu) this.screens.close();
+    // The guide is a panel of its own (ui/helper.tsx).
+    if (!menu || menu === 'helper') this.screens.close();
     else if (menu === 'title') this.#title();
-    else if (menu === 'pause') this.screens.list('pause', t('menu.paused'), [{ act: 'resume', label: t('menu.resume') }, { act: 'casefile', label: t('jr.title') }, { act: 'settings', label: t('menu.settings') }, { act: 'title', label: t('menu.toTitle') }], [], ['Esc', t('menu.resume')]);
+    else if (menu === 'pause') this.screens.list('pause', t('menu.paused'), [{ act: 'resume', label: t('menu.resume') }, { act: 'casefile', label: t('jr.title') }, { act: 'helper', label: t('pip.title') }, { act: 'settings', label: t('menu.settings') }, { act: 'title', label: t('menu.toTitle') }], [], ['Esc', t('menu.resume')]);
     else if (menu === 'settings') this.#settings();
     else if (menu === 'chapters') this.#chapters();
     else if (menu === 'credits') this.screens.list('credits', t('menu.credits'), [], [t('credits.1'), t('credits.2'), t('credits.3')], ['Esc', t('menu.back')]);
@@ -102,6 +105,21 @@ export class Menus {
   }
 
   #renewPair() { this.#pair = { code: '', expiresAt: serverNow() + 5000 }; void post<{ code: string; expiresAt: number }>('/pair').then((p) => { this.#pair = p; this.render(); }, () => {}); }
+  /** The papers on the desk of the director, fetched once for every game. */
+  #pile?: { of: number; docs: BriefingDoc[] };
+  /** Everything that the player has read or can read by now, in the order in which it turns up. */
+  #documents() {
+    const s = useSession.getState().state!, { solved } = s, line = (key: Key) => t(key).split('|')[1], read = found(), noted = Boolean(localStorage.getItem(`tw-note-${s.createdAt}`)) || solved.unlock;
+    if (s.briefing && this.#pile?.of !== s.createdAt) { const of = s.createdAt; this.#pile = { of, docs: [] }; void get<{ docs: BriefingDoc[] }>('/briefing/pile').then(({ docs }) => { this.#pile = { of, docs }; this.render(); }, () => { this.#pile = undefined; }); }
+    return [
+      ...(solved.voicemail ? [{ id: 'voicemail', title: t('doc.voicemail'), from: t('doc.voicemailFrom'), text: `${line('say.voicemail1')}\n${line('say.voicemail2')}` }] : []),
+      ...(noted ? [{ id: 'note', title: t('inspect.note'), from: t('doc.noteFrom'), text: SIGNS.transcript(s.note) }] : []),
+      ...read.flatMap((id) => (id === 'notebook' ? [{ id, title: t('doc.notebook'), from: t('doc.notebookFrom'), text: line('say.notebook') }] : id === 'locker' ? [{ id, title: t('doc.locker'), from: t('doc.lockerFrom'), text: SIGNS.locker.join('\n') }]
+        : has(`found.${id}`) ? [{ id, title: t(`found.${id}` as Key), from: t('doc.found'), text: t(`found.${id}Text` as Key) }] : [])),
+      ...(solved.unlock ? INBOX.map((m, i) => ({ id: `mail${i}`, title: m.subject, from: t('doc.mail', { who: m.from.split('@')[0] }), text: m.body })) : []),
+      ...(s.briefing ? this.#pile!.docs.map((d) => ({ id: d.id, title: d.subject ?? d.title, from: t('doc.pile', { day: d.date }), ...(d.rows ? { rows: [d.columns!, ...d.rows] } : { text: d.pages?.join('\n\n') ?? d.text ?? '' }) })) : []),
+    ];
+  }
   #casefile() {
     const s = useSession.getState().state!, { solved, hints } = s, now = serverNow(), { hasKey } = game(), { art } = useLoading.getState(), seen = Boolean(localStorage.getItem(`tw-note-${s.createdAt}`)) || solved.unlock;
     if (!this.#pair || now > this.#pair.expiresAt) this.#renewPair();
@@ -116,10 +134,10 @@ export class Menus {
       ...(solved.badgePicked ? [{ kind: 'item' as const, kicker: t('item.kicker'), title: t('item.pass'), detail: t('item.passDetail'), art: image(art.pass, 'badge') }] : []),
       ...(key ? [{ kind: 'item' as const, kicker: t('item.kicker'), title: t('item.key'), detail: t('item.keyDetail'), art: image(art.key, 'key') }] : []),
     ];
-    const opened = TASKS.reduce((n, x) => n + hints[x].texts.length, 0), active = TASKS.filter((x) => open[x] && hints[x].total > 0), { left, total } = helpsOf(hints);
+    const documents = this.#documents(), opened = TASKS.reduce((n, x) => n + hints[x].texts.length, 0), active = TASKS.filter((x) => open[x] && hints[x].total > 0), { left, total } = helpsOf(hints);
     this.screens.casefile({
       title: t('jr.title'), heading: t('jr.objectives'), elapsed: [t('jr.elapsed'), time(elapsed(s, now), true)], close: ['Tab', t('jr.close')], side: t('jr.evidenceItems'), empty: t('jr.empty'),
-      tabs: [{ id: 'objectives', label: t('jr.objectives'), icon: 'flag' }, { id: 'evidence', label: t('jr.evidence'), icon: 'note', count: String(cards.filter((c) => c.kind === 'evidence').length) }, { id: 'items', label: t('jr.items'), icon: 'badge', count: String(cards.filter((c) => c.kind === 'item').length) }, { id: 'hints', label: t('jr.hints'), icon: 'bulb', count: String(opened) }],
+      tabs: [{ id: 'objectives', label: t('jr.objectives'), icon: 'flag' }, { id: 'evidence', label: t('jr.evidence'), icon: 'note', count: String(cards.filter((c) => c.kind === 'evidence').length) }, { id: 'documents', label: t('jr.documents'), icon: 'copy', count: String(documents.length) }, { id: 'items', label: t('jr.items'), icon: 'badge', count: String(cards.filter((c) => c.kind === 'item').length) }, { id: 'hints', label: t('jr.hints'), icon: 'bulb', count: String(opened) }],
       chapters: [
         chapter('chapter.prologue', 'chapter.undertow', solved.prologue, !solved.prologue, s.parts.prologue, [step('step.float', false, true), step('step.swim', false, false), step('step.force', false, false)]),
         chapter('chapter.oneNumber', 'chapter.office', solved.door, solved.prologue && !solved.door, s.parts.chapter1, [step('task.unlock', solved.unlock, true), step('task.helpdesk', solved.pin, solved.unlock), step('task.email', solved.badge, solved.unlock), step('task.door', solved.door, solved.pin || solved.badge)]),
@@ -131,7 +149,7 @@ export class Menus {
         chapter('chapter.sevenNumber', 'chapter.canteen', solved.canteen, key && solved.studio && !solved.canteen, s.parts.chapter7, [step('step.enterCanteen', Boolean(s.canteen), true), step('step.firstWord', Boolean(s.canteen?.cards[0].done), Boolean(s.canteen)), step('step.words', false, Boolean(s.canteen?.cards[0].done))]),
         chapter('chapter.epilogue', 'chapter.street', solved.finished, key && solved.canteen && !solved.finished, 0, [step('step.lobby', false, true), step('step.outside', false, false)]),
       ],
-      cards,
+      cards, documents, none: t('doc.none'),
       hints: active.map((x) => { const h = hints[x], wait = h.nextAt ? (h.nextAt - now) / 1000 : 0; return { task: x, heading: t(`task.${x}`), texts: h.texts, button: h.nextAt !== undefined && wait <= 0 ? t(x === 'robot' ? 'hint.next' : 'help.use') : undefined, wait: h.nextAt === undefined ? t('hint.none') : t('hint.in', { t: time(wait) }), cost: ROOM.includes(x) ? t('help.left', { n: left, total }) : t('hint.cost') }; }),
       pair: { kicker: t('jr.device'), text: t('jr.deviceText'), code, note: t('jr.valid'), qr: qrSvg(`${location.origin}${solved.studio ? '/canteen/' : solved.dispatch ? '/studio/' : solved.report ? '/dispatch/' : solved.sorting ? '/briefing/' : solved.robot ? '/sorting/' : solved.door ? '/robot/' : '/prompt-injection/'}?pair=${this.#pair?.code ?? ''}${LINK}`) },
     });
@@ -154,7 +172,7 @@ export class Menus {
       case 'fresh': void this.#restart(); break;
       case 'resume': this.#actions.resume(); break;
       case 'settings': case 'chapters': case 'credits': go(act); break;
-      case 'casefile': set({ menu: 'casefile' }); break;
+      case 'casefile': case 'helper': set({ menu: act }); break;
       case 'chapter': this.#actions.play(value as Chapter); break;
       case 'title': this.#actions.title(); break;
       case 'back': this.escape(); break;
@@ -173,7 +191,7 @@ export class Menus {
       if (this.#language !== LANG) { setLanguage(this.#language); return; }
       if (quality !== this.#quality) { this.#quality = quality; location.reload(); return; }
       set({ menu: started && this.#back === 'title' ? 'pause' : this.#back });
-    } else if (menu === 'casefile' || menu === 'pause') this.#actions.resume();
+    } else if (menu === 'casefile' || menu === 'helper' || menu === 'pause') this.#actions.resume();
   }
   async #share() {
     const s = useSession.getState().state!, text = t('end.shareText', { t: time(s.elapsed, true), r: s.rank, h: s.hintsOpened, u: location.origin });

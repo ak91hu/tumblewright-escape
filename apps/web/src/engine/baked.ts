@@ -7,6 +7,9 @@ export function bakedUrl(name: string): string {
   return `/baked/${hashed}`;
 }
 
+/** The people are missing where the key to their files is. */
+export const hasBaked = (name: string) => name in files;
+
 /** 16-bit numbers that were stored as all high bytes, then all low bytes, deflated (tools/assets/pack.mjs). */
 export async function unpack(name: string): Promise<Uint16Array> {
   const response = await fetch(bakedUrl(name));

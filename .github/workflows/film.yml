@@ -43,6 +43,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
         env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
       - run: pnpm assets && pnpm build:e2e
+        env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
       - run: pnpm exec playwright-core install --with-deps chromium && sudo apt-get install -y --no-install-recommends ffmpeg
       - env: { SCENE: "${{ matrix.part.scene }}", FROM: "${{ matrix.part.from }}", TO: "${{ matrix.part.to }}", SOUND: "${{ matrix.part.sound && '--sound' || '' }}", SIZE: "${{ inputs.size }}", QUALITY: "${{ inputs.quality }}" }
         run: |

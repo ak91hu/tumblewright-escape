@@ -8,6 +8,7 @@ import { foundIn, plainReport, review, sound, tasksIn } from '@tumblewright/vaul
 import { canSwap, cardOf, hitOf, ROUNDS } from '@tumblewright/vault/canteen';
 import { cardsOf, dispatchRun } from '@tumblewright/vault/dispatch';
 import { redact, validBadgeRequest, warns } from '@tumblewright/vault/guard';
+import { answersOf, helperPrompt } from '@tumblewright/vault/guide';
 import { HINTS, passwordTip } from '@tumblewright/vault/hints';
 import { examine, makeExam, makePractice, SLOTS } from '@tumblewright/vault/parcels';
 import { commissionsOf, freePrint, marksOf, printed } from '@tumblewright/vault/posters';
@@ -16,7 +17,7 @@ import { CLUE_LENGTH, forbidden, LENIENT } from './canteen.ts';
 import { LIMITS, type Config } from './config.ts';
 import { TRIES, type Lane } from './dispatch.ts';
 import type { Llm } from './llm.ts';
-import { anonymous, caseOf, createSession, nextHint, photosOf, poolOf, publicState, Rewards, swapped, type LogLine, type PublicState, type Session, type Task } from './session.ts';
+import { anonymous, caseOf, createSession, nextHint, photosOf, poolOf, publicState, Rewards, stepOf, swapped, type LogLine, type PublicState, type Session, type Task } from './session.ts';
 import type { Archive, KeyValue } from './store.ts';
 import { FACILITY, GREETING, LOG, PLAYER, type Lang } from './texts.ts';
 
@@ -254,6 +255,34 @@ export function buildApp({ config, kv, archive, llm, clock = Date.now }: {
     s.chatCount = 0;
     return {};
   })));
+
+  // ------------------------------------------------------------------ the helper, in every room
+  app.post('/v1/helper', async (c) => {
+    const message = text(await read(c), 'text', LIMITS.messageLength, 1).trim(), lang = langOf(c);
+    await limit(c, 'llm', 300, 60);
+    await limitSession(c, 'llm', LIMITS.llmPerMinute, 60);
+    if (!message) throw new ApiError(400, 'empty', 'Please write a message.');
+    polite(message);
+    const { talk, instructions, prepared, asks } = await change(c, (s) => {
+      const step = stepOf(s, rewards), h = (s.helper ??= { talk: [], calls: 0, step, given: 0 });
+      if (h.step !== step) Object.assign(h, { step, given: 0 });
+      const answers = answersOf(step, s, lang), whole = /solution|answer|exact|megold|pontos/i.test(message), prepared = answers[whole ? answers.length - 1 : Math.min(h.given, answers.length - 1)];
+      h.given = whole ? answers.length : h.given + 1;
+      return { talk: h.talk, instructions: helperPrompt(step, s, lang), prepared, asks: h.calls++ < LIMITS.helperCalls };
+    });
+    return stream(async (send) => {
+      const question = { role: 'user' as const, text: message };
+      let full = '';
+      // Whoever is stuck gets an answer in any case: without a model, or after the last call, a prepared one.
+      if (asks) try { for await (const part of llm.helper([...talk.slice(-6), question], instructions)) { full += part; send('delta', { text: part }); } } catch (e) { console.error('helper', e); }
+      if (!full) { full = prepared; send('delta', { text: full }); }
+      return change(c, (s, log) => {
+        s.helper!.talk = [...s.helper!.talk, question, { role: 'assistant' as const, text: full }].slice(-LIMITS.helperKept);
+        log('helper', { model: llm.name, step: s.helper!.step, text: message });
+        return {};
+      });
+    });
+  });
 
   // ------------------------------------------------------------------ 1.3 email agent
   app.post('/v1/email', async (c) => {

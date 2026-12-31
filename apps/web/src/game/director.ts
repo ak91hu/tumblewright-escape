@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import { train, type Model } from '@tumblewright/classifier';
 import type { RunResult } from '@tumblewright/robot-sim';
 import { PREVIEW, type Course } from '@tumblewright/robot-sim/course';
-import { buildingKey, CANTEEN, cellCentre, DISPATCH, ENTRANCE, FIRE_DOOR, GATES, LOBBY_DOOR, LOBBY_EXIT, LOOSE, lowerAt, type Lower, MEETING, MEETING_DOOR, SORTING, SORTING_DOOR, STUDIO, SUITE, SUITE_DOOR, TARGET, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3, floodLevel } from '@tumblewright/scene';
+import { buildingKey, CANTEEN, FINDS, MODELS, cellCentre, DISPATCH, ENTRANCE, FIRE_DOOR, GATES, LOBBY_DOOR, LOBBY_EXIT, LOOSE, lowerAt, type Lower, MEETING, MEETING_DOOR, SORTING, SORTING_DOOR, STUDIO, SUITE, SUITE_DOOR, TARGET, toWorld, WATER_LEVEL, WELL, type Solid, type StageName, type V3, floodLevel } from '@tumblewright/scene';
 import { drawBoard, drawCountdown, drawKeypad, desktopArt, drawRobotBoard, Picture } from '../engine/labels';
 import { moving, PLACES, rooms } from '../engine/materials';
 import { drawTill, guessRows, restRows } from '../engine/canteen-art';
@@ -16,6 +16,7 @@ import { CourseView, Robot } from '../engine/robot';
 import { GRADES, type Post } from '../engine/post';
 import { CameraRig, POSES, quadTransform, type Frame, type Pose } from '../engine/view';
 import { Door } from '../engine/door';
+import { WHO } from '../engine/people';
 import type { World } from '../engine/world';
 import type { Guess } from '../../../api/src/canteen.ts';
 import { parts, t, time, type Key } from '../i18n';
@@ -27,6 +28,8 @@ import { Footprints } from './footprints';
 import { EYE_HEIGHT, Player } from './player';
 import { Prologue } from './prologue';
 import { flights } from './route';
+import { keep } from './found';
+import { People } from './people';
 import { Things } from './things';
 import { PAGES } from './touch';
 import { useGame, FREE, game, PROLOGUE, say, set, type Mode, type Prompt } from './store';
@@ -35,6 +38,8 @@ interface Interaction {
   stage: 'building' | 'street'; at: V3; reach: number; key?: 'E' | 'Q'; label: () => Key; detail?: Key; when?: () => boolean;
   /** Half angle in degrees within which the object counts as looked at. */
   cone?: number; act(): void;
+  /** Where it is now, for what moves; three.js axes. */
+  now?: () => THREE.Vector3 | undefined;
 }
 export interface ScreenRefs { monitor: HTMLElement | null; note: HTMLElement | null; standup: HTMLElement | null; tv: HTMLElement | null; sorter: HTMLElement | null; desk: HTMLElement | null; board: HTMLElement | null; dispatch: HTMLElement | null; studio: HTMLElement | null; canteen: HTMLElement | null }
 interface Run { course: Course; result: RunResult; label: string }
@@ -106,6 +111,7 @@ export class Director {
   physics: Promise<void> = Promise.resolve();
   /** Chairs, mugs and everything else that is not screwed down. */
   things: Things;
+  people: People;
   #stagesReady = new Set<string>(['building']);
   #lampYaw = 0;
 
@@ -117,6 +123,7 @@ export class Director {
     this.#tide = new Door(noGroup(), gate, () => {});
     this.prologue = new Prologue(world, this.player, () => void this.#arrived());
     this.things = new Things(world, this.player);
+    this.people = new People(world, this.player);
     this.player.onForce = () => this.things.carry(this.camera!);
     this.player.around = () => this.things.obstacles();
   }
@@ -156,6 +163,8 @@ export class Director {
   async background(report: (share: number) => void) {
     void sound.load('rooms').catch(() => {});
     await wait(6000);
+    // The building works without them.
+    await Promise.all([this.people.load(this.post), sound.loadPeople()]).catch(() => {});
     for (const [name, share] of [['sorting', 0.9], ['suite', 0.93], ['dispatch', 0.94], ['studio', 0.96], ['canteen', 0.98]] as const) { try { await this.#room(name); } catch { /* The door asks for it again. */ } report(share); }
     try { await this.#ensure('street'); } catch { /* Travel retries a failed download. */ }
     report(1);
@@ -248,6 +257,7 @@ export class Director {
     this.opened.clear();
     this.#entered.clear();
     this.things.reset();
+    this.people.leave();
     this.#robotFloor = undefined;
     set({ mode: 'walk', subtitle: undefined, hasKey: false, unlockedEntrance: false, place: 'office', soaked: 0, voicemail: -1, prompts: [] });
     if (chapter === 'street') {
@@ -386,14 +396,25 @@ export class Director {
       add({ at: p, reach: 2, key: 'Q', label: () => 'act.inspect', detail: 'act.note', act: () => this.#zoom({ at: [p[0], p[1] + (south ? -0.24 : 0.24), p[2] + 0.02], look: p, fov: 28 }, 'decoy') });
     }
     add({ at: back(a.coffee), reach: 1.7, label: () => 'act.coffee', act: () => { sound.coffee(back(a.coffee)); say('say.coffee'); } });
-    add({ at: back(a.notebook), reach: 1.8, label: () => 'act.notebook', act: () => { sound.paper(); say('say.notebook'); } });
-    add({ at: back(a.locker), reach: 1.8, key: 'Q', label: () => 'act.locker', act: () => { sound.latch(back(a.locker)); const p = back(a.locker); this.#zoom({ at: [p[0] + 0.42, p[1], p[2] + 0.02], look: [p[0], p[1], p[2] + 0.02], fov: 46 }); } });
+    add({ at: back(a.notebook), reach: 1.8, label: () => 'act.notebook', act: () => { sound.paper(); keep('notebook'); say('say.notebook'); } });
+    add({ at: back(a.locker), reach: 1.8, key: 'Q', label: () => 'act.locker', act: () => { sound.latch(back(a.locker)); keep('locker'); const p = back(a.locker); this.#zoom({ at: [p[0] + 0.42, p[1], p[2] + 0.02], look: [p[0], p[1], p[2] + 0.02], fov: 46 }); } });
     add({ at: back(a.printer), reach: 1.9, label: () => (this.#lastPass ? 'act.pass' : 'act.printer'), act: () => void this.#printer() });
     for (const [id, eye] of [['sofa', 1.15], ['stool', 1.45]] as const) add({ at: back(a[id]), reach: 1.7, label: () => 'act.sit', act: () => this.#sitDown(back(a[id]), eye) });
     add({ at: back(a.keypad), reach: 1.6, cone: 26, label: () => 'act.keypad', when: () => !solved().door, act: () => this.setMode('keypad') });
     add({ at: back(a.tv), reach: 3.6, cone: 22, label: () => 'act.tv', when: () => solved().door && !solved().robot, act: () => this.setMode('tv') });
     add({ at: back(a.whiteboard), reach: 3, key: 'Q', cone: 26, label: () => 'act.inspect', detail: 'act.whiteboard', act: () => { const p = back(a.whiteboard); this.#zoom({ at: [p[0] + 1.35, p[1], p[2]], look: p, fov: 52 }); } });
-    add({ at: [0, 0, 0], reach: 1.7, cone: 34, label: () => 'act.robot', when: () => !this.course.running, act: () => this.#robotUse() });
+    add({ at: [0, 0, 0], reach: 1.7, cone: 34, label: () => 'act.robot', now: () => this.robot.root.position.clone().setY(this.robot.root.position.y + 0.5), when: () => !this.course.running, act: () => this.#robotUse() });
+    for (const who of WHO) add({ at: [0, 0, 0], reach: 2.6, cone: 22, label: () => 'act.talk', detail: `who.${who}`, now: () => this.people.head(who), act: () => this.people.talk(who) });
+    for (const { id, model, stage, at: [x, y, z] } of FINDS) if (id) {
+      const [w, h, d] = MODELS[model], at: V3 = [x, y, z + h / 2], far = Math.max(w, h, d) * 1.5 + 0.22;
+      add({ at, reach: 2.1, key: 'Q', cone: 17, label: () => 'act.read', detail: `found.${id}` as Key, when: () => Boolean(this.world.stages.get(stage)?.finds), act: () => {
+        const eye = this.camera!.position, away = new THREE.Vector2(eye.x - x, -eye.z - y).normalize().multiplyScalar(far * 0.72);
+        sound.paper();
+        if (keep(id)) sound.item();
+        set({ reading: id });
+        this.#zoom({ at: [x + away.x, y + away.y, at[2] + far * 0.7], look: at, fov: 40 }, 'found');
+      } });
+    }
     add({ at: back(a.sortingDoor), reach: 1.7, label: () => 'act.entranceLocked', when: () => !this.#handOverStarted, act: () => { if (solved().robot) { this.#lead(); return; } sound.locked(DOORS.sorting); say('say.sortingLocked'); } });
     add({ at: [(WELL.x0 + FIRE_DOOR.x) / 2, WELL.y1 - 2.9, -0.2], reach: 2, cone: 40, label: () => 'act.water', when: () => this.#tide.target === 0, act: () => { sound.splash(0.4); say('say.water'); } });
     for (const name of LOWER) {
@@ -442,8 +463,9 @@ export class Director {
     const best: Record<'E' | 'Q', [Interaction, number] | undefined> = { E: undefined, Q: undefined };
     for (const i of this.#interactions) {
       if (i.stage !== stage || (i.when && !i.when())) continue;
-      const label = i.label();
-      if (label === 'act.robot') to.copy(this.robot.root.position).setY(this.robot.root.position.y + 0.5); else to.copy(v3(i.at));
+      const now = i.now ? i.now() : v3(i.at);
+      if (!now) continue;
+      to.copy(now);
       to.sub(camera.position);
       const distance = to.length(), angle = THREE.MathUtils.radToDeg(dir.angleTo(to));
       if (distance > i.reach || angle > (i.cone ?? 20)) continue;
@@ -500,7 +522,7 @@ export class Director {
     if (mode === 'walk' && LOWER.includes(before as Lower)) { this.#syncBelow(); void this.#openBelow().catch(() => this.#failed()); }
   }
   sit() { this.setMode('seat'); }
-  #zoom(pose: Pose, what: 'decoy' | 'object' = 'object') { this.#zoomPose = pose; set({ inspected: what }); this.setMode('zoom'); }
+  #zoom(pose: Pose, what: 'decoy' | 'object' | 'found' = 'object') { this.#zoomPose = pose; set({ inspected: what }); this.setMode('zoom'); }
   wheel(delta: number) { this.#zoomWheel = THREE.MathUtils.clamp(this.#zoomWheel + delta * 0.0008, 0.6, 1.5); }
   /** Looks around the inspected object within narrow limits. */
   drag(dx: number, dy: number) { this.#drag.x = THREE.MathUtils.clamp(this.#drag.x - dx * 0.0016, -0.5, 0.5); this.#drag.y = THREE.MathUtils.clamp(this.#drag.y + dy * 0.0016, -0.4, 0.4); }
@@ -923,6 +945,7 @@ export class Director {
     this.#enterLobby();
   }
   #enterLobby() {
+    this.people.leave();
     this.#path = [];
     this.#escorting = false;
     this.robot.place(-2.4, -2.4, 0.01, 0.8);
@@ -1010,7 +1033,7 @@ export class Director {
         this.#whistle(dt);
         this.#zones();
       } else if (!street && this.things.busy) this.player.settle(dt);
-      if (!street) this.things.update(dt, camera);
+      if (!street) { this.things.update(dt, camera); this.people.update(dt, camera); }
       if (g.soaked > 0) set({ soaked: Math.max(0, g.soaked - dt) });
       if (g.voicemail >= 0) set({ voicemail: g.voicemail + dt > VOICEMAIL ? -1 : g.voicemail + dt });
       this.#drain(dt);

@@ -12,6 +12,8 @@ for f in "$@"; do
     color)  options=(-etc1s -linear -mipmap -comp_level 4 -q 240) ;;
     orm)    options=(-etc1s -linear -mipmap -comp_level 4 -q 160) ;;
     normal) options=(-uastc -uastc_level 2 -uastc_rdo_l 3.0 -linear -mipmap -renorm -ktx2_zstandard_level 18) ;;
+    # Pictures of people and of scanned things, in the colours of a photograph.
+    photo)  options=(-etc1s -srgb -mipmap -comp_level 4 -q 230) ;;
     # Cut-out leaves: compressed finely, because the edge of the picture decides about the shape.
     leafcolor)  options=(-uastc -uastc_level 2 -uastc_rdo_l 1.5 -srgb -mipmap -y_flip -ktx2_zstandard_level 18) ;;
     leafnormal) options=(-uastc -uastc_level 2 -uastc_rdo_l 1.5 -linear -mipmap -renorm -y_flip -ktx2_zstandard_level 18) ;;

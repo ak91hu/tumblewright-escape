@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { speaker, t, type Key } from '../i18n';
 import { useSession } from '../session';
 import { useSettings } from '../settings';
+import type { Who } from '../engine/people';
 import { sound } from './audio';
 
 /**
@@ -10,7 +11,7 @@ import { sound } from './audio';
  */
 export type Mode = 'float' | 'swim' | 'push' | 'cutscene' | 'walk' | 'rest' | 'seat' | 'note' | 'tv' | 'watch' | 'keypad' | 'zoom' | 'sorter' | 'line' | 'desk' | 'board' | 'reveal' | 'dispatch' | 'tubes' | 'studio' | 'press' | 'canteen' | 'flap';
 export type Place = 'prologue' | 'office' | 'meeting' | 'sorting' | 'suite' | 'dispatch' | 'studio' | 'canteen' | 'stairs' | 'lobby' | 'street';
-export type Menu = '' | 'title' | 'pause' | 'settings' | 'chapters' | 'credits' | 'casefile' | 'confirm' | 'end';
+export type Menu = '' | 'title' | 'pause' | 'settings' | 'chapters' | 'credits' | 'casefile' | 'helper' | 'confirm' | 'end';
 export interface Prompt { key: 'E' | 'Q' | 'G' | 'R'; label: Key; detail?: Key }
 
 interface GameStore {
@@ -21,7 +22,9 @@ interface GameStore {
   soaked: number;
   /** Seconds since the voicemail started; negative when it is not playing. */
   voicemail: number;
-  inspected?: 'note' | 'decoy' | 'object';
+  inspected?: 'note' | 'decoy' | 'object' | 'found';
+  /** The thing that the player reads: found.<id> in the texts. */
+  reading?: string;
 }
 export const useGame = create<GameStore>()(() => ({
   ready: false, started: false, error: '', mode: 'walk', place: 'office', menu: 'title', pointer: false,
@@ -32,23 +35,30 @@ export const set = useGame.setState;
 
 let timer: ReturnType<typeof setTimeout>;
 const queue: Key[] = [];
-/** Shows subtitles one after the other: "Speaker|Text", or "|[sound]" for captions. */
-export function say(...keys: Key[]) {
+/** Shows subtitles one after the other: "Speaker|Text", or "|[sound]" for captions. Returns about how many seconds they take. */
+export function say(...keys: Key[]): number {
   queue.length = 0;
   queue.push(...keys);
-  next();
+  return next() + keys.slice(1).reduce((n, k) => n + reading(t(k)), 0);
 }
-function next() {
+/** Seconds that a line stays. */
+const reading = (line: string) => 1.8 + line.split('|')[1].length * 0.062;
+/** Shows the next line and returns how long, in seconds. */
+function next(): number {
   clearTimeout(timer);
   const key = queue.shift();
-  if (!key) { set({ subtitle: undefined }); return; }
+  if (!key) { set({ subtitle: undefined }); return 0; }
   const [who, text] = t(key).split('|');
   set({ subtitle: { who: useSettings.getState().speakers && who ? who : undefined, text } });
-  const voice = speaker(key);
+  const voice = speaker(key), [topic, person, step] = key.split('.');
+  let length = 0;
+  if (topic === 'talk') length = sound.tell(person as Who, step, text);
   if (voice.startsWith('Kate')) sound.speak(text, 'kate');
   if (voice === 'Robot') sound.speak(text, 'robot');
   if (voice.startsWith('Director') || voice === 'Board line') sound.speak(text, 'director');
-  timer = setTimeout(next, 1800 + text.length * 62);
+  const seconds = Math.max(reading(t(key)), length + 0.5);
+  timer = setTimeout(next, seconds * 1000);
+  return seconds;
 }
 
 export const FREE: Mode[] = ['walk', 'rest', 'float', 'swim', 'push'];

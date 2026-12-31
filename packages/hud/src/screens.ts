@@ -8,6 +8,8 @@ export interface CaseFile {
   title: string; tabs: { id: string; label: string; icon: IconName; count?: string }[]; elapsed: [string, string]; close: [string, string]; heading: string;
   chapters: { kicker: string; title: string; state: 'done' | 'now' | 'locked'; status: string; steps: Step[] }[];
   side: string; cards: { kind: 'evidence' | 'item'; kicker: string; title: string; detail: string; art: string; strong?: boolean }[]; empty: string;
+  /** Everything on paper, to be read again. A table has rows, everything else a text. */
+  documents: { id: string; title: string; from: string; text?: string; rows?: string[][] }[]; none: string;
   hints: { heading: string; task: string; texts: string[]; button?: string; wait?: string; cost: string }[];
   pair: { kicker: string; text: string; code: string; note: string; qr: string };
 }
@@ -31,6 +33,8 @@ export class Screens {
   #page = 'accessibility';
   #tab = 'objectives';
   #case?: CaseFile;
+  /** The paper that lies open. */
+  #paper?: string;
   #back?: HTMLElement;
 
   constructor(host: HTMLElement) { this.host = host; }
@@ -76,6 +80,7 @@ export class Screens {
   #act(act: string, value?: string) {
     if (act === 'page') { this.#page = value!; this.settings(this.#model!); this.#el!.scrollTop = 0; return; }
     if (act === 'tab') { this.#tab = value!; this.casefile(this.#case!); return; }
+    if (act === 'paper') { this.#paper = this.#paper === value ? undefined : value; this.casefile(this.#case!); return; }
     if (act === 'toggle') { this.onAct?.('set', { key: value, value: !this.#model!.values[value!] }); return; }
     if (act === 'choose') { const [key, v] = value!.split('='); this.onAct?.('set', { key, value: v }); return; }
     this.onAct?.(act, value);
@@ -113,7 +118,8 @@ export class Screens {
     const cards = (kind?: 'evidence' | 'item') => { const list = c.cards.filter((x) => !kind || x.kind === kind); return list.length ? list.map((x) => `<article><div class="art">${x.art}</div><div><span class="label${x.kind === 'evidence' ? ' brass' : ''}">${esc(x.kicker)}</span><b>${esc(x.title)}</b><small${x.strong ? ' class="strong"' : ''}>${esc(x.detail)}</small></div></article>`).join('') : `<p class="empty">${esc(c.empty)}</p>`; };
     const main = this.#tab === 'objectives' ? c.chapters.map((x) => `<div class="chapter ${x.state}"><header><span class="label">${esc(x.kicker)}</span><h2>${esc(x.title)}</h2><em>${x.state === 'done' ? icon('check') : x.state === 'locked' ? icon('lock') : ''}${esc(x.status)}</em></header>${x.steps.length ? `<ul>${x.steps.map((s) => `<li class="${s.state}"><i>${s.state === 'done' ? icon('check') : ''}</i><span>${esc(s.text)}</span></li>`).join('')}</ul>` : ''}</div>`).join('')
       : this.#tab === 'hints' ? c.hints.map((h) => `<div class="hintset"><h3>${esc(h.heading)}</h3>${h.texts.map((t, i) => `<p><b>${i + 1}</b>${esc(t)}</p>`).join('')}${h.button ? `<button class="btn line" data-act="hint" data-value="${h.task}" data-id="hint-${h.task}">${icon('bulb')}${esc(h.button)}</button><small>${esc(h.cost)}</small>` : h.wait ? `<small>${esc(h.wait)}</small>` : ''}</div>`).join('') || `<p class="empty">${esc(c.empty)}</p>`
-        : cards(this.#tab === 'items' ? 'item' : 'evidence');
+        : this.#tab === 'documents' ? c.documents.map((d) => { const shown = d.id === this.#paper; return `<div class="paper"><button data-act="paper" data-value="${esc(d.id)}" data-id="paper-${esc(d.id)}" aria-expanded="${shown}">${icon('note')}<b>${esc(d.title)}</b><small>${esc(d.from)}</small></button>${shown ? d.rows ? `<table>${d.rows.map((r, i) => `<tr>${r.map((x) => (i ? `<td>${esc(x)}</td>` : `<th>${esc(x)}</th>`)).join('')}</tr>`).join('')}</table>` : `<p>${esc(d.text!)}</p>` : ''}</div>`; }).join('') || `<p class="empty">${esc(c.none)}</p>`
+          : cards(this.#tab === 'items' ? 'item' : 'evidence');
     this.#open('casefile', c.title, `<div class="sheet"><nav><h1>${icon('key', '.7em')}${esc(c.title)}</h1>${c.tabs.map((t) => `<button data-act="tab" data-value="${t.id}" data-id="tab-${t.id}" aria-current="${t.id === this.#tab}">${icon(t.icon)}${esc(t.label)}${t.count ? `<em>${esc(t.count)}</em>` : ''}</button>`).join('')}<footer><p><span class="label">${esc(c.elapsed[0])}</span><b>${esc(c.elapsed[1])}</b></p><button class="plainkey" data-act="back" data-id="back">${cap(c.close[0])}${esc(c.close[1])}</button></footer></nav>
       <section class="scroll"><span class="label">${esc(c.tabs.find((t) => t.id === this.#tab)?.label ?? c.heading)}</span>${main}</section>
       <aside><span class="label">${esc(c.side)}</span><div class="scroll">${cards()}</div><div class="pairing"><div class="qr">${c.pair.qr}</div><div><span class="label brass">${esc(c.pair.kicker)}</span><p>${esc(c.pair.text)}</p><b>${esc(c.pair.code)}</b><small>${esc(c.pair.note)}</small></div></div></aside></div>`, '[aria-current="true"]');

@@ -47,8 +47,6 @@ export const helpsOf = (hints: State['hints']) => { const total = ROOM.reduce((n
 export const solvedTask = ({ solved }: State, task: Task) => (task === 'unlock' ? solved.unlock : task === 'helpdesk' ? solved.pin : task === 'email' ? solved.badge : task === 'robot' ? solved.robot : task === 'sorting' ? solved.sorting : task === 'briefing' ? solved.report : task === 'dispatch' ? solved.dispatch : task === 'studio' ? solved.studio : task === 'canteen' && solved.canteen);
 
 export const TASKS: Task[] = ['unlock', 'helpdesk', 'email', 'door', 'robot', 'sorting', 'briefing', 'dispatch', 'studio', 'canteen'];
-/** The task that the player is at, if a hint for it can be opened now. */
-export const nextHint = (state: State): Task | undefined => { const task = TASKS.find((x) => state.hints[x].total > 0 && !solvedTask(state, x)), at = task && state.hints[task].nextAt; return at !== undefined && at <= serverNow() ? task : undefined; };
 
 /** Changes in this browser arrive through the channel; the server is asked for those of a paired device. */
 export function poll(ms: number) {

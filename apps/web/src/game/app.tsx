@@ -17,6 +17,7 @@ import { beacon, Overlay } from './overlay';
 import { FREE, game, PROLOGUE, set, useGame } from './store';
 import { immerse, PAGES, Touch } from './touch';
 import { handheld, useDevice } from '../ui/device';
+import { CallHelper, Helper } from '../ui/helper';
 
 let director: Director | undefined, overlay: Overlay, menus: Menus, keypad: Keypad, stage: HTMLDivElement | undefined, touch: Touch | undefined;
 /** The game began after a reload, without a tap that could have brought sound and fullscreen. */
@@ -45,6 +46,14 @@ function pause() {
   director!.prologue.key('KeyE', false);
 }
 
+/** Opens the chat with the guide; the game waits behind it. */
+function consult() {
+  director!.player.keys.clear();
+  director!.prologue.key('KeyE', false);
+  set({ menu: 'helper' });
+  if (document.pointerLockElement) document.exitPointerLock();
+}
+
 /** Takes the keyboard back from an embedded page. */
 function releaseKeyboard() { if (document.activeElement instanceof HTMLIFrameElement) { document.activeElement.blur(); window.focus(); } }
 
@@ -61,6 +70,7 @@ function controls(d: Director, host: HTMLElement): () => void {
     }
     if (!g.started) return;
     const prologue = PROLOGUE.includes(g.mode);
+    if (e.code === 'KeyH' && !e.repeat && !(e.target instanceof HTMLInputElement) && (FREE.includes(g.mode) || PAGES.includes(g.mode) || closeUp() || g.mode === 'keypad')) { e.preventDefault(); consult(); return; }
     if (e.code === 'Tab') {
       e.preventDefault();
       if (!FREE.includes(g.mode)) return;
@@ -188,7 +198,7 @@ function Game() {
   return (
     <main className={`game ${started ? '' : 'idle'} ${menu === 'end' ? 'ended' : ''}`}>
       <div className="stage" ref={host}>
-        <View3D stages={['office', 'stairs']} onError={(e) => set({ error: e.message, ...(game().started && { ready: false, started: false, menu: 'title' }) })} covered={covered} running={(!['settings', 'casefile', 'pause', 'credits', 'chapters', 'confirm'].includes(menu) || !started) && !turn}
+        <View3D stages={['office', 'stairs']} onError={(e) => set({ error: e.message, ...(game().started && { ready: false, started: false, menu: 'title' }) })} covered={covered} running={(!['settings', 'casefile', 'helper', 'pause', 'credits', 'chapters', 'confirm'].includes(menu) || !started) && !turn}
           onReady={async ({ world, post, camera }) => {
             useLoading.setState({ share: 0.7, label: 'load.rooms', text: 'load.prologueText' });
             const d = await Director.create(world, post);
@@ -237,6 +247,8 @@ function Game() {
         {opened.current.board && <iframe className="quad" title={t('mark.board')} width={1440} height={812} src="/briefing/?embed=1&view=board" ref={(el) => { board.current = el; screens({ board: el }); }} />}
       </div>
       <div className="fade" style={{ opacity: fade }}>{fade === 1 && <p role="status">{t('hud.moment')}</p>}</div>
+      {PAGES.includes(mode) && !menu && !turn && <CallHelper floating onClick={consult} />}
+      {menu === 'helper' && <Helper onClose={resume} />}
       {turn && <div className="tw turn" role="dialog" aria-label={t('phone.turn')}><span dangerouslySetInnerHTML={{ __html: icon('turn', '5em') }} /><h2>{t('phone.turn')}</h2><p>{t('phone.turnText')}</p><button className="btn line" onClick={() => setStay(true)}>{t('phone.stay')}</button></div>}
     </main>
   );

@@ -3,9 +3,11 @@ import '@fontsource-variable/jetbrains-mono/wght.css';
 import './common.css';
 import { iconPath, type IconName } from '@tumblewright/hud';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { stream, type State, type Task } from '../api';
 import { LANG, setLanguage, t, time } from '../i18n';
 import { answer, near } from '../near';
+import { CallHelper, Helper } from './helper';
 import { embedded, helpsOf, ROOM, send, serverNow, solvedTask, useSession } from '../session';
 import { useSettings } from '../settings';
 
@@ -52,12 +54,14 @@ export function Hints({ task }: { task: Task }) {
   );
 }
 
-/** Turns the sound off and on, changes to the other language and leads to the game. In the game the menu does it. */
+/** Calls the guide, turns the sound off and on, changes to the other language and leads to the game. In the game the menu does it. */
 export function Language() {
-  const { volume, set } = useSettings();
+  const { volume, set } = useSettings(), [help, setHelp] = useState(false);
   if (embedded) return null;
   return (
     <>
+      <CallHelper onClick={() => setHelp(!help)} />
+      {help && createPortal(<Helper onClose={() => setHelp(false)} />, document.body)}
       <button type="button" className="ghost mute" aria-pressed={!volume} aria-label={t('app.mute')} title={t('app.mute')} onClick={() => set({ volume: volume ? 0 : 0.7 })}><Icon name={volume ? 'sound' : 'mute'} /></button>
       <button type="button" className="ghost language" lang={LANG === 'en' ? 'hu' : 'en'} onClick={() => setLanguage(LANG === 'en' ? 'hu' : 'en')}>{t('app.other')}</button>
       <a className="ghost home" href="/" aria-label={t('app.whole')} title={t('app.whole')}><Icon name="home" /></a>

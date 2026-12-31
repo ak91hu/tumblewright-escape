@@ -41,6 +41,8 @@ export function t(key: Key, values: Record<string, string | number> = {}): strin
 /** A text of several short parts, such as the lines of a sign. */
 export const parts = (key: Key) => t(key).split('|');
 /** Who says a line, whatever the language: the English name. */
+/** Whether there is such a text; for keys that are put together. */
+export const has = (key: string): key is Key => key in en;
 export const speaker = (key: Key) => en[key].split('|')[0];
 /** What the server or the sandbox of the robot has reported, in English, in the words of the player. */
 export function told(message: string): string {

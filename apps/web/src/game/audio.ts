@@ -1,5 +1,6 @@
 import type * as THREE from 'three/webgpu';
 import { toWorld, type Impact, type Stuff, type V3 } from '@tumblewright/scene';
+import { bakedUrl, hasBaked } from '../engine/baked';
 import { LANG } from '../i18n';
 import { cues, decode, near, type Cue } from '../near';
 import { useSettings } from '../settings';
@@ -41,6 +42,38 @@ class Sound {
   #dragged: Record<'castors' | 'scrape', Loop | undefined> = { castors: undefined, scrape: undefined };
   #paused = false;
   #talk?: ReturnType<typeof setTimeout>;
+
+  /** What the three people say was recorded in English: start and length of every line in one file. */
+  #lines?: { table: Record<string, [number, number]>; sound: AudioBuffer };
+  #saying?: AudioBufferSourceNode;
+  whereIs?: (who: string) => V3;
+  async loadPeople() {
+    if (LANG !== 'en' || !hasBaked('people.voices.webm')) return;
+    const [table, sound] = await Promise.all([fetch(bakedUrl('people.voices.json')).then((r) => r.json() as Promise<Record<string, [number, number]>>), decode('people.voices', handheld ? 24000 : 48000)]);
+    this.#lines = { table, sound };
+  }
+  /** One of the three says a line of the texts, heard from where they stand. Returns its length in seconds, or 0 when the browser reads it. */
+  tell(who: 'noemi' | 'mireille' | 'subrata', step: string, text: string): number {
+    const { volume, voices } = useSettings.getState(), line = this.#lines?.table[`${who}.${step}`], ctx = this.#ctx;
+    if (!line || !ctx) { this.speak(text, who); return 0; }
+    if (!voices || !volume) return 0;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    this.#saying?.stop();
+    const src = (this.#saying = ctx.createBufferSource()), level = ctx.createGain(), p = ctx.createPanner(), send = ctx.createGain(), [x, y, z] = toWorld(this.whereIs!(who));
+    src.buffer = this.#lines!.sound;
+    level.gain.value = 1.5;
+    send.gain.value = 0.25;
+    // Gentler than for other sounds: what they say should be understood across the room.
+    Object.assign(p, { panningModel: 'HRTF', distanceModel: 'inverse', refDistance: 2.5, rolloffFactor: 0.7 });
+    p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z;
+    src.connect(level).connect(p).connect(this.#world!);
+    p.connect(send).connect(this.#echo!);
+    src.start(0, ...line);
+    this.#listen(true, line[1] * 1000 + 300);
+    return line[1];
+  }
+  /** The rest of the world steps back while somebody speaks. */
+  #listen(on: boolean, ms: number) { clearTimeout(this.#talk); this.#talk = on ? setTimeout(() => this.#listen(false, 0), ms) : undefined; near.spoken(on); this.#levels(); }
 
   /** Decodes a file before the first click, when the browser does not allow a running audio context yet. */
   async load(file: File) {
@@ -256,23 +289,24 @@ class Sound {
   }
 
   /** Reads a line aloud with the voice of the browser; every line also has a subtitle. */
-  speak(text: string, who: 'kate' | 'robot' | 'director') {
+  speak(text: string, who: 'kate' | 'robot' | 'director' | 'noemi' | 'mireille' | 'subrata') {
     const { volume, voices } = useSettings.getState();
     if (!('speechSynthesis' in window) || !voices || !volume || !this.#ctx) return;
-    const voicesOf = speechSynthesis.getVoices().filter((v) => v.lang.startsWith(LANG)), named = voicesOf.find((v) => VOICES[LANG][who === 'kate' ? 0 : 1].test(v.name));
+    const voicesOf = speechSynthesis.getVoices().filter((v) => v.lang.startsWith(LANG)), named = voicesOf.find((v) => VOICES[LANG][['kate', 'noemi', 'mireille'].includes(who) ? 0 : 1].test(v.name));
     speechSynthesis.cancel();
+    this.#saying?.stop();
+    this.#saying = undefined;
     // Another language is read by a voice that speaks it, or not at all.
     if (LANG !== 'en' && !voicesOf.length) return;
     const u = new SpeechSynthesisUtterance(text.replace(/[“”]/g, ''));
     u.lang = LANG === 'hu' ? 'hu-HU' : 'en-US';
     u.volume = volume;
-    u.pitch = who === 'robot' ? 0.6 : who === 'director' ? 0.85 : 1.1;
+    u.pitch = { robot: 0.6, director: 0.85, kate: 1.1, noemi: 1.25, mireille: 0.9, subrata: 0.75 }[who];
     u.rate = who === 'robot' ? 0.95 : 1;
     u.voice = named ?? (LANG === 'en' ? null : voicesOf[0]);
-    // The rest of the world listens. Some browsers forget to say when they have finished.
-    const quiet = (on: boolean) => { clearTimeout(this.#talk); this.#talk = on ? setTimeout(() => quiet(false), 3000 + text.length * 90) : undefined; near.spoken(on); this.#levels(); };
-    quiet(true);
-    u.onend = () => quiet(false);
+    // Some browsers forget to say when they have finished.
+    this.#listen(true, 3000 + text.length * 90);
+    u.onend = () => this.#listen(false, 0);
     speechSynthesis.speak(u);
   }
 }

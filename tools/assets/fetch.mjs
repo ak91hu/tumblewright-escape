@@ -3,7 +3,9 @@
 // released yet is baked on this machine once and kept in assets-cache/.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as transcoder from './transcoder.mjs';
 import { PATTERNED } from '../../packages/scene/src/index.ts';
@@ -43,7 +45,7 @@ for (const f of lock.files) {
     if (b.length !== f.size || sha(b) !== f.sha256) throw new Error(`${f.name} does not match assets.lock.json`);
     writeFileSync(file, b);
   }
-  place(f.name, file, f.sha256);
+  if (f.name === 'people.bin') copyFileSync(file, cache + f.name); else place(f.name, file, f.sha256);
 }
 for (const stage of STAGES) {
   const name = `${stage}.probes.pack`;
@@ -65,6 +67,17 @@ for (const name of [...['rules', 'role', 'filter', 'secret', 'voice', 'tool'].ma
   if (!existsSync(cache + name)) throw new Error(`${name} is neither in assets.lock.json nor in assets-cache/. The workflow "assets" makes it.`);
   place(name, cache + name, sha(readFileSync(cache + name)));
 }
+// Without the scanned things there is less to read, but the game goes on.
+for (const name of ['props.glb', ...['photo', 'normal', 'orm'].map((x) => `props.${x}.ktx2`)]) if (!names[name]) { if (existsSync(cache + name)) place(name, cache + name, sha(readFileSync(cache + name))); else console.log(`${name} is not released yet.`); }
+// The people of the building and their voices may be used here but not passed on, so they are public only as locked files.
+// Without the key the building is empty, and everything else works.
+if (process.env.VAULT_KEY || existsSync(at('.vault-key'))) for (const locked of [cache + 'people.bin', at('tools/assets/voices.bin')]) {
+  if (!existsSync(locked)) { console.log(`${locked} does not exist yet.`); continue; }
+  const open = mkdtempSync(join(tmpdir(), 'people-'));
+  execFileSync(process.execPath, [at('tools/vault.mjs'), 'unlock', locked, open], { stdio: 'inherit' });
+  for (const name of readdirSync(open)) place(name, join(open, name), sha(readFileSync(join(open, name))));
+  rmSync(open, { recursive: true });
+} else console.log('VAULT_KEY is missing: nobody walks about in the building.');
 // Finer pictures are extras of some rooms and surfaces; a trial run may bring its own.
 for (const name of readdirSync(cache)) if (/^[A-Za-z]+\.fine\.\w+\.ktx2$/.test(name) && !names[name]) place(name, cache + name, sha(readFileSync(cache + name)));
 for (const [name, data] of [['basis_transcoder.js', transcoder.script()], ['basis_transcoder.wasm', transcoder.wasm()]]) {

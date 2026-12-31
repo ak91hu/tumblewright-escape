@@ -47,6 +47,12 @@ export function surfaceTextures(name: MaterialName): SurfaceTextures {
   return t;
 }
 
+/** Scanned things and people: colours as in a photograph, relief, and occlusion, roughness and metal in one picture. */
+export async function loadPhotos(name: string, anisotropy: number) {
+  const [map, normalMap, orm] = await Promise.all(['photo', 'normal', 'orm'].map((kind) => load(`${name}.${kind}.ktx2`)));
+  for (const t of [map, normalMap, orm]) t.anisotropy = anisotropy;
+  return { map, normalMap, aoMap: orm, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1 };
+}
 /** The moving flood, see BURST. */
 export const loadBurst = () => Promise.all([load('burst.vat.ktx2'), fetch(bakedUrl('burst.tracks.json')).then((r) => r.json() as Promise<Track[]>)]);
 export const loadLightmap = (stage: StageName): Promise<THREE.Texture> => load(`${stage}.light.ktx2`);

@@ -90,11 +90,11 @@ test('a tap is short and stays where it is', () => {
 
 const now = (mode: Mode, more = {}) => buttons({ mode, guide: false, replay: false, locked: false, holds: false, ...more }).map((b) => b.code);
 test('only buttons that work at the moment are shown', () => {
-  assert.deepEqual(now('walk'), ['Tab', 'Escape']);
-  assert.deepEqual(now('walk', { guide: true, replay: true }), ['Tab', 'Escape', 'KeyF', 'KeyV']);
-  assert.deepEqual(now('float', { guide: true }), ['Tab', 'Escape', 'Space']);
-  assert.deepEqual(now('swim'), ['Tab', 'Escape']);
-  assert.deepEqual(now('push'), ['Tab', 'Escape', 'Space']);
+  assert.deepEqual(now('walk'), ['Tab', 'KeyH', 'Escape']);
+  assert.deepEqual(now('walk', { guide: true, replay: true }), ['Tab', 'KeyH', 'Escape', 'KeyF', 'KeyV']);
+  assert.deepEqual(now('float', { guide: true }), ['Tab', 'KeyH', 'Escape', 'Space']);
+  assert.deepEqual(now('swim'), ['Tab', 'KeyH', 'Escape']);
+  assert.deepEqual(now('push'), ['Tab', 'KeyH', 'Escape', 'Space']);
   assert.deepEqual(now('seat', { locked: true }), ['Escape', 'KeyQ']);
   assert.deepEqual(now('seat'), ['Escape']);
   assert.deepEqual(now('zoom'), ['KeyQ']);

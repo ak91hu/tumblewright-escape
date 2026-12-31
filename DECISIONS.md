@@ -271,6 +271,18 @@ A `calibrate` minden telepítés előtt 79 üzenetet küldött a valódi modelln
 - **Ha változnak,** a próba lefut, a küszöb továbbra is 4 eltérés. Siker után `node tools/calibrated.mjs --keep` jegyzi fel az új állapotot.
 - **Sikertelen próbát nem indítunk újra változtatás nélkül.** Előbb az utasítást kell javítani.
 
+## ADR-039 – Emberek, szkennelt tárgyak, dosszié és segítő csevegő
+**Cél:** az épület éljen, legyen több olvasnivaló, és senki ne akadjon el.
+
+- **Három ember.** Noemi (titkárnő), Mireille (takarítónő) és Subrata (biztonsági őr) mindig ott jár, ahol a játékosnak dolga van. Csak akkor kerülnek másik szobába, ha senki sem látja őket. Ha a játékos egy másodpercig nekik feszül, átengedik, így senki sem szorul be.
+- **A titkárnő elegáns, nem kihívó.** Szexualizált figura nem kerül a játékba.
+- **A modelleket és a hangokat nem adjuk tovább.** A licenc saját játékban engedi a használatukat, terjesztésüket nem; ezért a tárolóban és a kiadásban csak titkosított fájlként vannak. Kulcs nélkül az épület üres, minden más működik.
+- **Szkennelt tárgyak a Poly Havenről (CC0).** Tizennégy olvasható, öt díszlet. Egyetlen közös textúrán osztoznak, ezért egy anyagba kerülnek.
+- **Dosszié.** A Case file új „Documents” füle őriz minden iratot. Amit a játékos útközben olvasott, azt a böngésző jegyzi meg, nem a szerver.
+- **Pip, a segítő csevegő.** A `H` billentyűvel bárhol elérhető, ismeri az aktuális lépést, kérésre a pontos megoldást is elmondja, és nem kerül időbe. Modell nélkül vagy a keret elfogyása után előre megírt válaszokat ad. A fizetős tippek megmaradtak, mert a rang tőlük függ.
+- **Kopás:** karcok, kávéfoltok az asztallapokon, surolási nyomok a falak alján. Az árnyaló számolja őket, letöltést nem igényelnek.
+- **Megemelt keretek:** a teljes letöltés 70 → 80 MB (Standard) és 42 → 53 MB (Lite), a játék saját kódja 0,29 → 0,3 MB. A tényleges méretek az első kiadás után mérhetők.
+
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
 |---|---|---|

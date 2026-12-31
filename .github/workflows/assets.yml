@@ -134,6 +134,42 @@ jobs:
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: baked-textures, path: "out/*", retention-days: 7 }
+  # Scanned things (CC0) and the three people. What the workflow publishes of the people is locked, see tools/assets/people.mjs.
+  models:
+    needs: encoder
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { name: encoder, path: bin }
+      - run: |
+          chmod +x bin/basisu
+          mkdir -p assets-cache out
+          node tools/assets/props.mjs pictures
+          mv pictures/props.color.png pictures/props.photo.png
+          for kind in photo normal orm; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" out pictures/props."$kind".png; done
+          cp assets-cache/props.glb out/
+      - env: { VAULT_KEY: "${{ secrets.VAULT_KEY }}" }
+        run: |
+          node tools/assets/people.mjs people
+          mkdir locked && cp people/*.glb locked/
+          for name in noemi mireille subrata; do
+            ffmpeg -nostdin -v error -i people/$name.color.jpg -vf scale=1024:1024:flags=area people/people-$name.photo.png
+            ffmpeg -nostdin -v error -i people/$name.normal.jpg -vf scale=1024:1024:flags=area people/people-$name.normal.png
+            ffmpeg -nostdin -v error -i people/$name.orm.jpg -vf scale=512:512:flags=area people/people-$name.orm.png
+          done
+          for kind in photo normal orm; do BASISU=bin/basisu bash tools/assets/encode.sh "$kind" locked people/people-*."$kind".png; done
+          if [ -n "$VAULT_KEY" ]; then node tools/vault.mjs lock locked > out/people.bin; fi
+          ls -l locked out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: baked-models, path: "out/*", retention-days: 7 }
   pictures:
     needs: encoder
     runs-on: ubuntu-24.04
@@ -163,7 +199,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: raw-pictures, path: "pictures/*", retention-days: 7 }
   publish:
-    needs: [probes, light, textures, pictures]
+    needs: [probes, light, textures, models, pictures]
     if: ${{ github.event_name == 'push' || inputs.release }}
     runs-on: ubuntu-24.04
     permissions: { contents: write }

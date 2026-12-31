@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { uniform } from 'three/tsl';
-import { BELOW, CLOSER, closerArm, glassLeaf, LEVER, oakLeaf, oakLever, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, CANTEEN, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, MEETING_DOOR, OFFICE_SUN, OFFICE_VIEW, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Hard, type Lower, type Solid, type StageName, type V3 } from '@tumblewright/scene';
+import { BELOW, CLOSER, closerArm, glassLeaf, LEVER, oakLeaf, oakLever, buildDirectorChair, buildFireDoor, buildGate, buildPushBar, buildTargetChair, CANTEEN, DISPATCH, ENTRANCE, GATES, STUDIO, SAFE, SORTING_DOOR, SUITE_DOOR, FIRE_DOOR, inTheWay, MEETING_DOOR, OFFICE_SUN, OFFICE_VIEW, PROBES, STORM, toWorld, WATER_LEVEL, WELL, type Hard, type Lower, type Solid, type StageName, type V3 } from '@tumblewright/scene';
 import { fontsReady, Picture } from './labels';
 import { loadBurst, loadLightmap, loadPanorama, loadSurfaces, prepareTextures, refineStage, useSmallPictures } from './ktx';
 import { closeUp, loadProbes, material, moving, PLACES, prefilter, prepareRooms, rooms, skies, skyTexture, type Place } from './materials';
@@ -10,6 +10,7 @@ import { loadModel, SHADE, SMALL, UNMIRRORED, type Detail } from './models';
 import { Papers } from './papers';
 import { part, signs } from './parts';
 import { GRADES, PRESETS, type Grade, type Post } from './post';
+import { finds } from './finds';
 import { Flaps } from './flaps';
 import { Press } from './press';
 import { Sorter } from './sorter';
@@ -24,7 +25,7 @@ const FINE: StageName[] = ['office', 'sorting', 'suite', 'dispatch', 'studio', '
 /** The three rooms below the office, behind the landings of the stairwell. */
 const LOWER = { dispatch: DISPATCH, studio: STUDIO, canteen: CANTEEN }, LOWERS = Object.keys(LOWER) as Lower[];
 type Region = 'office' | 'floor' | 'sorting' | 'suite' | Lower | 'street';
-export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail; hard?: Hard[]; /** What can be moved. */ loose?: Belongings }
+export interface LoadedStage { name: StageName; root: THREE.Group; pictures: Map<string, Picture>; anchors: Record<string, V3>; solids: Solid[]; doors: Record<string, Door>; detail: Detail; hard?: Hard[]; /** What can be moved. */ loose?: Belongings; /** The things to read are there. */ finds?: boolean }
 
 /** One object for the whole game: the compiled shaders of the street belong to it. */
 const STORM_FOG = new THREE.FogExp2(0x15181b, 0.0052);
@@ -116,6 +117,11 @@ export class World {
       root.add(loaded.loose.group);
     }
     if (name === 'office') for (const o of root.children) if (o instanceof Picture) o.layers.set(SMALL);
+    if (this.page === 'game') {
+      loaded.solids = [...loaded.solids, ...inTheWay(name)];
+      // Nobody waits for them.
+      void finds(name, room, this.#anisotropy).then((group) => { root.add(group); loaded.finds = true; this.updateShadows(); }, () => {});
+    }
     if (name === 'office') {
       this.targetChair = part(buildTargetChair, place);
       root.add(this.targetChair);

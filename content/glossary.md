@@ -32,3 +32,10 @@ A `tools/namelint` csak az itt felsorolt tulajdonneveket engedi a játék szöve
 | Harbor, Maple, Cedar, Canyon, Willow, Granite, Orchid, Pebble, Juniper, Lantern, Meadow, Amber, Copper, Falcon | a 4. szoba kitalált ügyfeleinek előtagjai | új, jóváhagyásra vár |
 | Gerald | egy robot beceneve az ügyféltáblázatban | új, jóváhagyásra vár |
 | October | a 4. szoba határidői | új, jóváhagyásra vár |
+| Noemi | az igazgató titkárnője, sétáló szereplő | a felhasználó kérte, 2026-12-31 |
+| Mireille | takarítónő, sétáló szereplő | a felhasználó kérte, 2026-12-31 |
+| Subrata | biztonsági őr, sétáló szereplő | a felhasználó kérte, 2026-12-31 |
+| Pip | a segítő csevegő | a felhasználó kérte, 2026-12-31 |
+| Poly Haven | a szkennelt tárgyak forrása, a stáblistán | CC0 |
+| CC 0 | licenc, a stáblistán | |
+| OpenGame Character Database | a három ember modelljének forrása, a stáblistán | |

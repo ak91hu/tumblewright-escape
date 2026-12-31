@@ -82,6 +82,33 @@ const points = {
       }, id);
     },
   }])),
+  /** The three people side by side, one of them alone, and the scanned things of the office. */
+  ...Object.fromEntries(Object.entries({
+    staff: { at: [0.2, -6.7, 1.6], look: [0.2, -3.6, 0.95], people: { noemi: [-0.7, -3.7, 'agree'], mireille: [0.2, -3.5, 'rest'], subrata: [1.1, -3.8, 'point'] } },
+    noemi: { at: [0.2, -5.2, 1.6], look: [0.2, -3.6, 1.25], people: { noemi: [0.2, -3.7, 'rest'] } }, mireille: { at: [0.2, -5.2, 1.6], look: [0.2, -3.6, 1.25], people: { mireille: [0.2, -3.7, 'rest'] } }, subrata: { at: [0.2, -5.2, 1.6], look: [0.2, -3.6, 1.25], people: { subrata: [0.2, -3.7, 'rest'] } },
+    walking: { at: [2.6, -4.6, 1.5], look: [0.1, -4, 0.85], people: { noemi: [-0.5, -5.4, 'walk'], subrata: [0.3, -3.4, 'walk'] } },
+    reception: { at: [-2.75, -18.15, 1.62], look: [-3.8, -18.7, 1.1] }, cleaning: { at: [0.1, -12.6, 1.6], look: [-1.5, -14.1, 0.3] }, clipboard: { at: [-4.6, -13.9, 1.6], look: [-5.25, -14.6, 1.08] },
+  }).map(([id, { at, look, people = {} }]) => [id, {
+    path: '/?qa=1&shot=entry',
+    run: async (p) => {
+      await p.waitForFunction(READY, null, { timeout: limit });
+      await p.waitForFunction((n) => window.director.world.stages.get('office').finds && window.director.people.members.length >= n, Object.keys(people).length, { timeout: limit });
+      await p.evaluate(({ at, look, people }) => {
+        const d = window.director;
+        Object.assign(window.__poses.entry, { at, look, fov: 50 });
+        for (const { person } of d.people.members) {
+          const [x, y, what] = people[person.who] ?? [];
+          if (what === undefined) continue;
+          person.place(x, 0, -y, Math.atan2(at[0] - x, y - at[1]));
+          person.root.visible = true;
+          if (what === 'walk') person.path = [[x, y + 9]]; else if (what !== 'rest') person.gesture(what);
+          for (let i = 0; i < 70; i++) person.update(1 / 60, false);
+        }
+        window.game.set({ menu: '', started: false });
+        d.world.updateShadows();
+      }, { at, look, people });
+    },
+  }])),
   /** Draw calls and triangles from many places in the stairwell and the three rooms below, all doors open, eight directions each. */
   tour: {
     path: '/?qa=1&shot=landing',

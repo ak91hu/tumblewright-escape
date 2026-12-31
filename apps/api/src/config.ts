@@ -11,4 +11,4 @@ export const makeConfig = (env: Record<string, unknown>) => {
 };
 export type Config = ReturnType<typeof makeConfig>;
 
-export const LIMITS = { messages: 40, messageLength: 1000, llmCalls: 120, llmPerMinute: 20, pairMinutes: 10, briefingMinutes: 10, sessionDays: 7, hintPenaltySec: 120 };
+export const LIMITS = { messages: 40, messageLength: 1000, llmCalls: 120, llmPerMinute: 20, pairMinutes: 10, briefingMinutes: 10, sessionDays: 7, hintPenaltySec: 120, helperCalls: 60, helperKept: 20 };

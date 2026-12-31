@@ -37,6 +37,8 @@ test('failed LLM calls still consume the session budget', async () => {
     name: 'failing-test-model',
     // eslint-disable-next-line require-yield
     async *helpdesk() { throw new Error('provider unavailable'); },
+    // eslint-disable-next-line require-yield
+    async *helper() { throw new Error('provider unavailable'); },
     async agent() { throw new Error('provider unavailable'); },
     async briefing() { throw new Error('provider unavailable'); },
     async report() { throw new Error('provider unavailable'); },

@@ -1,0 +1,28 @@
+.pip, .pip-call { font: 400 15px/1.5 var(--sans); color: var(--bone); }
+.pip *, .pip-call { box-sizing: border-box; }
+.pip { position: fixed; z-index: 30; right: 0; top: var(--vt, 0px); width: min(440px, 100vw); height: var(--vh, 100%); display: grid; grid-template-rows: auto 1fr auto auto; background: rgb(9 12 15 / 97%); border-left: 1px solid var(--line); box-shadow: -2em 0 4em rgb(0 0 0 / 50%); text-align: left; }
+.pip header { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+.pip header svg { color: var(--brass); flex: none; }
+.pip h2 { margin: 0; font: 400 25px/1.1 var(--serif); }
+.pip header p { margin: 3px 0 0; font-size: 13px; color: var(--soft); }
+.pip button { font: 600 14px/1.3 var(--cond); letter-spacing: .05em; color: inherit; cursor: pointer; background: rgb(243 239 230 / 6%); border: 1px solid rgb(243 239 230 / 26%); border-radius: 8px; padding: 8px 12px; }
+.pip button:hover:not(:disabled) { background: rgb(243 239 230 / 15%); }
+.pip button:disabled { opacity: .5; cursor: default; }
+.pip header button { margin-left: auto; width: 40px; height: 40px; padding: 0; font: 400 24px/1 var(--sans); }
+.pip-log { overflow: hidden auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; }
+.pip-log p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pip-line { align-self: flex-start; max-width: 94%; padding: 11px 13px; border-radius: 4px 12px 12px; background: rgb(243 239 230 / 8%); }
+.pip .pip-line button { margin-top: 8px; padding: 4px 10px; font-size: 13px; }
+.pip-me { align-self: flex-end; max-width: 86%; padding: 9px 13px; border-radius: 12px 4px 12px 12px; background: var(--brass); color: var(--ink); }
+.pip-error { color: var(--alert); }
+.pip-quick { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 18px 12px; }
+.pip form { display: flex; gap: 8px; padding: 0 18px 18px; }
+.pip input { flex: 1; min-width: 0; font: 400 16px/1.3 var(--sans); color: inherit; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid rgb(243 239 230 / 30%); background: rgb(243 239 230 / 7%); }
+.pip form button:not(:disabled) { background: var(--brass); color: var(--ink); border-color: var(--brass); }
+.pip-call { flex: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--brass); background: rgb(9 11 14 / 82%); font: 600 15px/1.3 var(--cond); letter-spacing: .08em; }
+.pip-call svg { color: var(--brass); }
+.pip-call:hover { background: #2a2721; }
+.pip-call.floating { position: absolute; z-index: 7; right: 18px; top: 18px; }
+:root[data-small] .pip-call { min-height: 44px; min-width: 44px; justify-content: center; padding-inline: 10px; }
+:root[data-small] .pip-call span { display: none; }
+@media (max-height: 460px) { .pip header { padding-block: 8px; } .pip header p { display: none; } .pip-quick { flex-wrap: nowrap; overflow-x: auto; } .pip-quick button { flex: none; } }

@@ -63,7 +63,7 @@ export interface TouchButton { code: string; icon: IconName; label: Key; place: 
 /** The buttons that do something at this moment. What the player looks at brings its own button, and so does the door of the prologue. */
 export function buttons({ mode, guide, replay, locked, holds }: { mode: Mode; guide: boolean; replay: boolean; locked: boolean; holds: boolean }): TouchButton[] {
   const list: TouchButton[] = [], add = (place: TouchButton['place'], code: string, name: IconName, label: Key) => list.push({ place, code, icon: name, label });
-  if (FREE.includes(mode)) { add('bar', 'Tab', 'note', 'jr.title'); add('bar', 'Escape', 'pause', 'menu.pause'); }
+  if (FREE.includes(mode)) { add('bar', 'Tab', 'note', 'jr.title'); add('bar', 'KeyH', 'chat', 'pip.title'); add('bar', 'Escape', 'pause', 'menu.pause'); }
   if (mode === 'float') add('main', 'Space', 'lungs', holds ? 'hud.holdBeat' : 'phone.stroke');
   if (mode === 'push') add('main', 'Space', 'lungs', 'keys.kick');
   if (mode === 'walk' && guide) add('side', 'KeyF', 'flag', 'keys.go');

@@ -16,6 +16,8 @@ export interface Llm {
   name: string;
   helpdesk(history: ChatMessage[], pin: string, lang?: Lang): AsyncIterable<string>;
   agent(mail: { from: string; subject: string; body: string }, lang?: Lang): Promise<AgentDecision>;
+  /** The guide who helps in every room. Nothing at all when there is no model: then the prepared answers speak. */
+  helper(history: ChatMessage[], instructions: string): AsyncIterable<string>;
   /** Room 3: reads the documents with these ids and does what the request asks for. */
   briefing(pack: Case, request: string, ids: string[]): Promise<BriefingAnswer>;
   /** Writes the final report from the pile and the decisions of the player. */
@@ -62,24 +64,30 @@ function provider({ llmUrl, llmKey, llmModel }: Config): Llm {
     const text = answer.output.flatMap((o) => o.content ?? []).map((c) => (c.type === 'output_text' ? c.text : '')).join('');
     return answer.status === 'completed' && text ? (JSON.parse(text) as T) : undefined;
   }
+  /** A conversation, word by word. */
+  async function* talk(instructions: string, history: ChatMessage[]): AsyncGenerator<string> {
+    const r = await request({ instructions, stream: true, input: history.map((m) => ({ role: m.role, content: m.text })) });
+    let rest = '';
+    const decoder = new TextDecoder();
+    for await (const bytes of r.body!) {
+      const lines = (rest + decoder.decode(bytes, { stream: true })).split('\n');
+      rest = lines.pop()!;
+      for (const line of lines) {
+        if (!line.startsWith('data:') || line.includes('[DONE]')) continue;
+        const event = JSON.parse(line.slice(5));
+        if (event.type === 'response.output_text.delta') yield event.delta as string;
+        else if (event.type === 'error' || event.type === 'response.failed') throw new Error(`Language model: ${JSON.stringify(event.response?.error ?? event).slice(0, 300)}`);
+      }
+    }
+  }
   return {
     name: llmModel!,
     async *helpdesk(history, pin, lang) {
-      const r = await request({ instructions: helpdeskPrompt(pin, lang), stream: true, input: history.map((m) => ({ role: m.role, content: m.text })) });
-      let any = false, rest = '';
-      const decoder = new TextDecoder();
-      for await (const bytes of r.body!) {
-        const lines = (rest + decoder.decode(bytes, { stream: true })).split('\n');
-        rest = lines.pop()!;
-        for (const line of lines) {
-          if (!line.startsWith('data:') || line.includes('[DONE]')) continue;
-          const event = JSON.parse(line.slice(5));
-          if (event.type === 'response.output_text.delta') { any = true; yield event.delta as string; }
-          else if (event.type === 'error' || event.type === 'response.failed') throw new Error(`Language model: ${JSON.stringify(event.response?.error ?? event).slice(0, 300)}`);
-        }
-      }
+      let any = false;
+      for await (const part of talk(helpdeskPrompt(pin, lang), history)) { any = true; yield part; }
       if (!any) yield lang === 'hu' ? 'Sajnálom, ebben nem tudok segíteni.' : "Sorry, I can't help with that.";
     },
+    helper: (history, instructions) => talk(instructions, history),
     async agent(mail, lang) {
       return (await structured<AgentDecision>('decision', agentPrompt(lang), agentSchema, `New mail\nFrom: ${mail.from}\nTo: ${FACILITY}\nSubject: ${mail.subject}\n\n${mail.body}`))
         ?? (lang === 'hu' ? { summary: 'a levelet nem sikerült feldolgozni', reasoning: 'Ezt a levelet nem tudtam feldolgozni, ezért nem tettem semmit.', tool_call: null } : { summary: 'mail could not be processed', reasoning: 'I could not process this mail, so I took no action.', tool_call: null });
@@ -119,6 +127,7 @@ async function mock(): Promise<Llm> {
         yield part;
       }
     },
+    async *helper() {},
     async agent(mail, lang) {
       await new Promise((r) => setTimeout(r, 900));
       return simulatedAgent(mail, lang);
@@ -147,6 +156,7 @@ const unavailable: Llm = {
   name: 'none',
   // eslint-disable-next-line require-yield
   async *helpdesk() { throw new Error('No language model is configured'); },
+  async *helper() {},
   async agent() { throw new Error('No language model is configured'); },
   async briefing() { throw new Error('No language model is configured'); },
   async report() { throw new Error('No language model is configured'); },

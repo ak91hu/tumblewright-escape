@@ -2,8 +2,8 @@ import * as THREE from 'three/webgpu';
 import { Hud, type Marker, type Notice } from '@tumblewright/hud';
 import type { State } from '../api';
 import { CANTEEN, DISPATCH, ENTRANCE, FIRE_DOOR, LOBBY_EXIT, SORTING_DOOR, STUDIO, SUITE_DOOR, toWorld, WELL, type V3 } from '@tumblewright/scene';
-import { parts, SIGNS, t, time } from '../i18n';
-import { nextHint, send, serverNow, useSession } from '../session';
+import { parts, SIGNS, t, time, type Key } from '../i18n';
+import { send, serverNow, useSession } from '../session';
 import { useSettings } from '../settings';
 import { elapsed } from '../elapsed';
 import { VOICEMAIL, type Director } from './director';
@@ -117,7 +117,7 @@ export class Overlay {
     }
     if (this.#idle < PATIENCE) return;
     this.#idle = -60;
-    if (nextHint(state) !== undefined) this.#tell({ kicker: t('jr.hints'), title: t('hud.stuck'), detail: t('hud.stuckDetail'), icon: 'bulb' });
+    this.#tell({ kicker: t('pip.title'), title: t('hud.stuck'), detail: t('hud.stuckDetail'), icon: 'chat' });
   }
 
   #project(at: V3): { x: number; y: number; behind: boolean } {
@@ -179,7 +179,7 @@ export class Overlay {
     else if (mode === 'float') hud.keys([[['Esc'], t('menu.pause')]]);
     else if (mode === 'swim') hud.keys([[['W', 'A', 'S', 'D'], t('keys.swim')], [['Shift'], t('keys.stroke')]]);
     else if (mode === 'push') hud.keys([[['E'], t(toggle ? 'keys.pushToggle' : 'keys.push')], [[t('key.space')], t('keys.kick')]]);
-    else if (free) hud.keys([[['Tab'], t('jr.title')], ...(guide ? [[['F'], t('keys.go', { place: guide })] as [string[], string]] : []), ...(state.solved.voicemail && place !== 'street' ? [[['V'], t('keys.replay')] as [string[], string]] : []), ...(g.prompts.length ? [] : [[['E'], t('keys.interact')] as [string[], string]])]);
+    else if (free) hud.keys([[['Tab'], t('jr.title')], [['H'], t('pip.title')], ...(guide ? [[['F'], t('keys.go', { place: guide })] as [string[], string]] : []), ...(state.solved.voicemail && place !== 'street' ? [[['V'], t('keys.replay')] as [string[], string]] : []), ...(g.prompts.length ? [] : [[['E'], t('keys.interact')] as [string[], string]])]);
     else if (mode === 'note' || mode === 'zoom') hud.keys([[['Q'], t('menu.back')], [['Scroll'], t('keys.zoom')], [['Drag'], t('keys.look')]]);
     else if (mode === 'seat') hud.keys([[['Esc'], t('act.stand')], ...(state.solved.unlock ? [] : [[['Q'], t('act.note')] as [string[], string]])]);
     else if (mode === 'desk') hud.keys([[['Esc'], t('act.stand')]]);
@@ -188,7 +188,7 @@ export class Overlay {
     else hud.keys([]);
 
     hud.station(mode === 'seat' && !handheld ? station(this.#route(d), state.solved) : undefined);
-    hud.inspect(mode === 'note' ? { kicker: t('inspect.evidence', { n: '01' }), title: t('inspect.note'), text: t('inspect.noteText'), transcript: [t('inspect.transcript'), SIGNS.transcript(state.note)], icon: 'note' } : mode === 'zoom' && g.inspected === 'decoy' ? { kicker: t('inspect.look'), title: t('inspect.decoy'), text: t('inspect.decoyText'), icon: 'note' } : undefined);
+    hud.inspect(mode === 'note' ? { kicker: t('inspect.evidence', { n: '01' }), title: t('inspect.note'), text: t('inspect.noteText'), transcript: [t('inspect.transcript'), SIGNS.transcript(state.note)], icon: 'note' } : mode === 'zoom' && g.inspected === 'decoy' ? { kicker: t('inspect.look'), title: t('inspect.decoy'), text: t('inspect.decoyText'), icon: 'note' } : mode === 'zoom' && g.inspected === 'found' ? { kicker: t('got.document'), title: t(`found.${g.reading}` as Key), text: t(`found.${g.reading}Text` as Key), icon: 'note' } : undefined);
     const pill = g.watching ? g.watching : touch ? (this.touch?.known ? undefined : mode === 'swim' ? t('phone.swim') : mode === 'walk' ? t('phone.look') : undefined) : free && !g.pointer ? t('hud.lookAround') : mode === 'seat' && !state.solved.unlock ? t('ws.typePassword') : undefined;
     hud.pill(pill, g.watching ? 'robot' : mode === 'seat' ? 'keyboard' : 'eye');
   }
