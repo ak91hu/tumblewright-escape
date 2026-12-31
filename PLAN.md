@@ -38,7 +38,7 @@ pnpm monorepó · Vite · TypeScript strict · React Three Fiber v9 + `WebGPURen
 | 16 | kész: a teljes végigjátszás, a laptesztek és a telefonos próba a futtatókon ment végig |
 | 17 | kész: a dobás, a tolás, a törés és az árvíz nyoma a böngészős végigjátszásban is ellenőrzött; a hangokat emberi fül még nem hallotta |
 | 15 | részben: emulált telefonon kész, valódi telefonon senki sem próbálta (ADR-033) |
-| 18 | folyamatban: a kód és a helyi tesztek készen vannak; a modellek kiadása, a képek átnézése és az éles telepítés hátravan |
+| 18 | kész: a végleges képek átnézve, a játék kint van; a szereplők hangját játék közben emberi fül még nem hallotta |
 | 10 | részben: lásd `qa/ACCEPTANCE.md` |
 
 A játék kint van: https://tumblewright-escape.pages.dev. Hiányzik még: mérés a célhardvereken, vakteszt, emberi légzéshang, és döntés a git korábbi történetéről (ADR-024).
