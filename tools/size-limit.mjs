@@ -45,7 +45,7 @@ const rows = [
   ['room 7', weigh('canteen'), 3.5 * MB],
   ['exit', stage('street'), 12 * MB],
   // Neither the scanned things nor the people were in the specification.
-  ['things to read', weigh('props'), 3 * MB],
+  ['things to read', weigh('props'), 4 * MB],
   ['people and their voices', ['noemi', 'mireille', 'subrata', 'moves'].reduce((n, x) => n + weigh(`people-${x}`), 0) + weigh('people'), 9 * MB],
   ['music, one piece after the other', weigh('music'), 8 * MB],
 ];

@@ -281,7 +281,7 @@ A `calibrate` minden telepítés előtt 79 üzenetet küldött a valódi modelln
 - **Dosszié.** A Case file új „Documents” füle őriz minden iratot. Amit a játékos útközben olvasott, azt a böngésző jegyzi meg, nem a szerver.
 - **Pip, a segítő csevegő.** A `H` billentyűvel bárhol elérhető, ismeri az aktuális lépést, kérésre a pontos megoldást is elmondja, és nem kerül időbe. Modell nélkül vagy a keret elfogyása után előre megírt válaszokat ad. A fizetős tippek megmaradtak, mert a rang tőlük függ.
 - **Kopás:** karcok, kávéfoltok az asztallapokon, surolási nyomok a falak alján. Az árnyaló számolja őket, letöltést nem igényelnek.
-- **Megemelt keretek:** a teljes letöltés 70 → 80 MB (Standard) és 42 → 53 MB (Lite), a játék saját kódja 0,29 → 0,3 MB. A tényleges méretek az első kiadás után mérhetők.
+- **Megemelt keretek:** a teljes letöltés 70 → 80 MB (Standard) és 42 → 53 MB (Lite), a játék saját kódja 0,29 → 0,3 MB. Az első kiadás után mérve: összesen 73,8 MB (Standard) és 51,4 MB (Lite), ebből az emberek és a hangjuk 6,8 MB, az olvasható tárgyak 3,9 MB.
 
 ## Eltérések a képernyőtervektől
 | Tábla | Eltérés | Ok |
